@@ -1,0 +1,89 @@
+# Video AI (`d:\video-ai`)
+
+Hệ thống tự động hóa sản xuất video ngắn (`1080×1920` MP4) từ chủ đề, văn bản hoặc URL bài viết thông qua **AI Agent Skill `/gen-video`**, kết hợp tổng hợp giọng đọc tiếng Việt offline chất lượng cao (`VieNeu-TTS`), dựng âm thanh/SFX 48 kHz theo kịch bản, và render đồ họa vector/HTML/Canvas/SVG bằng Playwright + FFmpeg.
+
+---
+
+## Cấu trúc thư mục
+
+```text
+d:\video-ai\
+├── .agents\
+│   ├── rules\
+│   │   └── auto-commit-push.md      # Rule cấu hình AI Agent tự động commit & push sau khi sửa code
+│   └── skills\
+│       └── gen-video\               # Skill chính /gen-video
+│           ├── SKILL.md             # Hướng dẫn quy trình thực thi end-to-end
+│           ├── README.md            # Tài liệu tóm tắt skill
+│           ├── templates\           # Các template dựng video tự hành
+│           └── examples\            # Ví dụ gọi lệnh
+├── channel\                         # Tài nguyên thương hiệu kênh (logo, banner, ...)
+│   └── taiwan-chinese-lab\
+├── shared\                          # Module Python dùng chung cho tất cả dự án
+│   ├── __init__.py
+│   ├── README.md
+│   └── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
+├── contents\                        # (Gitignored) Thư mục chứa từng dự án video được sinh ra
+│   └── [<series-slug>\]
+│       └── <project-slug>\
+│           ├── source-notes.md
+│           ├── script.md
+│           ├── storyboard.csv
+│           ├── assets\
+│           ├── edit\                # build_audio.py, timeline.html, render.py
+│           ├── exports\             # final-video.mp4
+│           └── qa-report.md
+├── .gitignore                       # Bỏ qua contents/ khi đẩy lên Git
+└── README.md
+```
+
+> **Lưu ý:** Thư mục `contents/` được cấu hình trong `.gitignore` để không tải các file media/video dung lượng lớn lên GitHub.
+
+---
+
+## Các Template hỗ trợ (`/gen-video`)
+
+Mỗi template trong `.agents/skills/gen-video/templates/` đều tự hoàn chỉnh (narrative architecture, hệ tọa độ `1080×1920`, bảng màu, module đồ họa, pipeline âm thanh 48 kHz `build_audio.py`, timeline `timeline.html`, và quy trình render + QA 2 lượt `render.py`):
+
+| Template | Mô tả | Đối tượng / Chủ đề phù hợp |
+| :--- | :--- | :--- |
+| `creative/free-style-sfx` | Đồ họa dark-navy & teal hiện đại, glassmorphic cards, flowchart/biểu đồ vector, kinetic typography, nhạc nền ambient & UI micro-SFX. | Công nghệ, AI, khoa học, chủ đề tổng quát *(mặc định)*. |
+| `creative/heritage-explainer` | Phong cách văn hóa – lịch sử qua 4 thế giới màu (sông nước, sơn mài & than hồng, giấy dó & mực tàu, chàm đêm), thư pháp Hán–Nôm, ấn triện, nhạc cụ dân tộc (*đàn tranh*, *sáo trúc*, trống trận). | Lịch sử, văn hóa, văn học, từ nguyên. |
+| `creative/geo-map-explainer` | Bản đồ địa lý 2.5D, diorama nhân vật, bản đồ vệ tinh/địa hình kết hợp flashback cổ điển (CRT scanline + odometer năm), mã hóa màu `#E5771B` vs `#389DE6`. | Địa lý, hàng không, địa chính trị, lịch sử thế giới. |
+| `creative/map-anthem-30s` | Showcase bản đồ 3D điêu khắc trắng (`~32–40s`) theo nhạc pop-folk (`lyria-3.5` hoặc fallback `122 BPM`), icon lục giác, ghim vị trí, lá cờ 3D, lời bài hát đồng bộ nhịp. | Giới thiệu địa danh / quốc gia trong 30 giây. |
+| `learning/zh-tw-vocab-quiz` | Flashcard đố vui 3 giây (`~37.5s` / 5 từ) cho **Tiếng Trung Phồn thể (`繁體中文` / TOCFL)**, gợi ý chữ, Pinyin, âm Hán Việt, ví dụ song ngữ, phát âm `VieNeu-TTS` + 2× `zh-TW`. | Học từ vựng tiếng Trung Phồn thể. |
+| `learning/zh-tw-chalkboard-lesson` | Bảng xanh lớp học (`90–150s`) **100% ngữ cảnh Đài Loan (`台灣華語`)**, phấn 5 màu, viết chữ Hán từng nét (`DFKai-SB` + `hanzi-writer-data`), shadowing 2 tốc độ, hội thoại tình huống. | Học giao tiếp tiếng Trung Đài Loan. |
+
+---
+
+## Cách sử dụng `/gen-video`
+
+```text
+/gen-video [--template <template-name>] [--series "<series-name>"] [--duration <sec>] [--speed <mult>] [--language <lang>] <chủ đề, văn bản hoặc URL>
+```
+
+### Ví dụ
+
+```text
+/gen-video --template creative/free-style-sfx --duration 60 "Giải thích cơ chế RAG trong AI tạo sinh"
+/gen-video --template creative/heritage-explainer --series "Giải mã lịch sử Việt" --duration 90 --speed 1.05 "Vì sao Nam quốc sơn hà được gọi là bản Tuyên ngôn độc lập đầu tiên?"
+/gen-video --template learning/zh-tw-vocab-quiz --series "Từ vựng TOCFL mỗi ngày" "5 từ vựng tiếng Trung phồn thể chủ đề Quản lý hợp đồng công sở"
+/gen-video --template learning/zh-tw-chalkboard-lesson --series "Tiếng Trung giao tiếp mỗi ngày" --duration 135 "5 cách nói cảm ơn tự nhiên ở Đài Loan ngoài 謝謝"
+```
+
+---
+
+## Module giọng đọc `shared/tts_vieneu.py`
+
+Sử dụng **VieNeu-TTS** (`vieneu` v3 Turbo, ONNX 48 kHz offline) làm bộ tổng hợp giọng đọc tiếng Việt mặc định:
+
+- **100% Offline**: Không phụ thuộc mạng hay giới hạn API.
+- **Chuẩn 48,000 Hz**: Khớp trực tiếp với `build_audio.py`.
+- **Chuẩn hóa tiếng Anh tự động**: Tự bọc thẻ `<en>...</en>` cho từ tiếng Anh viết hoa/viết tắt (`LINE`, `APP`, `URL`, `MRT`...) để phát âm chuẩn bản ngữ.
+- **25 giọng Preset** (Bắc / Trung / Nam): Xem danh sách bằng lệnh:
+
+```powershell
+python d:\video-ai\shared\tts_vieneu.py --list-voices
+```
+
+Chi tiết cách tích hợp xem tại [shared/README.md](file:///d:/video-ai/shared/README.md).
