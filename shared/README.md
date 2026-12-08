@@ -1,0 +1,58 @@
+# Shared VieNeu-TTS Module (`d:\video-ai\shared`)
+
+Module dùng chung tích hợp **[VieNeu-TTS](https://github.com/pnnbao97/VieNeu-TTS)** (`vieneu` v3 Turbo, ONNX 48 kHz offline) làm bộ tổng hợp giọng đọc tiếng Việt mặc định cho tất cả dự án video tạo mới trong `d:\video-ai`.
+
+## Đặc điểm chính
+
+- **100% Offline trên thiết bị (ONNX Runtime)**: Không phụ thuộc mạng, không bị giới hạn hay lỗi kết nối như `edge-tts`, chất lượng tự nhiên vượt trội so với `gTTS`.
+- **Chuẩn âm thanh gốc 48,000 Hz**: Khớp trực tiếp với `SR = 48000` của pipeline dựng âm thanh video (`build_audio.py`), không cần nén/giải nén qua MP3 trung gian.
+- **Chuẩn hóa phát âm từ tiếng Anh tự động (`normalize_english_for_tts`)**: Tự động bọc thẻ `<en>...</en>` cho các từ tiếng Anh viết hoa (`LINE` → `<en>line</en>` → `/laɪn/`, `APP` → `/æp/`, `YOUTUBE` → `/ˈjuːtuːb/`, `QUIZ` → `/kwɪz/`) và chữ viết tắt tiếng Anh (`URL` → `<en>u r l</en>`, `MRT` → `<en>m r t</en>`) để `VieNeu-TTS` phát âm đúng chuẩn tiếng Anh bản ngữ thay vì đánh vần chữ cái tiếng Việt (*"lờ i nờ e"*), đồng thời vẫn giữ nguyên từ viết tắt tiếng Việt (`TP.HCM`, `UBND`) và số La Mã (`thế kỷ XIX`). Với các từ tiếng Anh ngắn dễ trùng âm tiết tiếng Việt (`hi`, `go`, `in`), có thể bọc trực tiếp `<en>hi</en>` trong chuỗi thoại `vo` (giữ nguyên chữ hiển thị sạch trong `captions` / `sub`).
+- **Tốc độ đọc mặc định `DEFAULT_SPEED = 1.10` (`1.10x`)**: Nhịp đọc nhanh gọn, tự nhiên cho video ngắn; tùy biến linh hoạt qua tham số `speed` ở mức toàn dự án (`speed=1.15`, `"+15%"`, `"0.95x"`), từng cảnh lẻ (`"speed": 1.0` trong dict của `SCENES`), hoặc cờ CLI `--speed`.
+- **25 giọng đọc Preset có sẵn** (Bắc / Trung / Nam — Nam & Nữ — Tự nhiên / Kể chuyện / Tin tức / Đọc truyện).
+
+## Giọng đọc Preset gợi ý theo Template
+
+| Template `/gen-video` | Giọng mặc định | Mô tả | Gợi ý thay thế |
+| :--- | :--- | :--- | :--- |
+| `creative/free-style-sfx` | **`Hải Đăng`** | Nam · Bắc · Phong cách tự nhiên | `Trúc Ly` (Nữ · Bắc · Tự nhiên), `Mai Anh` (Nữ · Bắc · Tin tức), `Adam` (Nam · Nam · Tự nhiên) |
+| `creative/geo-map-explainer` | **`Hải Đăng`** | Nam · Bắc · Phong cách tự nhiên | `Minh Đức` (Nam · Bắc · Tin tức), `Trúc Ly` (Nữ · Bắc · Tự nhiên), `Thùy Dung` (Nữ · Nam · Tin tức) |
+| `creative/heritage-explainer` | **`Thiện Minh`** | Nam · Bắc · Phong cách kể chuyện | `Thiền Tâm Đức` (Nam · Bắc · Kể chuyện), `Ngọc Linh` (Nữ · Bắc · Kể chuyện), `Thái Sơn` (Nam · Nam · Kể chuyện), `Quang Sơn` (Nam · Trung) |
+
+Xem đầy đủ 25 giọng có sẵn:
+
+```powershell
+python d:\video-ai\shared\tts_vieneu.py --list-voices
+```
+
+## Cách sử dụng trong `contents/<ten-du-an>/edit/build_audio.py`
+
+```python
+import sys
+from pathlib import Path
+
+sys.path.insert(0, r"d:\video-ai")
+from shared.tts_vieneu import DEFAULT_SPEED, DEFAULT_SR, build_scene_voices, export_srt, save_stereo_wav
+
+PROJECT_DIR = Path(r"d:\video-ai\contents\<ten-du-an>")
+VOICE_DIR = PROJECT_DIR / "assets" / "voice"
+SR = DEFAULT_SR
+TOTAL_DURATION = 90.0
+
+narration_track, timing_records = build_scene_voices(
+    scenes=SCENES,
+    voice_dir=VOICE_DIR,
+    total_duration=TOTAL_DURATION,
+    template="creative/heritage-explainer",  # hoặc truyền trực tiếp voice="Thiện Minh"
+    speed=DEFAULT_SPEED,                     # mặc định 1.10 (hỗ trợ 1.05, "1.15x", "+10%", "0.95")
+)
+
+export_srt(timing_records, PROJECT_DIR / "captions.srt")
+```
+
+> **Ghi đè tốc độ riêng cho từng cảnh**: Trong mảng `SCENES`, cảnh nào cần đọc chậm/nhấn nhá hơn (ví dụ câu thơ mở đầu hoặc câu chốt), chỉ cần thêm `"speed": 1.0` (hoặc `0.95`) ngay trong dict của cảnh đó.
+
+Module `build_scene_voices` tự động xử lý:
+1. Tổng hợp giọng đọc 48 kHz bằng `VieNeu-TTS` (hỗ trợ cả câu đơn `vo` và câu ngắt nhịp kịch tính `vo_split` như `"Nhưng khoan."`).
+2. Cắt khoảng lặng đầu/cuối, chuẩn hóa biên độ đỉnh (`-2.7 dBFS`) và chống click (`12ms` fade).
+3. Áp dụng tốc độ đọc `speed` (mặc định `1.10x`) và tự động tăng thêm vừa đủ bằng đúng **1 lượt** FFmpeg `atempo` duy nhất (giữ nguyên cao độ, không kéo giãn kép) nếu câu thoại vẫn dài hơn khung thời gian của cảnh (`max_speech`).
+4. Xuất từng file `assets/voice/Sxx.wav`, ghép `narration_track` stereo và sinh dữ liệu `timing_records` cho `audio-timing.json`, `timing-data.js` và `captions.srt`.
