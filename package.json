@@ -1,0 +1,17 @@
+{
+  "name": "video-ai",
+  "private": true,
+  "scripts": {
+    "hyperframes": "hyperframes",
+    "remotion": "remotion"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "gsap": "3.15.1",
+    "hyperframes": "0.10.36",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549",
+    "three": "0.187.0"
+  }
+}

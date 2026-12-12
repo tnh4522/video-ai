@@ -1,0 +1,4 @@
+[mcp_servers.blender]
+command = "cmd.exe"
+args = ["/d", "/c", ".tools\\video-env\\Scripts\\python.exe", "-X", "utf8", "-m", "blender_mcp.server"]
+cwd = "."

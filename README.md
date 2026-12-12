@@ -4,6 +4,32 @@ Hệ thống tự động hóa sản xuất video ngắn (`1080×1920` MP4) từ
 
 ---
 
+## Công cụ dựng video trên Windows x64
+
+Từ thư mục gốc của dự án, nạp công cụ vào phiên PowerShell hiện tại bằng lệnh sau.
+
+```powershell
+. .\tools\video-env.ps1
+```
+
+| Khi cần | Công cụ trong dự án |
+| --- | --- |
+| Dựng cảnh HTML có timeline, chuyển động chữ hoặc camera 3D | HyperFrames render HTML, GSAP điều khiển chuyển động và Three.js dựng cảnh 3D. |
+| Dựng video từ component React | Remotion render composition theo frame. Có thể import `three` và `gsap` trực tiếp trong mã nguồn. |
+| Minh họa toán học bằng Python | Chạy `manimgl` trong môi trường riêng dành cho ManimGL của 3Blue1Brown. |
+| Dựng cảnh Blender với Codex | Chạy `blender` để mở bản portable có add-on MCP. Mở phiên Codex từ thư mục gốc dự án để nạp cấu hình trong `.codex/config.toml`. |
+| Ghép âm thanh, mã hóa hoặc kiểm tra file xuất | Dùng `ffmpeg` và `ffprobe` trong PowerShell. |
+
+Ví dụ lệnh render cho các cảnh đã soạn trong `contents/<project>/edit/` (thay `<project>`, tên composition và tên scene bằng giá trị thực tế).
+
+```powershell
+hyperframes render "contents/<project>/edit" -o "contents/<project>/exports/<project>.mp4"
+remotion render "contents/<project>/edit/index.jsx" MyComposition "contents/<project>/exports/<project>.mp4"
+manimgl "contents/<project>/edit/scene.py" MyScene -w --video_dir "contents/<project>/exports"
+```
+
+Khi thiết lập trên máy khác, cần Node.js, npm, Python và Git. Đã kiểm tra với Node.js 26.12.1. Chạy `.\tools\install-video-tools.ps1` để cài các gói JavaScript từ lockfile, Python 3.12 riêng cho ManimGL và Blender MCP, cùng Blender và FFmpeg portable. Sau đó nạp `video-env.ps1` như trên.
+
 ## Cấu trúc thư mục
 
 ```text
