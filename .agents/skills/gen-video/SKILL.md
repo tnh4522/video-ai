@@ -1,6 +1,6 @@
 ---
 name: gen-video
-description: Qualify existing video exports or turn a topic, pasted text, document, or article URL into a fully planned and rendered short-form video. Supports creative/free-style-sfx, creative/heritage-explainer, creative/geo-map-explainer, creative/map-anthem-30s, learning/zh-tw-vocab-quiz, learning/zh-tw-chalkboard-lesson, cinematic, explainer, and other reusable templates. Use when the user invokes /gen-video or asks an agent to create a video from source material.
+description: Turn a topic, pasted text, document, or article URL into a short-form video with automatic post-export qualification, repair and recheck. Also qualify existing exports on request. Use for /gen-video and requests to create or review a video using this workflow.
 ---
 
 # gen-video
@@ -28,16 +28,17 @@ If no template is supplied, select the best fit by topic:
 - Auto-select `creative/heritage-explainer` when the source is clearly about classical history, literature/poetry, etymology (*giải mã chữ nghĩa, điển tích*), dynasties, or cultural heritage.
 - Auto-select `creative/geo-map-explainer` when the source centers on analytical geography, borders, split infrastructure/networks, logistics, geopolitics, urban/regional anomalies, or historical path-dependence anchored on maps.
 - Auto-select `creative/map-anthem-30s` when the user asks for a **celebratory "Country / City / Place in 30 seconds" musical map showcase** (*Việt Nam trong 30 giây*, *Japan in 30 seconds*, bản đồ âm nhạc giới thiệu đất nước/vùng miền).
+- Auto-select `creative/taiwan-uni-explorer` when the user asks to **explore, review, or compare universities in Taiwan** (*khám phá đại học Đài Loan*, *review trường ĐH Đài Loan*, *du học Đài Loan trường X*).
 - Auto-select `learning/zh-tw-vocab-quiz` when the user asks to drill or quiz **Traditional Chinese vocabulary** in a 3-second flashcard countdown format (*đố từ vựng tiếng Trung phồn thể*, *TOCFL flashcard*).
 - Auto-select `learning/zh-tw-chalkboard-lesson` when the user asks for a **conversational, situational, grammar, or "N ways to say X" Traditional Chinese lesson** (*bài giảng bảng phấn tiếng Trung phồn thể*, *5 cách chào hỏi / cảm ơn tự nhiên ở Đài Loan*, *giao tiếp tiếng Trung phồn thể*; disclose any auto-selected template in the summary).
 
 ## Command parsing
 
-Recognize `/gen-video --qualify <existing MP4, project directory, or contents directory>` as an audit of existing exports. Resolve the path before parsing a source. For a directory, inspect each final MP4 under its `exports/` folders, including nested series. Report an empty selection or missing requested export. Skip Phases 1–6 and apply Phase 7 to each file. Requalification updates the QA report and preserves the supplied media unless the user requests repairs.
+For `/gen-video --qualify <path>`, resolve the existing MP4, project or contents directory before parsing a production brief. Audit the requested MP4 or each final MP4 under the selected directory's `exports/` folders, including nested series. Report missing or empty selections. Start at Phase 7 and update the QA report. Repair existing exports only when the user asks for repairs.
 
 Parse:
 - `--template`: template identifier. Default: `creative/free-style-sfx` (or topic-matched template as above).
-- `--duration`: target duration. Default: 60 seconds for standard explainers (`~35–38` seconds for `creative/map-anthem-30s`; `~37.5` seconds / 5 words for `learning/zh-tw-vocab-quiz`; `~120–150` seconds for full `learning/zh-tw-chalkboard-lesson`); infer a longer or shorter duration when source complexity requires it.
+- `--duration`: target duration. Default: 60 seconds for standard explainers (`~35–38` seconds for `creative/map-anthem-30s`; `75s` for `9:16` or `150s` for `16:9` in `creative/taiwan-uni-explorer`; `~37.5` seconds / 5 words for `learning/zh-tw-vocab-quiz`; `~120–150` seconds for full `learning/zh-tw-chalkboard-lesson`); infer a longer or shorter duration when source complexity requires it.
 - `--aspect`: `9:16`, `16:9`, or `1:1`. Default: `9:16`.
 - `--language`: narration and on-screen text language. Default: source language; if unclear, use the user's language.
 - `--voice`: voice direction or preset voice name. Default: natural, clear narrator. For Vietnamese (`vi`) or bilingual EN–VI projects, use **VieNeu-TTS** (`vieneu` v3 Turbo, 48 kHz offline) built-in preset voices by default (`"Hải Đăng"` for `creative/free-style-sfx` and `creative/geo-map-explainer`, `"Thiện Minh"` for `creative/heritage-explainer`, or user-selected presets such as `"Trúc Ly"`, `"Mai Anh"`, `"Thiền Tâm Đức"`, `"Ngọc Linh"`, `"Thái Sơn"`, `"Quang Sơn"`).
@@ -62,6 +63,7 @@ Load the matching file from `templates/` (replace `/` with `-` when resolving fi
 - `creative/heritage-explainer` (`templates/creative-heritage-explainer.md`; aliases: `heritage-explainer`, `historical-explainer`, `cultural/heritage-explainer`): historical, literary, etymological, and cultural-heritage explainer featuring 4 atmospheric color worlds (sunset riverscape, dark lacquer & ember, aged parchment & sumi-ink, celestial night indigo), flat-vector silhouette dioramas, classical calligraphy/Hán–Nôm glyphs, distressed red seals (*ấn triện*), parchment maps, symmetrical comparative tablets, literary serif typography, context-aware smart captions, traditional chamber underscore (*đàn tranh*, *sáo trúc*, war drums), and tactile foley/SFX.
 - `creative/geo-map-explainer` (`templates/creative-geo-map-explainer.md`; aliases: `geo-map-explainer`, `map-explainer`, `cartographic-explainer`): dynamic cartographic & 2.5D "peg/pawn" character explainer for geographical quirks, infrastructure anomalies, borders, trade/supply networks, geopolitics, and historical path-dependence. Combines modern satellite bathymetry maps, vintage 1890s shaded-relief flashback maps (bridged via CRT scanline + rolling serif year odometer), global motion-blur whip-pans, locked binary System A/B color coding (`#E5771B` amber vs `#389DE6` electric blue), bold `#FEE430` metric counters, flat-stage character cutaways, and always-on 2–5 word micro-chunk subtitles.
 - `creative/map-anthem-30s` (`templates/creative-map-anthem-30s.md`; aliases: `map-anthem-30s`, `country-in-30s`, `in-30-seconds`, `musical-map`, `ban-do-am-nhac`): celebratory `"Place in 30 Seconds"` (`~32–40s`) musical 3D-map showcase. Features an original AI-generated pop-folk vocal anthem (`lyria-3.5` / `lyria-3-clip-preview` with `gemini-3.5-transcribe` beat timestamps, or rhythmic-TTS + folk-pop beat fallback when offline), a 3D-extruded matte-white sculptural country map over deep sapphire bathymetry, interlocking honeycomb hexagon icon clusters (triads & 4-hex diamonds), glossy teardrop map pins, glowing transit arteries, full-screen seasonal particles (snow, neon bokeh, petals), waving 3D national flag + rotating sovereign rays + giant geographic counter on the chorus, monumental glowing finale landmark, and 1–2 word beat-synced ExtraBold lyric subtitles.
+- `creative/taiwan-uni-explorer` (`templates/creative-taiwan-uni-explorer.md`; aliases: `taiwan-uni-explorer`, `dai-hoc-dai-loan`, `taiwan-university`, `du-hoc-dai-loan`): multi-platform (`9:16` `60–90s` & `16:9` `120–180s`) study-abroad explainer for Vietnamese students exploring universities in Taiwan. Features the framed green chalkboard/slate background matching `learning/zh-tw-chalkboard-lesson` (`#263D2E`–`#0F1913` slate inside `#6B4726` wood border, `#DCE5DC` chalk white, `#D4B951`/`#E89B3C` gold, `#82BD92` mint, `#6FA4C4` sky-blue), **`Taiwan Chinese Lab` (`台灣中文研究室`)** circular emblem branding (`D:\video-ai\channel\taiwan-chinese-lab\Taiwan Chinese Lab Logo.png`), the **official target university logo** (`logo.png`/`logo.svg`), an interactive SVG Taiwan city/campus locator map, a mandatory 4-tile Quick-Fact Spec Sheet (Ranking, Tuition, Scholarships, Top Majors), dynamic `3–5s` photo sequences loaded from `D:\video-ai\sources\images\{tên trường đại học}\` (automatically launching the `browser` subagent to download the official university logo + **as many high-res flagship-major, campus, dorm, and neighborhood photos as possible — targeting 10–18+ distinct photos** from official `.edu.tw` / Wikimedia Commons / Study in Taiwan pages whenever the logo is missing, fewer than 10 suitable photos exist locally, or any listed flagship major lacks a verified photo from that school), honest admission/living trade-offs, and `VieNeu-TTS` narration with procedural acoustic-magazine underscore.
 - `learning/zh-tw-vocab-quiz` (`templates/learning-zh-tw-vocab-quiz.md`; aliases: `creative/zh-tw-vocab-quiz`, `zh-tw-vocab-quiz`, `tieng-trung-phon-the`, `tocfl-vocab`): interactive active-recall flashcard quiz (`~7.5s/word`, 5 words ≈ `37.5s` default) for Vietnamese learners studying **Traditional Chinese (`繁體中文` / Taiwan `國語` / TOCFL)**. Features desaturated cinematic aerial B-roll, blue-gold topic pill, frosted dark glass cards (`THỬ ĐOÁN XEM! 🇻🇳 → 🇹🇼` -> 3s ticking countdown with `#FBB514` digits, shrinking gradient bar, and 1st-character hint `續 ＿` -> chime + `ĐÁP ÁN CHÍNH XÁC!` revealing `#3580FA` Traditional Hanzi, `Pinyin · (từ loại) · [Âm Hán Việt]`, Traditional Chinese example sentence + Vietnamese translation), and dual-TTS audio (`VieNeu-TTS` for VI prompt + `zh-TW-HsiaoChenNeural` / `zh-TW-YunJheNeural` reading each Chinese word twice).
 - `learning/zh-tw-chalkboard-lesson` (`templates/learning-zh-tw-chalkboard-lesson.md`; aliases: `creative/zh-tw-chalkboard-lesson`, `zh-tw-chalkboard-lesson`, `chalkboard-lesson`, `bang-phan-tieng-trung`, `lop-hoc-bang-phan`): framed green classroom chalkboard mini-lesson (`90–150s`) strictly in **100% Traditional Chinese (`繁體中文`) & Taiwan `台灣華語` context**, branded with the circular **`Taiwan Chinese Lab` (`台灣中文研究室`)** emblem (`D:\video-ai\channel\taiwan-chinese-lab\Taiwan Chinese Lab Logo.png`, persistent top-left header + Act 7 sign-off badge). Combines 5-color dusty chalk typography (`#DCE5DC` white, `#D4B951` gold, `#DF7370` coral, `#6FA4C4` sky-blue, `#82BD92` mint), stroke-by-stroke Traditional Hanzi writing (`DFKai-SB` + `hanzi-writer-data`), chalk stick-figure/object doodles, diagonal wooden felt-eraser wipes, a 7-act lesson flow (textbook trap hook -> tone/grammar micro-tip -> 5 situational expressions -> 2-speed shadowing drill -> roleplay mini-quizzes -> branded CTA), and contrasting dual voices (`VieNeu-TTS` Vietnamese teacher + `zh-TW` native model speaker).
 - If a requested template is not present, do not silently pretend it exists. Use the closest available template and disclose the substitution.
@@ -77,8 +79,8 @@ Deliver as much of the following as the connected tools permit:
 6. Voice-over and caption plan.
 7. Sound-design cue sheet.
 8. Editable timeline/project when the editing environment supports it.
-9. Rendered video file.
-10. QA report covering content, timing, audio, captions, aspect ratio, and export.
+9. Rendered video file (`exports/<project-slug>.mp4`) **plus a dedicated video cover image (`exports/<project-slug>-cover.jpg`)** saved right inside `exports/`.
+10. QA report covering content, timing, audio, captions, aspect ratio, cover image legibility, and export.
 
 If rendering tools are unavailable, produce a production-ready package (script, storyboard, prompts, SFX cue sheet, and assembly instructions) and clearly state that no video file was rendered. Do not substitute a storyboard for a rendered video without disclosure.
 
@@ -161,7 +163,7 @@ Asset rules:
      - Pronounceable English words and brand names embedded in Vietnamese narration (e.g., `LINE` `/laɪn/`, `APP` `/æp/`, `GAME`, `QUIZ`, `LIVE`, `CODE`, `YOUTUBE`, `TIKTOK`, `REELS`, `SHORTS`, `WIFI`, `Bonus`, `Thanks`, `Comment`, `file`) **MUST be pronounced as authentic English words**, **never** spelled out letter-by-letter in Vietnamese (*"lờ i nờ e"*, *"a phê phê"*).
      - `shared.tts_vieneu.synth_voice` automatically normalizes ALL-CAPS English words via `normalize_english_for_tts` (`LINE` → `<en>line</en>`, `URL` → `<en>u r l</en>`, `IELTS` → `<en>eye elts</en>`). For short mixed-case/lowercase English words whose spelling collides with unaccented Vietnamese syllables (such as `hi`, `go`, `in`, `on`, `no`, `do`, `me`, `ban`), explicitly wrap them in `<en>...</en>` inside the spoken `vo` / `text` field (e.g., `"chào <en>hi</en> một tiếng"`) while keeping clean untagged text (`"LINE"`, `"Hi"`) in `captions` / `sub` / on-screen UI. Always verify `sea-g2p` IPA output on English loanwords during audio QA.
    - **Default preset voices by template** (unless `--voice` specifies another preset):
-     - `creative/free-style-sfx` & `creative/geo-map-explainer`: `"Hải Đăng"` (Nam · Bắc · Tự nhiên; alternatives: `"Minh Đức"`, `"Trúc Ly"`, `"Mai Anh"`, `"Adam"`).
+     - `creative/free-style-sfx` & `creative/geo-map-explainer` & `creative/taiwan-uni-explorer`: `"Hải Đăng"` (Nam · Bắc · Tự nhiên; alternatives: `"Minh Đức"`, `"Trúc Ly"`, `"Mai Anh"`, `"Adam"`).
      - `creative/heritage-explainer` / history & literature: `"Thiện Minh"` (Nam · Bắc · Kể chuyện; alternatives: `"Thiền Tâm Đức"`, `"Ngọc Linh"`, `"Thái Sơn"`, `"Quang Sơn"`).
      - `learning/zh-tw-vocab-quiz`: Dual-TTS — use **VieNeu-TTS** (`"Hải Đăng"` or `"Trúc Ly"`) for the Vietnamese meaning prompt and **`edge-tts` Taiwan Mandarin** (`"zh-TW-HsiaoChenNeural"` Female or `"zh-TW-YunJheNeural"` Male, resampled to 48 kHz) to pronounce each Traditional Chinese word twice during the answer reveal.
      - `learning/zh-tw-chalkboard-lesson`: Dual-TTS — pair a conversational **VieNeu-TTS** teacher voice (`"Hải Đăng"` default) with a contrasting **`edge-tts` Taiwan Mandarin** model speaker (`"zh-TW-HsiaoChenNeural"` Female default, resampled to 48 kHz; slow `rate="-14%"` for listen-and-repeat shadowing and `rate="+6%"` for real-speed drill).
@@ -191,14 +193,16 @@ Asset rules:
 5. Maintain safe margins for platform UI and subtitles.
 6. Add captions synchronized to narration. Check Vietnamese diacritics and line breaks if applicable.
 7. Keep text contrast high and avoid tiny labels.
-8. If only a command-line editor is available, use its installed tools (for example FFmpeg) and verify the exact command options before running. Do not assume a particular editor is installed.
+8. **Export Video Cover Image (`exports/<project-slug>-cover.jpg`, Mandatory)**: Every rendered video MUST be accompanied by a crisp, high-impact cover/thumbnail image at the exact video resolution (`1080×1920` for `9:16`, `1920×1080` for `16:9`, `1080×1080` for `1:1`, JPEG quality `95`) saved in `exports/<project-slug>-cover.jpg`. Design a dedicated, scroll-stopping cover composition matching the template's visual language (bold hook title, focal illustration/hero phrase/visual badge, clean safe margins for Shorts/TikTok/Reels grid crop `4:5` / `1:1` center zone, and zero cluttered bottom subtitle box).
+9. If only a command-line editor is available, use its installed tools (for example FFmpeg) and verify the exact command options before running. Do not assume a particular editor is installed.
 
 ### Phase 7 — Quality assurance
 
-Run [final export qualification](references/export-qualification.md) on the actual deliverables after every final mux, for every template and quality level. Apply the same procedure to existing exports on request.
+Run [final export qualification](references/export-qualification.md) automatically on every final export and every replacement, for each template, aspect ratio and quality level. Start as soon as the render and cover export finish, within the same production task.
 
 Before delivery, verify:
-- Video file exists, opens, and has the intended duration.
+- Video file (`exports/<project-slug>.mp4`) exists, opens, and has the intended duration.
+- Cover image (`exports/<project-slug>-cover.jpg`) exists in `exports/`, matches the target resolution, has high-contrast legible title typography inside the center grid-safe zone, and visually represents the video's hook.
 - Correct aspect ratio and resolution.
 - No black gaps, frozen frames, broken transitions, or unintended blank scenes.
 - Narration is intelligible and not clipped.
@@ -209,7 +213,7 @@ Before delivery, verify:
 - The ending feels intentional and does not cut off abruptly.
 - Export file name and location are reported accurately.
 
-During production, fix confirmed defects at their source, re-render the affected deliverables and repeat qualification on the replacement files. Record the current verdict for each export in `qa-report.md` and in the delivery summary.
+Follow the reference's repair loop for confirmed production defects. Mark an export ready only when its current revision has a recorded PASS.
 
 ## Autonomous End-to-End Execution Architecture
 
@@ -224,9 +228,9 @@ Every template in `templates/` is a **self-contained production specification** 
 3. **Deterministic Programmatic + Hybrid Visuals (`edit/timeline.html`)**:
    - Build a self-contained `1080×1920` (or target aspect) HTML/CSS/SVG/Canvas timeline implementing `window.waitAssetsReady()` and `window.setFrameTime(t)` driven purely by `t` and `window.TIMING_DATA` (never rely on free-running `setTimeout` or CSS animations that desync during frame capture).
    - Use AI image/video generators only for clean text-free background plates or isolated icons when available; every template also defines a **100% programmatic SVG/Canvas visual path** so production succeeds cleanly even completely offline.
-4. **Two-Pass Playwright + FFmpeg Render & Visual Self-QA (`edit/render.py` -> `exports/final-video.mp4`)**:
-   - **Pass 1 (`preview`)**: Capture 6–8 sample frames (`edit/_preview_checks/sample_*.jpg`) across key scenes and inspect them directly (`read_file`) to catch text overflow, overlap, missing glyphs, or safe-area violations; fix `timeline.html` immediately before full render.
-   - **Pass 2 (`full`)**: Render all frames at `30 fps` via multi-worker headless Chromium (`Playwright`, `device_scale_factor=1`) and mux with `assets/audio_master.wav` via `imageio_ffmpeg` (`libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -movflags +faststart`), then verify the final MP4 and write `qa-report.md`.
+4. **Two-Pass Playwright + FFmpeg Render, Cover Export & Visual Self-QA (`edit/render.py` -> `exports/<project-slug>.mp4` + `exports/<project-slug>-cover.jpg`)**:
+   - **Pass 1 (`preview`)**: Capture 6–8 sample frames (`edit/_preview_checks/sample_*.jpg`) across key scenes plus the cover layout and inspect them directly (`read_file`) to catch text overflow, overlap, missing glyphs, or safe-area violations; fix `timeline.html` / cover layout immediately before full render.
+   - **Pass 2 (`full`)**: Render all frames at `30 fps` via multi-worker headless Chromium (`Playwright`, `device_scale_factor=1`), mux with `assets/audio_master.wav` via `imageio_ffmpeg` (`libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -movflags +faststart`) into `exports/<project-slug>.mp4` (never generic `final-video.mp4`), export the matching cover thumbnail into **`exports/<project-slug>-cover.jpg`**, then execute Phase 7 on the delivered files.
 
 ## Output structure
 
@@ -257,7 +261,8 @@ contents/
         │   ├── timeline.html
         │   └── render.py
         ├── exports/
-        │   └── final-video.mp4
+        │   ├── <project-slug>.mp4
+        │   └── <project-slug>-cover.jpg
         └── qa-report.md
 ```
 
@@ -269,10 +274,10 @@ Use only files that are actually created. Do not create empty placeholder assets
 
 Report:
 - What was produced.
-- Rendered video path/link, only if the file exists.
+- Rendered video path/link (`exports/<project-slug>.mp4`) and cover image path/link (`exports/<project-slug>-cover.jpg`), only if the files exist.
 - Duration, resolution, aspect ratio, and format, if verified.
 - Any incomplete stages or limitations.
 - Key sources used.
-- A concise QA result.
+- The current PASS, FAIL or NEEDS REVIEW verdict per export, fixes applied, any outstanding checks and the project QA report path.
 
 Do not claim a video is generated if only prompts or a storyboard were produced.

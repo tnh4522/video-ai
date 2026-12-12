@@ -18,4 +18,11 @@ For each export, update a clearly dated section in the project-root `qa-report.m
 | **NEEDS REVIEW** | A required check lacks evidence, a signal needs inspection, or a necessary tool or source is unavailable. Name the specific remaining check. |
 | **PASS** | Every applicable check has evidence, with no unresolved defect. Give a brief reason for each inapplicable check. |
 
-A changed MP4 or cover requires a new review of that deliverable. During report-only requalification, record the required fixes. During production, apply the fixes and repeat Phase 7 before marking the replacement ready.
+## Repair and requalify
+
+During production, act on the verdict in the same run. For an audit of existing exports, record the findings and apply repairs only if requested.
+
+- **FAIL** — Use the timestamp or cover region to reproduce the defect. Correct its source in the project and rebuild affected outputs. For example, fix an overflowing caption in the timeline and render the MP4 again. If narration timing changes, rebuild the mix, dependent captions and timeline before rendering. A cover-only correction can be exported independently.
+- **NEEDS REVIEW** — Gather the missing evidence from the actual export. Inspect a flagged freeze or silence in the context of the scene before changing it. If inspection confirms a defect, follow the FAIL path.
+- After each repair, identify the replacement by its new hash, repeat all applicable checks on each changed deliverable and verify it still matches its companions. Record the repair, the result at the original problem location and the current verdict in `qa-report.md`.
+- Continue while a concrete fix or check can advance the review. If the same defect recurs, diagnose its cause before attempting another render. If a required asset, tool or source is unavailable and no feasible alternative remains, record the outstanding FAIL or NEEDS REVIEW with its blocker. Release an export as ready only at PASS.

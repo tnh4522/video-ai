@@ -71,3 +71,19 @@ Autonomous deliverables:
 - 100% Traditional Chinese (`繁體中文`) & Taiwan `台灣華語` 7-act lesson script (textbook trap -> micro-tip -> 5 situational expressions + polite bonus -> 2-speed shadowing -> roleplay `3-2-1` quizzes -> CTA).
 - Automated circular-masked `Taiwan Chinese Lab` logo embedding (`D:\video-ai\channel\taiwan-chinese-lab\Taiwan Chinese Lab Logo.png` -> `edit/brand-logo.js`, persistent top-left chalkboard header + Act 7 closing badge) and `hanzi-writer-data` stroke pre-fetcher (`edit/fetch_strokes.py` -> `edit/stroke-data.js`, with built-in `'DFKai-SB'` progressive chalk-mask offline fallback) on a `1080×1920` framed green chalkboard with 5-color dusty chalk, stick-figure doodles, and 3-pass wooden felt-eraser wipes.
 - Contrasting dual voices (`VieNeu-TTS` Vietnamese teacher + `zh-TW-HsiaoChenNeural` model speaker) + procedural `108 BPM` acoustic classroom groove & chalk/eraser foley -> `exports/final-video.mp4`.
+
+## 7. Taiwan University Explorer — Multi-Platform (`creative/taiwan-uni-explorer`)
+
+```text
+# Short-form vertical (Shorts / TikTok / Reels):
+/gen-video --template creative/taiwan-uni-explorer --series "Đại học Đài Loan" --aspect 9:16 --duration 75 "Khám phá Đại học Quốc lập Thành Công (NCKU)"
+
+# Long-form horizontal (YouTube / Facebook):
+/gen-video --template creative/taiwan-uni-explorer --series "Đại học Đài Loan" --aspect 16:9 --duration 150 "Khám phá Đại học Quốc lập Thành Công (NCKU)"
+```
+
+Autonomous deliverables:
+- Fact-verified `source-notes.md` covering campus location, QS/THE tier, published NTD tuition range, MOE/ICDF/university scholarships, flagship faculties, dorm/living costs, and admission context.
+- 6-act study-abroad magazine script (`script.md`) adapted cleanly to `9:16` (`1080×1920`) or `16:9` (`1920×1080`) responsive grids inside `edit/timeline.html`.
+- Framed green chalkboard UI (`#263D2E`–`#0F1913` slate inside `#6B4726` wood border, `#DCE5DC` chalk white, `#D4B951`/`#E89B3C` gold, `#82BD92` mint) with circular-clipped `Taiwan Chinese Lab` branding (`edit/brand-logo.js`), the official university crest (`logo.png`/`logo.svg`), animated SVG Taiwan city locator map (`臺南 Đài Nam`), 4-tile Quick-Fact Spec Sheet, and high-variety `3–5s` photo sequences (targeting 10–18+ distinct photos of flagship majors, campus, dorms, and the neighborhood) inspected & embedded from `D:\video-ai\sources\images\NCKU\` (automatically collected via the `browser` subagent from official `.edu.tw` / Wikimedia Commons / Study in Taiwan sources whenever the logo is missing, fewer than 10 suitable photos are present locally, or any listed major lacks a verified NCKU photo for its academic segment).
+- `48 kHz` `VieNeu-TTS` narration (`"Hải Đăng"`) + procedural `104 BPM` acoustic-magazine underscore & tactile page-turn/map-pin SFX -> `exports/final-video.mp4` + `qa-report.md`.

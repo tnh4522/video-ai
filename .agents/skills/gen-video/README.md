@@ -26,7 +26,8 @@ d:\video-ai\
             ├── assets\
             ├── edit\
             ├── exports\
-            │   └── final-video.mp4
+            │   ├── <project-slug>.mp4
+            │   └── <project-slug>-cover.jpg
             └── qa-report.md
 ```
 
@@ -38,6 +39,7 @@ Every template in `templates/` is **100% self-contained** — defining its own n
 - **`creative/heritage-explainer`** (`templates/creative-heritage-explainer.md`): Cultural, historical, literary, and etymological explainer across 4 atmospheric color worlds (riverscape silhouettes, dark lacquer & ember, aged *giấy dó* parchment & sumi-ink, night indigo), verified Hán–Nôm calligraphy & distressed royal seals, context-aware smart captions, traditional chamber underscore (*đàn tranh*, *sáo trúc*, war drums), and organic foley.
 - **`creative/geo-map-explainer`** (`templates/creative-geo-map-explainer.md`): Dynamic cartographic & 2.5D "peg/pawn" character diorama explainer combining modern satellite bathymetry maps, vintage shaded-relief flashback maps (CRT scanline + rolling serif year odometer), global whip-pans, locked binary `#E5771B` vs `#389DE6` color coding, `#FEE430` counters, and always-on 2–5 word micro-captions.
 - **`creative/map-anthem-30s`** (`templates/creative-map-anthem-30s.md`): Celebratory `"Place in 30 Seconds"` (`~32–40s`) musical 3D-map showcase driven by an original `lyria-3.5` pop-folk vocal anthem (with offline rhythmic-TTS + `122 BPM` folk-pop fallback), 3D-extruded white sculptural map, interlocking honeycomb hexagon icon clusters, teardrop pins, seasonal particles, waving 3D flag, and 1–2 word beat-synced lyrics.
+- **`creative/taiwan-uni-explorer`** (`templates/creative-taiwan-uni-explorer.md`): Multi-platform (`9:16` `60–90s` & `16:9` `120–180s`) study-abroad explainer for Vietnamese students exploring universities in Taiwan — featuring the framed green chalkboard background (`#263D2E`–`#0F1913` + `#DCE5DC` / `#D4B951` / `#82BD92`), `Taiwan Chinese Lab` circular emblem, SVG Taiwan city locator map, 4-tile Quick-Fact Spec Sheet (Ranking, Tuition, Scholarships, Top Majors), verified photos of each featured major collected from the target university, campus/dorm life, and `VieNeu-TTS` narration.
 - **`learning/zh-tw-vocab-quiz`** (`templates/learning-zh-tw-vocab-quiz.md`): Loopable 3-second active-recall flashcard quiz (`~37.5s` / 5 words) for **Traditional Chinese (`繁體中文` / TOCFL)** with `THỬ ĐOÁN XEM! 🇻🇳 → 🇹🇼`, `續 ＿` hints, shrinking gradient timer, `Pinyin · (từ loại) · [Âm Hán Việt]`, bilingual examples, and `VieNeu-TTS` + 2× `zh-TW` neural pronunciations.
 - **`learning/zh-tw-chalkboard-lesson`** (`templates/learning-zh-tw-chalkboard-lesson.md`): Framed green classroom chalkboard conversational mini-lesson (`90–150s`) strictly in **100% Traditional Chinese (`繁體中文`) & Taiwan `台灣華語` context**, featuring 5-color dusty chalk, stroke-by-stroke Hanzi writing (`DFKai-SB` + `hanzi-writer-data`), chalk doodles, wooden felt-eraser wipes, 2-speed shadowing, and situational roleplay quizzes.
 
@@ -54,6 +56,8 @@ Examples:
 /gen-video --template creative/heritage-explainer --series "Giải mã lịch sử Việt" --duration 90 --speed 1.05 "Vì sao Nam quốc sơn hà được gọi là bản Tuyên ngôn độc lập đầu tiên?"
 /gen-video --template creative/geo-map-explainer --duration 90 --speed 1.15 "Vì sao máy bay thương mại hiếm khi bay qua cao nguyên Tây Tạng?"
 /gen-video --template creative/map-anthem-30s --duration 36 --language vi "Việt Nam trong 30 giây"
+/gen-video --template creative/taiwan-uni-explorer --series "Đại học Đài Loan" --aspect 9:16 --duration 75 "Khám phá Đại học Quốc lập Đài Loan (NTU)"
+/gen-video --template creative/taiwan-uni-explorer --series "Đại học Đài Loan" --aspect 16:9 --duration 150 "Khám phá Đại học Quốc lập Đài Loan (NTU)"
 /gen-video --template learning/zh-tw-vocab-quiz --series "Từ vựng TOCFL mỗi ngày" "5 từ vựng tiếng Trung phồn thể chủ đề Quản lý hợp đồng công sở"
 /gen-video --template learning/zh-tw-chalkboard-lesson --series "Tiếng Trung giao tiếp mỗi ngày" --duration 135 "5 cách nói cảm ơn tự nhiên ở Đài Loan ngoài 謝謝"
 ```

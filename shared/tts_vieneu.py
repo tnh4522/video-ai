@@ -51,6 +51,11 @@ TEMPLATE_DEFAULT_VOICES: Dict[str, str] = {
     "in-30-seconds": "Thiện Minh",
     "musical-map": "Thiện Minh",
     "ban-do-am-nhac": "Thiện Minh",
+    "creative/taiwan-uni-explorer": "Hải Đăng",   # Nam · Bắc · Tự nhiên, rõ ràng cho review du học Đài Loan
+    "taiwan-uni-explorer": "Hải Đăng",
+    "dai-hoc-dai-loan": "Hải Đăng",
+    "taiwan-university": "Hải Đăng",
+    "du-hoc-dai-loan": "Hải Đăng",
     "creative/heritage-explainer": "Thiện Minh",  # Nam · Bắc · Phong cách kể chuyện
     "heritage-explainer": "Thiện Minh",
     "historical-explainer": "Thiện Minh",

@@ -188,7 +188,7 @@ This template requires **zero external AI image generation or stock audio** — 
    - Synthesize a cheerful `108 BPM` plucked acoustic/ukulele + soft shaker loop (`-19 dBFS`) and timecoded chalkboard foley (band-passed dry chalk-writing scratch, 3-pass felt-eraser swish, chalk-circle zip, woodblock `3-2-1` ticks, and quiz chime + confetti pop) directly in `numpy`/`scipy`.
 4. **Deterministic Chalkboard Renderer & Two-Pass Self-QA (`edit/timeline.html` + `edit/render.py`)**:
    - Drive every Hanzi stroke progress (`0..1`), chalk-nib typewriter cursor, stick-figure/bowl/bubble SVG doodle `stroke-dashoffset`, 3-pass wooden eraser clip-mask, jumping coral speed-drill oval, confetti particles, and Vietnamese bottom subtitle purely from `window.setFrameTime(t)` and `window.TIMING_DATA`.
-   - Run `python edit/render.py preview` to inspect 6–8 keyframe JPEGs (`read_file`) across Hook, Expression Board, Eraser Wipe, Shadowing List, Quiz Reveal, and CTA; fix any overlap or margin issue, then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/final-video.mp4`) and write `qa-report.md`.
+   - Run `python edit/render.py preview` to inspect 6–8 keyframe JPEGs (`read_file`) across Hook, Expression Board, Eraser Wipe, Shadowing List, Quiz Reveal, and CTA; fix any overlap or margin issue, then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + chalkboard poster cover `exports/<project-slug>-cover.jpg`) and write `qa-report.md`.
 
 ## Deliverables
 
