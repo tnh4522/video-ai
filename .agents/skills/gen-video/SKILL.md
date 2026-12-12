@@ -1,6 +1,6 @@
 ---
 name: gen-video
-description: Turn a topic, pasted text, document, or article URL into a fully planned and rendered short-form video. Supports creative/free-style-sfx, creative/heritage-explainer, creative/geo-map-explainer, creative/map-anthem-30s, learning/zh-tw-vocab-quiz, learning/zh-tw-chalkboard-lesson, cinematic, explainer, and other reusable templates. Use when the user invokes /gen-video or asks an agent to create a video from source material.
+description: Qualify existing video exports or turn a topic, pasted text, document, or article URL into a fully planned and rendered short-form video. Supports creative/free-style-sfx, creative/heritage-explainer, creative/geo-map-explainer, creative/map-anthem-30s, learning/zh-tw-vocab-quiz, learning/zh-tw-chalkboard-lesson, cinematic, explainer, and other reusable templates. Use when the user invokes /gen-video or asks an agent to create a video from source material.
 ---
 
 # gen-video
@@ -32,6 +32,8 @@ If no template is supplied, select the best fit by topic:
 - Auto-select `learning/zh-tw-chalkboard-lesson` when the user asks for a **conversational, situational, grammar, or "N ways to say X" Traditional Chinese lesson** (*bài giảng bảng phấn tiếng Trung phồn thể*, *5 cách chào hỏi / cảm ơn tự nhiên ở Đài Loan*, *giao tiếp tiếng Trung phồn thể*; disclose any auto-selected template in the summary).
 
 ## Command parsing
+
+Recognize `/gen-video --qualify <existing MP4, project directory, or contents directory>` as an audit of existing exports. Resolve the path before parsing a source. For a directory, inspect each final MP4 under its `exports/` folders, including nested series. Report an empty selection or missing requested export. Skip Phases 1–6 and apply Phase 7 to each file. Requalification updates the QA report and preserves the supplied media unless the user requests repairs.
 
 Parse:
 - `--template`: template identifier. Default: `creative/free-style-sfx` (or topic-matched template as above).
@@ -193,6 +195,8 @@ Asset rules:
 
 ### Phase 7 — Quality assurance
 
+Run [final export qualification](references/export-qualification.md) on the actual deliverables after every final mux, for every template and quality level. Apply the same procedure to existing exports on request.
+
 Before delivery, verify:
 - Video file exists, opens, and has the intended duration.
 - Correct aspect ratio and resolution.
@@ -205,7 +209,7 @@ Before delivery, verify:
 - The ending feels intentional and does not cut off abruptly.
 - Export file name and location are reported accurately.
 
-If any check fails, fix and re-render when possible. Otherwise list the known issue clearly.
+During production, fix confirmed defects at their source, re-render the affected deliverables and repeat qualification on the replacement files. Record the current verdict for each export in `qa-report.md` and in the delivery summary.
 
 ## Autonomous End-to-End Execution Architecture
 
