@@ -207,7 +207,7 @@ This template is **100% self-contained** — always create the project folder in
    - Synthesize timecoded foley transients: paper/scroll unfurl (filtered noise envelope), ink-brush circle swoosh, heavy seal stamp *THUD* (`65 Hz` sub-punch + wood transient), 4-beat wooden tablet *CLACK* (`900–1600 Hz` woody resonance), blade slash, and harmonic shimmer -> output `assets/audio_master.wav`, `captions.srt`, `edit/audio-timing.json`, and `edit/timing-data.js`.
 4. **Two-Pass Deterministic Render & Self-QA (`edit/render.py`)**:
    - Drive all animations deterministically via `window.waitAssetsReady()` and `window.setFrameTime(t)`.
-   - Run `python edit/render.py preview` to inspect 6–8 keyframe JPEGs (`read_file`) verifying Hán–Nôm glyph legibility, smart-caption suppression on verbatim quote scenes, and safe margins (`top 0–150px`, `right 940–1080px`, `bottom 1680–1920px`), then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + cover image `exports/<project-slug>-cover.jpg`) and write `qa-report.md`.
+   - Run `python edit/render.py preview` to inspect 6–8 keyframe JPEGs (`read_file`) verifying Hán–Nôm glyph legibility, smart-caption suppression on verbatim quote scenes, and safe margins (`top 0–150px`, `right 940–1080px`, `bottom 1680–1920px`), then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + cover image `exports/<project-slug>-cover.jpg`), call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
 
 ---
 

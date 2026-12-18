@@ -56,3 +56,37 @@ Module `build_scene_voices` tự động xử lý:
 2. Cắt khoảng lặng đầu/cuối, chuẩn hóa biên độ đỉnh (`-2.7 dBFS`) và chống click (`12ms` fade).
 3. Áp dụng tốc độ đọc `speed` (mặc định `1.10x`) và tự động tăng thêm vừa đủ bằng đúng **1 lượt** FFmpeg `atempo` duy nhất (giữ nguyên cao độ, không kéo giãn kép) nếu câu thoại vẫn dài hơn khung thời gian của cảnh (`max_speech`).
 4. Xuất từng file `assets/voice/Sxx.wav`, ghép `narration_track` stereo và sinh dữ liệu `timing_records` cho `audio-timing.json`, `timing-data.js` và `captions.srt`.
+
+---
+
+## Quản lý danh sách video theo Series (`d:\video-ai\shared\series_catalog.py`)
+
+Tự động quét và ghi nhận mọi video đã tạo trong `d:\video-ai\contents\` vào hai tệp đồng bộ:
+- `d:\video-ai\contents\video-list.md` (bảng Markdown chia theo từng series để theo dõi nhanh).
+- `d:\video-ai\contents\video-list.json` (dữ liệu JSON có cấu trúc cho script/tool).
+
+### Tích hợp tự động trong `edit/render.py`
+
+```python
+import sys
+from pathlib import Path
+
+sys.path.insert(0, r"d:\video-ai")
+from shared.series_catalog import register_video_in_catalog
+
+register_video_in_catalog(
+    PROJECT_DIR,
+    series_name="Đại học Đài Loan",
+    template="creative/taiwan-uni-explorer",
+)
+```
+
+### Lệnh đồng bộ thủ công qua CLI
+
+```powershell
+# Quét toàn bộ contents/ và cập nhật video-list.md + video-list.json
+python d:\video-ai\shared\series_catalog.py sync
+
+# Ghi nhận / làm mới một dự án cụ thể (chạy sau khi cập nhật qa-report.md)
+python d:\video-ai\shared\series_catalog.py register --project "d:\video-ai\contents\<series>\<slug>"
+```

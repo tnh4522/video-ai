@@ -48,8 +48,11 @@ d:\video-ai\
 ├── shared\                          # Module Python dùng chung cho tất cả dự án
 │   ├── __init__.py
 │   ├── README.md
-│   └── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
+│   ├── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
+│   └── series_catalog.py            # Tự động cập nhật danh sách video theo series
 ├── contents\                        # (Gitignored) Thư mục chứa từng dự án video được sinh ra
+│   ├── video-list.md                # Danh sách tổng hợp các video đã tạo theo series
+│   ├── video-list.json              # Dữ liệu JSON đồng bộ tự động với video-list.md
 │   └── [<series-slug>\]
 │       └── <project-slug>\
 │           ├── source-notes.md
@@ -57,7 +60,7 @@ d:\video-ai\
 │           ├── storyboard.csv
 │           ├── assets\
 │           ├── edit\                # build_audio.py, timeline.html, render.py
-│           ├── exports\             # final-video.mp4
+│           ├── exports\             # <project-slug>.mp4 & <project-slug>-cover.jpg
 │           └── qa-report.md
 ├── .gitignore                       # Bỏ qua contents/ khi đẩy lên Git
 └── README.md

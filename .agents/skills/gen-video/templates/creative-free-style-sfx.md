@@ -115,7 +115,7 @@ Execute the entire production locally inside **`d:\video-ai\contents\<project-sl
 
 ### 3. Two-Pass Render & Visual Self-QA (`edit/render.py`)
 1. **Preview Pass (`python edit/render.py preview`)**: Launch headless Chrome (`Playwright`, `viewport={"width": 1080, "height": 1920}`, `device_scale_factor=1`) on `timeline.html?render=1`, capture 6–8 key timestamps into `edit/_preview_checks/`, and inspect every sample frame (`read_file`) to fix any text overflow, low contrast, or card overlap.
-2. **Full Render Pass (`python edit/render.py full`)**: Capture all `TOTAL_FRAMES = int(DURATION * 30)` frames across 6 parallel Chrome tabs, mux frames + `assets/audio_master.wav` via `imageio_ffmpeg` (`-c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 48000 -movflags +faststart`) into `exports/<project-slug>.mp4` and a dedicated cover thumbnail `exports/<project-slug>-cover.jpg`, remove temporary `_frames/`, inspect the final MP4, and write `qa-report.md`.
+2. **Full Render Pass (`python edit/render.py full`)**: Capture all `TOTAL_FRAMES = int(DURATION * 30)` frames across 6 parallel Chrome tabs, mux frames + `assets/audio_master.wav` via `imageio_ffmpeg` (`-c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 48000 -movflags +faststart`) into `exports/<project-slug>.mp4` and a dedicated cover thumbnail `exports/<project-slug>-cover.jpg`, remove temporary `_frames/`, call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, inspect the final MP4, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
 
 ---
 

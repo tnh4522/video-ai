@@ -159,7 +159,7 @@ This template executes **100% autonomously** inside **`d:\video-ai\contents\<pro
    - **Honeycomb Hexagons & Teardrop Pins**: Frame either generated isolated 2.5D icons (`assets/images/`) **or** crisp multi-layered custom SVG cultural illustrations inside double-bordered `<polygon>` hexagons and teardrop pins so production succeeds cleanly online or offline.
    - **Deterministic Beat Choreography**: Drive snow, glowing transit `stroke-dashoffset`, neon bokeh, diagonal petals, chorus white flash, sinusoidal waving 3D flag, rotating sunburst rays, top stat counter, coastal `+` sparkles, and `y ≈ 1200px` 1–2 word ExtraBold lyric pops purely from `window.setFrameTime(t)`.
 4. **Two-Pass Render & Self-QA (`edit/render.py`)**:
-   - Run `python edit/render.py preview` to inspect keyframe JPEGs (`read_file`) across Intro, Triad, Petals, Chorus Counter, 4-Hex Diamond, and Finale Gate; fix any badge overlap or clipping, then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + cover image `exports/<project-slug>-cover.jpg`) and write `qa-report.md`.
+   - Run `python edit/render.py preview` to inspect keyframe JPEGs (`read_file`) across Intro, Triad, Petals, Chorus Counter, 4-Hex Diamond, and Finale Gate; fix any badge overlap or clipping, then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + cover image `exports/<project-slug>-cover.jpg`), call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
 
 ---
 

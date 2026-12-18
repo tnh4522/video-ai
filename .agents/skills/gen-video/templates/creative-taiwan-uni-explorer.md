@@ -166,7 +166,7 @@ This template runs **100% autonomously** inside **`d:\video-ai\contents\<project
    - **Multi-Platform Aspect Switching**: Read `ASPECT` (`"9:16"` or `"16:9"`) from URL query (`?aspect=16:9`) or config so one `timeline.html` renders cleanly at either `1080×1920` or `1920×1080`.
 4. **Two-Pass Render & Self-QA (`edit/render.py`)**:
    - Check each Top Majors entry against its Act 3 preview. Confirm the photo, school, and on-screen major match the source notes and that the crop keeps the subject visible. Report any text-only fallback by major.
-   - Run `python edit/render.py preview` to inspect 6–8 keyframe JPEGs (`read_file`) verifying map pin accuracy, 4-card spec text fit, `Taiwan Chinese Lab` circular logo clarity, and subtitle safe margins; then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/final-video.mp4`) and write `qa-report.md`.
+   - Run `python edit/render.py preview` to inspect 6–8 keyframe JPEGs (`read_file`) verifying map pin accuracy, 4-card spec text fit, `Taiwan Chinese Lab` circular logo clarity, and subtitle safe margins; then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + `exports/<project-slug>-cover.jpg`), call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
 
 ---
 

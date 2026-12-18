@@ -16,8 +16,11 @@ d:\video-ai\
 │           ├── templates\
 │           └── examples\
 ├── shared\
-│   └── tts_vieneu.py
+│   ├── tts_vieneu.py
+│   └── series_catalog.py
 └── contents\
+    ├── video-list.md          # Danh sách video theo series (tự cập nhật)
+    ├── video-list.json        # Dữ liệu JSON đồng bộ tự động
     └── [<series-slug>\]
         └── <project-slug>\
             ├── source-notes.md

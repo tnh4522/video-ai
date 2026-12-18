@@ -192,7 +192,7 @@ This template operates **100% autonomously** inside **`d:\video-ai\contents\<pro
    - Synthesize brisk narration via `shared.tts_vieneu.build_scene_voices(..., template="creative/geo-map-explainer", speed=1.10)`.
    - Synthesize a `114 BPM` investigative marimba / pizzicato ostinato (`fundamental + 4th harmonic` woody mallet decay) shifting texture across present-day, flashback comedy, and crisis acts (`-16 dBFS` under voice), plus timecoded whip-pan airy whooshes, CRT static + odometer clicks, bubble pops, pitched system hums, and breaker clunks -> export `assets/audio_master.wav`, `captions.srt`, `edit/audio-timing.json`, and `edit/timing-data.js`.
 4. **Two-Pass Render & Self-QA (`edit/render.py`)**:
-   - Run `python edit/render.py preview` to inspect 6–8 sample frames (`read_file`) checking map label legibility, binary color consistency, and micro-caption framing; fix any layout issue, then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + cover image `exports/<project-slug>-cover.jpg`) and write `qa-report.md`.
+   - Run `python edit/render.py preview` to inspect 6–8 sample frames (`read_file`) checking map label legibility, binary color consistency, and micro-caption framing; fix any layout issue, then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + cover image `exports/<project-slug>-cover.jpg`), call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
 
 ---
 

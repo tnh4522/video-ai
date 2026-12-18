@@ -10,7 +10,7 @@ Start with the user's brief, selected template, storyboard and caption setting. 
 
 ## Record the verdict
 
-For each export, update a clearly dated section in the project-root `qa-report.md`. Preserve unrelated production notes. Include the reviewed revision, expected and measured values, sample timecodes, findings, fixes and any checks still open. Apply the following rules in order.
+For each export, update a clearly dated section in the project-root `qa-report.md`. Preserve unrelated production notes. Include the reviewed revision, expected and measured values, sample timecodes, findings, fixes and any checks still open. After updating `qa-report.md`, run `python d:\video-ai\shared\series_catalog.py sync` so `contents/video-list.md` and `contents/video-list.json` reflect the latest verdict. Apply the following rules in order.
 
 | Verdict | Evidence required |
 | --- | --- |

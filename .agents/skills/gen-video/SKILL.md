@@ -194,7 +194,8 @@ Asset rules:
 6. Add captions synchronized to narration. Check Vietnamese diacritics and line breaks if applicable.
 7. Keep text contrast high and avoid tiny labels.
 8. **Export Video Cover Image (`exports/<project-slug>-cover.jpg`, Mandatory)**: Every rendered video MUST be accompanied by a crisp, high-impact cover/thumbnail image at the exact video resolution (`1080×1920` for `9:16`, `1920×1080` for `16:9`, `1080×1080` for `1:1`, JPEG quality `95`) saved in `exports/<project-slug>-cover.jpg`. Design a dedicated, scroll-stopping cover composition matching the template's visual language (bold hook title, focal illustration/hero phrase/visual badge, clean safe margins for Shorts/TikTok/Reels grid crop `4:5` / `1:1` center zone, and zero cluttered bottom subtitle box).
-9. If only a command-line editor is available, use its installed tools (for example FFmpeg) and verify the exact command options before running. Do not assume a particular editor is installed.
+9. **Auto-Register in Per-Series Catalog (`contents/video-list.md` & `contents/video-list.json`)**: Inside every new project's `edit/render.py`, import `register_video_in_catalog` from `shared.series_catalog` and invoke it right after exporting `exports/<project-slug>.mp4` and the cover image so the video is immediately recorded under its series.
+10. If only a command-line editor is available, use its installed tools (for example FFmpeg) and verify the exact command options before running. Do not assume a particular editor is installed.
 
 ### Phase 7 — Quality assurance
 
@@ -213,7 +214,7 @@ Before delivery, verify:
 - The ending feels intentional and does not cut off abruptly.
 - Export file name and location are reported accurately.
 
-Follow the reference's repair loop for confirmed production defects. Mark an export ready only when its current revision has a recorded PASS.
+Follow the reference's repair loop for confirmed production defects. Mark an export ready only when its current revision has a recorded PASS. After writing or updating `qa-report.md`, always run `python d:\video-ai\shared\series_catalog.py register --project "<PROJECT_DIR>" [--series-name "<series-name>"]` so `contents/video-list.md` and `contents/video-list.json` are synced with the final verified `PASS`/`FAIL`/`NEEDS REVIEW` status.
 
 ## Autonomous End-to-End Execution Architecture
 
@@ -230,14 +231,16 @@ Every template in `templates/` is a **self-contained production specification** 
    - Use AI image/video generators only for clean text-free background plates or isolated icons when available; every template also defines a **100% programmatic SVG/Canvas visual path** so production succeeds cleanly even completely offline.
 4. **Two-Pass Playwright + FFmpeg Render, Cover Export & Visual Self-QA (`edit/render.py` -> `exports/<project-slug>.mp4` + `exports/<project-slug>-cover.jpg`)**:
    - **Pass 1 (`preview`)**: Capture 6–8 sample frames (`edit/_preview_checks/sample_*.jpg`) across key scenes plus the cover layout and inspect them directly (`read_file`) to catch text overflow, overlap, missing glyphs, or safe-area violations; fix `timeline.html` / cover layout immediately before full render.
-   - **Pass 2 (`full`)**: Render all frames at `30 fps` via multi-worker headless Chromium (`Playwright`, `device_scale_factor=1`), mux with `assets/audio_master.wav` via `imageio_ffmpeg` (`libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -movflags +faststart`) into `exports/<project-slug>.mp4` (never generic `final-video.mp4`), export the matching cover thumbnail into **`exports/<project-slug>-cover.jpg`**, then execute Phase 7 on the delivered files.
+   - **Pass 2 (`full`)**: Render all frames at `30 fps` via multi-worker headless Chromium (`Playwright`, `device_scale_factor=1`), mux with `assets/audio_master.wav` via `imageio_ffmpeg` (`libx264 -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -movflags +faststart`) into `exports/<project-slug>.mp4` (never generic `final-video.mp4`), export the matching cover thumbnail into **`exports/<project-slug>-cover.jpg`**, call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)` inside `render.py`, execute Phase 7 on the delivered files, and re-sync the series catalog (`contents/video-list.md` + `contents/video-list.json`) once `qa-report.md` is finalized.
 
 ## Output structure
 
-Always create every generated content folder inside `contents/` at the workspace root — either `d:\video-ai\contents\<project-slug>\` (default) or `d:\video-ai\contents\<series-slug>\<project-slug>\` (when `--series` is provided, slugifying the series name to ASCII kebab-case and using it **only** for folder routing):
+Always create every generated content folder inside `contents/` at the workspace root — either `d:\video-ai\contents\<project-slug>\` (default) or `d:\video-ai\contents\<series-slug>\<project-slug>\` (when `--series` is provided, slugifying the series name to ASCII kebab-case and using it **only** for folder routing) — and keep the root index files `contents/video-list.md` and `contents/video-list.json` updated automatically:
 
 ```text
 contents/
+├── video-list.md                 # Auto-synced series catalog (Markdown)
+├── video-list.json               # Auto-synced series catalog (JSON)
 └── [<series-slug>/]              # Present only when --series is passed (e.g. tieng-trung-giao-tiep-moi-ngay/)
     └── <project-slug>/
         ├── README.md
@@ -266,7 +269,7 @@ contents/
         └── qa-report.md
 ```
 
-*(Note: Inside `edit/build_audio.py`, always add the explicit workspace root `sys.path.insert(0, r"d:\video-ai")` when importing `from shared.tts_vieneu import ...` so imports work identically regardless of whether `--series` adds an extra directory level.)*
+*(Note: Inside `edit/build_audio.py` and `edit/render.py`, always add the explicit workspace root `sys.path.insert(0, r"d:\video-ai")` when importing from `shared` so imports work identically regardless of whether `--series` adds an extra directory level.)*
 
 Use only files that are actually created. Do not create empty placeholder assets and imply they are finished.
 
@@ -275,6 +278,7 @@ Use only files that are actually created. Do not create empty placeholder assets
 Report:
 - What was produced.
 - Rendered video path/link (`exports/<project-slug>.mp4`) and cover image path/link (`exports/<project-slug>-cover.jpg`), only if the files exist.
+- Confirmation that the video was recorded in `contents/video-list.md` and `contents/video-list.json` under its series.
 - Duration, resolution, aspect ratio, and format, if verified.
 - Any incomplete stages or limitations.
 - Key sources used.
