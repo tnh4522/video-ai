@@ -46,7 +46,11 @@ _MAJOR_KEYWORD_ALIASES: Dict[str, Tuple[str, ...]] = {
     "quan tri": ("management", "business", "commerce", "info-comm", "finance"),
     "thong tin": ("info", "data", "computer", "cyber", "software"),
     "y khoa": ("medicine", "medical", "clinical", "hospital", "anatomy", "nursing"),
-    "duoc": ("pharma", "medicine", "chemistry", "bio"),
+    "nha khoa": ("dentistry", "dental", "oral", "orthodontic", "prosthodontic"),
+    "y hoc co truyen": ("chinese-medicine", "acupuncture", "herbal", "botany", "lifu", "tcm"),
+    "dong y": ("chinese-medicine", "acupuncture", "herbal", "botany", "lifu", "tcm"),
+    "dieu duong": ("nursing", "nurse", "clinical", "hospital"),
+    "duoc": ("pharma", "medicine", "chemistry", "bio", "pharmacy"),
     "cong nghe sinh hoc": ("bio", "life-science", "agronomy"),
     "nong nghiep": ("agronomy", "farm", "plant", "agriculture"),
     "luat": ("legal", "moot", "law-library"),
@@ -206,7 +210,12 @@ def load_source_manifests(source_root: Path) -> Dict[str, Dict[str, Any]]:
 
 def _is_logo_name(path: Path) -> bool:
     stem = path.stem.lower()
-    return stem in LOGO_STEMS or any(tok in stem for tok in ("logo", "emblem", "seal", "crest"))
+    if stem in LOGO_STEMS:
+        return True
+    return any(
+        stem.startswith(f"{tok}-") or stem.startswith(f"{tok}_") or stem.endswith(f"-{tok}") or stem.endswith(f"_{tok}")
+        for tok in LOGO_STEMS
+    )
 
 
 def _expand_major_tokens(major: str) -> Tuple[List[str], List[str]]:

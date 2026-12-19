@@ -235,6 +235,19 @@
       "lat": 25.025,
       "founded": 1960
     },
+    "CMU": {
+      "acronym": "CMU",
+      "vi_name": "Đại học Y Dược Trung Quốc",
+      "zh_name": "中國醫藥大學",
+      "en_name": "China Medical University",
+      "city_vi": "Đài Trung",
+      "city_zh": "臺中市",
+      "city_en": "Taichung",
+      "district": "Cơ sở Thủy Nam (Bắc Đồn) & Anh Tài (Khu Bắc)",
+      "lon": 120.663,
+      "lat": 24.185,
+      "founded": 1958
+    },
     "FCU": {
       "acronym": "FCU",
       "vi_name": "Đại học Phùng Giáp",

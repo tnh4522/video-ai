@@ -116,7 +116,7 @@ def qualify_export(
         times = times[:16]
     if duration > 0.2:
         times.append(round(duration - 0.04, 2))
-    where = "+".join(f"lt(prev_pts*TB,{t})*gte(pts*TB,{t})" for t in times)
+    where = "+".join(f"lt(prev_pts*TB\\,{t})*gte(pts*TB\\,{t})" for t in times)
     frames_jpg = edit_dir / f"export-frames{tag}.jpg"
     tile_scale = "360:640" if chosen_aspect == "9:16" else "480:270"
     _ff(
@@ -124,7 +124,7 @@ def qualify_export(
         [
             "-y",
             "-vf",
-            f"select={where},scale={tile_scale},tile=6x3",
+            f"select='{where}',scale={tile_scale},tile=6x3",
             "-fps_mode",
             "vfr",
             "-frames:v",
