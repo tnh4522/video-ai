@@ -4,22 +4,22 @@
 
 ## Intent
 
-A polished, multi-platform **"Study-Abroad Chalkboard Magazine"** video template tailored for **Vietnamese students & parents discovering universities and study-abroad paths in Taiwan** (`du học Đài Loan`). It blends a warm green chalkboard editorial aesthetic with an animated **Taiwan city/campus locator map**, a structured **4-card quick-fact spec sheet** (Ranking, Tuition, Scholarships, Top Majors), rich visual storytelling across 8 layout modes using verified real campus & major photos, and **`Taiwan Chinese Lab`** branding.
+A polished, multi-platform **"Study-Abroad Chalkboard Magazine"** video template tailored for **Vietnamese students & parents discovering universities and study-abroad paths in Taiwan** (`du học Đài Loan`). It blends a warm green chalkboard editorial aesthetic with an animated **Taiwan city/campus locator map**, a structured **4-card quick-fact spec sheet** (Ranking, Tuition, Scholarships, Top Majors), rich visual storytelling across 9 layout modes + multi-photo rotations using verified real campus & major photos, and **`Taiwan Chinese Lab`** branding.
 
 Use this template when the user asks for:
-- Exploring or reviewing a specific Taiwanese university (*NTU, NCKU, NTHU, NYCU, NCCU, NTNU, NTUT, NTUST, NSYSU, NCU, ...*).
-- Comparing Taiwanese universities or producing thematic Taiwan study-abroad explainers (*Du học Thạc sĩ Đài Loan*, *Săn học bổng MOE / ICDF / INTENSE*, tuition & living budgets).
+- Exploring or reviewing a specific Taiwanese university (*NTU, NCKU, NTHU, NYCU, NCCU, NTNU, NTUT, NTUST, SHU, NSYSU, NCU, NCHU, CCU, MCU, FCU, TMU, ...*).
+- Comparing two Taiwanese universities (*NTU vs NCKU*, *NTUST vs NTUT*) or producing thematic Taiwan study-abroad explainers (*Du học Thạc sĩ Đài Loan*, *Săn học bổng MOE / ICDF / INTENSE*, tuition & living budgets).
 
 ## Default settings (Multi-Platform)
 
 - **Aspect ratio & Duration (`--aspect`, `--duration`)**:
   - **`9:16` (`1080×1920`, Shorts / TikTok / Reels — default)**: `60–90s` (`75s` default). Single-column stacked chalkboard cards, `x = 92..920` subtitle pill keeping TikTok/Shorts right-rail safe margins.
-  - **`16:9` (`1920×1080`, YouTube / Facebook)**: `120–180s` (`150s` default). Spacious two-column magazine spread (left: hero photo(s) / context photo + takeaway; right: Taiwan locator map, 2×2 spec sheet, comparison cards, 3-row breakdowns, or Pros/Cons matrix) with centered bottom subtitles.
+  - **`16:9` (`1920×1080`, YouTube / Facebook)**: `120–180s` (`150s` default). Spacious two-column magazine spread (left: hero photo(s) / rotating photo reel / takeaway; right: Taiwan locator map, 2×2 spec sheet, comparison cards, 3–4 row breakdowns, animated `cost_chart` bars, or Pros/Cons matrix) with centered bottom subtitles.
   - **Dual-platform rendering**: One `edit/timeline.html` (`?aspect=9:16` / `?aspect=16:9`) renders both via `python edit/render.py full --aspect all`.
 - **Frame rate**: `30 fps`.
 - **Language**: Vietnamese (`vi`) narration & copy paired with authentic **100% Traditional Chinese (`繁體中文`)** school & city names (e.g., `國立臺灣師範大學 · NTNU`).
 - **Narration**: Warm senior-mentor tone via **VieNeu-TTS** (`shared.tts_vieneu`, `48 kHz`, default `"Hải Đăng"`), `--speed 1.10`.
-  - `shared/tts_vieneu.py` automatically normalizes Taiwanese university & scholarship acronyms (`NTU`, `NTNU`, `NCCU`, `NTHU`, `NYCU`, `NTUT`, `NTUST`, `NCKU`, `QS`, `THE`, `MOE`, `ICDF`, `EMI`, `MTC`, `GPA`, `ARC`, `TOCFL`, `IELTS`, `YouBike`, `UBike`). Wrap ambiguous lowercase English words (`<en>chip</en>`, `<en>lab</en>`, `<en>mic</en>`) in `<en>...</en>` inside spoken `vo` while keeping clean display text in `captions` and UI.
+  - `shared/tts_vieneu.py` automatically normalizes 50+ Taiwanese university & scholarship acronyms (`NTU`, `NTNU`, `NCCU`, `NTHU`, `NYCU`, `NTUT`, `NTUST`, `NCKU`, `SHU`, `MCU`, `QS`, `THE`, `MOE`, `MOFA`, `ICDF`, `EMI`, `MTC`, `GPA`, `ARC`, `TOCFL`, `IELTS`, `Taipei Tech`, `Taiwan Tech`, `YouBike`, `UBike`). Wrap ambiguous lowercase English words (`<en>chip</en>`, `<en>lab</en>`, `<en>mic</en>`) in `<en>...</en>` inside spoken `vo` while keeping clean display text in `captions` and UI.
 - **Export**: `exports/<project-slug>.mp4` (H.264 `libx264`, CRF 18, `bt709`, `yuv420p` + AAC `48 kHz`, `192 kbps`, `+faststart`) + `exports/<project-slug>-cover.jpg` (`1:1` center-crop grid-safe on `9:16`).
 
 ---
@@ -39,32 +39,33 @@ Use this template when the user asks for:
 
 ---
 
-## Mandatory Modules & 8 Scene Modes
+## Mandatory Modules & 9 Scene Modes
 
-1. **Module 0 — Official University Crest / Custom Vector Crest**:
-   - Displays the school's `logo.png`/`logo.svg` inside an ivory `#faf7e9` badge with `#e8c670` gold ring in Acts 1 & 2 (or auto-generates a crisp vector SVG crest from `config.custom_crest` for thematic guides).
+1. **Module 0 — Official University Crest(s) / Custom Vector Crest**:
+   - Displays the school's `logo.png`/`logo.svg` (trimmed & circle-clipped cleanly inside an ivory `#faf7e9` badge with `#e8c670` gold ring in Acts 1 & 2, supporting `logo2` / `university2` side-by-side for comparisons or auto-generated SVG `custom_crest` for thematic guides).
 2. **Module 1 — Smart Taiwan Locator Map (`coastline.js` + `taiwan_data.json`)**:
-   - Renders the 61-point Natural Earth Taiwan coastline with coastal halo, smart city label decluttering (auto-hides `新北` when targeting Taipei metro to prevent overlap), single-pin or multi-pin campus drops, and animated gold pulse rings.
+   - Renders the 61-point Natural Earth Taiwan coastline with coastal halo, automatic city label decluttering across 11 cities (`臺北`, `新北`, `基隆`, `桃園`, `新竹`, `臺中`, `彰化`, `嘉義`, `臺南`, `高雄`, `花蓮`), 28 pre-configured university coordinates, multi-pin callout badges, and animated gold pulse rings.
 3. **Module 2 — 4-Tile Quick-Fact Spec Sheet (`mode: "spec"`)**:
-   - **Xếp hạng**, **Học phí tham khảo**, **Học bổng**, **Ngành mũi nhọn** — sequential reveal synced with context photo strip.
-4. **Module 3 — High-Variety Visual Storytelling Across Acts 3–5**:
-   Mix these declarative `mode` layouts in `edit/scenes.json` instead of repeating identical slides:
-   - `opener`: Hero photo or 2-photo split hook + crest + title overlay + Taiwan Locator Map.
-   - `feature`: Hero photo (`cover` with smart `fy`, or `contain` for charts/posters) + caption + gold serif callout + wrapped note.
-   - `split_photos`: Side-by-side dual photos (`shot` + `shot2`) with badge overlays + unified takeaway.
-   - `split_cards`: Context photo + 2 side-by-side comparison cards (e.g., *MOE vs ICDF*, *EMI vs Mandarin*, *Dorm vs Off-campus*).
-   - `bullets`: Context photo + structured 3-row breakdown card (e.g., *Admission Docs*, *Lab Pressure*, *Part-time Work / ARC*).
-   - `verdict_matrix`: Compact photo + Mint `"PHÙ HỢP KHI"` vs Coral `"CẦN CÂN NHẮC"` 2-column matrix + Gold decision strip.
-   - `closing`: Campus photo + centered `176×176` `Taiwan Chinese Lab` logo + subtle pulsing CTA pill.
+   - **Xếp hạng**, **Học phí tham khảo**, **Học bổng**, **Ngành mũi nhọn** — sequential reveal (supporting `"active_fact": [2, 3]` or `"active_fact_mid"` to spotlight all 4 cards cleanly without transition ghosting).
+4. **Module 3 — High-Variety Visual Storytelling & Multi-Photo Rotation (`shots: [...]`) Across Acts 3–5**:
+   Any photo-bearing mode supports either `shot: "key"` or **`shots: ["key1", "key2", ...]`** (rotating smoothly every `3–5s` with `0.35s` cross-dissolve, alternating Ken Burns zoom/pan, and live label/credit sync):
+   - `opener`: Hero photo (or 2-photo split hook) + crest(s) + title overlay + Taiwan Locator Map.
+   - `feature`: Hero photo(s) (`cover` with smart `fy`, or `contain` for charts/posters) + label + auto-wrapping gold serif callout + wrapped note.
+   - `split_photos`: Side-by-side dual photos (`shot` + `shot2`) with dynamic-width badge pills + dual photo labels + unified takeaway.
+   - `split_cards`: Context photo(s) + 2 side-by-side comparison cards (e.g., *MOE vs ICDF*, *EMI vs Mandarin*, *Dorm vs Off-campus*).
+   - `bullets`: Context photo(s) + structured 3–4 row staggered breakdown card (auto-sized so multi-line details never clip).
+   - `cost_chart`: Context photo(s) + animated horizontal chalkboard bar chart (`TWD/tháng` or tuition comparison + total summary bar).
+   - `verdict_matrix`: Compact photo(s) + auto-fit Mint `"PHÙ HỢP KHI"` vs Coral `"CẦN CÂN NHẮC"` 2-column matrix + wrapping Gold decision strip.
+   - `closing`: Progressive Act 6 (`variant: "summary"` hero verdict card -> `variant: "cta"` centered `176×176` `Taiwan Chinese Lab` logo + pulsing CTA pill).
 
 ---
 
 ## Mandatory Local Image Audit & Browser Collection
 
-Before running `prepare_project_assets`, verify `D:\video-ai\sources\images\<UNI>\` via `audit_source_collection`:
-1. Confirm official university logo exists (`logo.png`/`logo.svg`) and `>= 10` high-res photos (`width >= 600px`).
-2. Confirm **every flagship major listed in the Spec Sheet has at least one verified photo from that university** showing students studying, researching, or building in that field.
-3. If the logo is missing, `< 10` suitable photos exist locally, or any listed major lacks a verified photo, launch the `browser` subagent to collect from official `.edu.tw` / Wikimedia Commons / Study in Taiwan sources and update `index.json` (`filename`, `subject`, `source`, `image`, `credit`, `rights`, `width`, `height`), then visually verify with `read_file`.
+Before running `prepare_project_assets`, verify `D:\video-ai\sources\images\<UNI>\` via `audit_source_collection(..., required_majors=[...])`:
+1. Confirm official university logo exists (`logo.png`/`logo.svg`) and `>= 10` high-res photos (`width >= 600px`, `height >= 340px`).
+2. Confirm **every flagship major listed in the Spec Sheet has at least one verified photo from that university** (`uncovered_majors: []`) showing students studying, researching, or building in that field.
+3. If the logo is missing, `< 10` suitable photos exist locally, or `uncovered_majors` is non-empty, launch the `browser` subagent to collect from official `.edu.tw` / Wikimedia Commons / Study in Taiwan sources and update `index.json` (`filename`, `subject`, `source`, `image`, `credit`, `rights`, `width`, `height`), then visually verify with `read_file`.
 
 ---
 
@@ -72,7 +73,7 @@ Before running `prepare_project_assets`, verify `D:\video-ai\sources\images\<UNI
 
 ```powershell
 # 1. Scaffold thin project inside contents/[<series-slug>/]<project-slug>/
-python -m shared.taiwan_uni_explorer.scaffold --project "<slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --duration 75
+python -m shared.taiwan_uni_explorer.scaffold --project "<slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --duration 75 --majors "Ngành 1,Ngành 2,Ngành 3"
 
 # 2. Write source-notes.md, script.md, storyboard.csv, edit/config.json, edit/shot-list.json, edit/scenes.json
 # 3. Bundle assets & synthesize 48 kHz audio + IPA pronunciation audit
@@ -85,7 +86,7 @@ python edit/render.py full               # renders MP4 + cover + registers in co
 python edit/qualify.py                   # decodes MP4, generates export-frames.jpg, cover-grid.jpg, _qa_audio/*.wav & qa-metrics.json
 ```
 
-Finish by inspecting `edit/export-frames.jpg`, `edit/cover-grid.jpg`, `edit/tts-audit.json`, `edit/_qa_audio/*.wav`, writing `qa-report.md`, and running `python d:\video-ai\shared\series_catalog.py sync`.
+Finish by inspecting `edit/export-frames.jpg`, `edit/cover-grid.jpg`, `edit/tts-audit.json`, `edit/qa-metrics.json` (`auto_checks_passed: true`), and `edit/_qa_audio/*.wav`, writing `qa-report.md`, and running `python d:\video-ai\shared\series_catalog.py sync`.
 
 ## Deliverables
 

@@ -1,4 +1,4 @@
-"""Automated media decoder, frame/audio evidence extractor, and QA verifier."""
+"""Automated FFmpeg decode, visual frame extraction, cover crop & audio QA metrics."""
 
 from __future__ import annotations
 
@@ -17,90 +17,112 @@ from scipy.io import wavfile
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
+ASPECT_DIMS: Dict[str, Tuple[int, int]] = {
+    "9:16": (1080, 1920),
+    "16:9": (1920, 1080),
+}
 
 
-def _ff(mp4: Path, args: List[str]) -> subprocess.CompletedProcess:
+def _ff(media: Path, args: List[str], capture_text: bool = False) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [FF, "-hide_banner", "-nostdin", "-nostats", "-xerror", "-y", "-i", str(mp4), *args],
-        capture_output=True,
+        [FF, "-hide_banner", "-nostdin", "-i", str(media), *args],
         check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=capture_text,
+        encoding="utf-8" if capture_text else None,
+        errors="ignore" if capture_text else None,
     )
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _db(x: float) -> float:
-    return float(20.0 * np.log10(max(x, 1e-12)))
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _srt_seconds(ts: str) -> float:
-    h, m, s = ts.replace(",", ".").split(":")
-    return int(h) * 3600 + int(m) * 60 + float(s)
+    h, m, rest = ts.split(":")
+    s, ms = rest.split(",")
+    return int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000.0
+
+
+def _db(x: float) -> float:
+    return 20.0 * float(np.log10(max(x, 1e-12)))
 
 
 def qualify_export(
     project_dir: Union[str, Path],
     aspect: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Decode the final MP4 + cover, extract inspection grids & WAV clips, and save `qa-metrics.json`."""
+    """Decode final MP4 end-to-end, extract frame contact sheet, cover crop, QA audio & metrics."""
     project_dir = Path(project_dir)
     edit_dir = project_dir / "edit"
+    exports_dir = project_dir / "exports"
+
     cfg_path = edit_dir / "config.json"
     cfg: Dict[str, Any] = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
     primary_aspect = cfg.get("aspect") or "9:16"
+    if primary_aspect == "all":
+        primary_aspect = "9:16"
     chosen_aspect = aspect or primary_aspect
     use_suffix = chosen_aspect != primary_aspect
-    tag = f"-{chosen_aspect.replace(':', 'x')}" if use_suffix else ""
+    suffix = f"-{chosen_aspect.replace(':', 'x')}" if use_suffix else ""
+    tag = "" if chosen_aspect == "9:16" else "_16x9"
 
-    mp4 = project_dir / "exports" / f"{project_dir.name}{tag}.mp4"
-    cover = project_dir / "exports" / f"{project_dir.name}{tag}-cover.jpg"
+    mp4 = exports_dir / f"{project_dir.name}{suffix}.mp4"
+    cover = exports_dir / f"{project_dir.name}{suffix}-cover.jpg"
     if not mp4.is_file():
         raise FileNotFoundError(f"Missing MP4 export: {mp4}")
     if not cover.is_file():
-        raise FileNotFoundError(f"Missing cover export: {cover}")
+        raise FileNotFoundError(f"Missing cover JPEG: {cover}")
 
     timing = json.loads((edit_dir / "audio-timing.json").read_text(encoding="utf-8"))
     duration = float(timing["duration"])
-    scenes = timing["scenes"]
+    scenes: List[Dict[str, Any]] = timing["scenes"]
     expected_frames = int(round(duration * FPS))
 
-    # 1. Full decode + black/freeze/silence detection
-    res = _ff(
+    # 1. Full end-to-end FFmpeg decode + black/freeze/silence detectors
+    dec = _ff(
         mp4,
         [
+            "-xerror",
             "-map",
-            "0:v",
+            "0:v:0",
             "-map",
-            "0:a",
+            "0:a:0",
             "-vf",
-            "blackdetect=d=0.15:pix_th=0.07,freezedetect=n=-58dB:d=1.5",
+            "blackdetect=d=0.25:pic_th=0.98,freezedetect=n=-60dB:d=1.6",
             "-af",
-            "silencedetect=n=-58dB:d=1.2",
-            "-progress",
-            "pipe:1",
+            "silencedetect=noise=-58dB:d=1.5",
             "-f",
             "null",
             "-",
         ],
+        capture_text=True,
     )
-    log = res.stderr.decode("utf-8", "replace")
-    progress = res.stdout.decode("utf-8", "replace")
-    decoded_frames = int(re.findall(r"frame=(\d+)", progress)[-1])
+    log = dec.stderr
+    frame_matches = re.findall(r"frame=\s*(\d+)", log)
+    decoded_frames = int(frame_matches[-1]) if frame_matches else 0
+    frame_detectors = [
+        s.strip() for s in log.splitlines() if "freeze_" in s or "black_start:" in s or "silence_start:" in s
+    ]
 
-    # 2. Extract 6x3 frame grid directly from decoded MP4
-    raw_times = [round((float(sc["start"]) + float(sc["end"])) * 0.5, 2) for sc in scenes]
-    if len(raw_times) > 17:
-        idx_pick = np.linspace(0, len(raw_times) - 1, 17, dtype=int)
-        raw_times = [raw_times[i] for i in idx_pick]
-    times = [*raw_times, round(max(0.0, duration - 0.04), 2)]
-    where = "+".join(f"eq(n\\,{min(expected_frames - 1, round(t * FPS))})" for t in times)
-    tile_scale = "250:444" if chosen_aspect == "9:16" else "426:240"
-    frames_jpg = edit_dir / (f"export-frames{tag}.jpg")
+    # 2. Extract 17 decoded frames across all scenes + end into a 6x3 grid
+    times = [round((float(sc["start"]) + float(sc["end"])) * 0.5, 2) for sc in scenes]
+    if len(times) > 16:
+        times = times[:16]
+    if duration > 0.2:
+        times.append(round(duration - 0.04, 2))
+    where = "+".join(f"lt(prev_pts*TB,{t})*gte(pts*TB,{t})" for t in times)
+    frames_jpg = edit_dir / f"export-frames{tag}.jpg"
+    tile_scale = "360:640" if chosen_aspect == "9:16" else "480:270"
     _ff(
         mp4,
         [
+            "-y",
             "-vf",
             f"select={where},scale={tile_scale},tile=6x3",
             "-fps_mode",
@@ -113,8 +135,10 @@ def qualify_export(
         ],
     )
 
-    # 3. Inspect cover + 1:1 crop (for 9:16)
+    # 3. Inspect cover + 1:1 crop (for 9:16) or thumbnail legibility (for 16:9)
     im = Image.open(cover)
+    expected_cover_size = list(ASPECT_DIMS.get(chosen_aspect, (1080, 1920)))
+    cover_size_valid = list(im.size) == expected_cover_size
     cover_grid_path = edit_dir / f"cover-grid{tag}.jpg"
     if chosen_aspect == "9:16" and im.size == (1080, 1920):
         im.crop((0, 420, 1080, 1500)).resize((480, 480), Image.Resampling.LANCZOS).save(cover_grid_path, quality=92)
@@ -124,6 +148,7 @@ def qualify_export(
     # 4. Extract decoded PCM & compute per-scene SNR + waveform correlation
     pcm = _ff(mp4, ["-map", "0:a:0", "-f", "f32le", "-acodec", "pcm_f32le", "pipe:1"]).stdout
     wave = np.frombuffer(pcm, np.float32).reshape(-1, 2)
+    audio_dur = round(len(wave) / 48000.0, 4)
 
     qa_audio_dir = edit_dir / f"_qa_audio{tag}"
     qa_audio_dir.mkdir(exist_ok=True)
@@ -138,6 +163,7 @@ def qualify_export(
             _ff(
                 mp4,
                 [
+                    "-y",
                     "-ss",
                     f"{ss:.2f}",
                     "-to",
@@ -165,7 +191,7 @@ def qualify_export(
             ratios.append(round(_db(rms_v / max(rms_r, 1e-12)), 1))
             correlations.append(round(float(np.corrcoef(v, m)[0, 1]), 4))
 
-    # 5. Validate captions.srt
+    # 5. Validate captions.srt & tempo compression
     srt_text = (project_dir / "captions.srt").read_text(encoding="utf-8")
     pairs = [(_srt_seconds(a), _srt_seconds(b)) for a, b in re.findall(r"([\d:,]+) --> ([\d:,]+)", srt_text)]
     srt_valid = bool(pairs) and all(0 <= a < b <= duration + 0.05 for a, b in pairs) and all(
@@ -173,10 +199,32 @@ def qualify_export(
     )
 
     tts_audit_path = edit_dir / "tts-audit.json"
-    tts_warnings = []
+    tts_warnings: List[str] = []
     if tts_audit_path.is_file():
         tts_audit = json.loads(tts_audit_path.read_text(encoding="utf-8"))
         tts_warnings = [f"{r['id']}: {w}" for r in tts_audit for w in r.get("warnings", [])]
+
+    fast_scenes = [
+        {"id": sc["id"], "speed": sc["speed"]}
+        for sc in scenes
+        if float(sc.get("speed", 1.1)) > 1.25
+    ]
+
+    issues: List[str] = []
+    if decoded_frames != expected_frames:
+        issues.append(f"Frame mismatch: decoded {decoded_frames} != expected {expected_frames}")
+    if not cover_size_valid:
+        issues.append(f"Cover size {list(im.size)} != expected {expected_cover_size}")
+    if abs(audio_dur - duration) > 0.15:
+        issues.append(f"Audio duration drift: {audio_dur}s vs {duration}s")
+    if frame_detectors:
+        issues.append(f"Frame/audio detectors triggered: {len(frame_detectors)}")
+    if not srt_valid:
+        issues.append("captions.srt timing/bounds invalid")
+    if tts_warnings:
+        issues.append(f"TTS warnings: {len(tts_warnings)}")
+    if fast_scenes:
+        issues.append(f"Fast scenes (>1.25x): {[f['id'] for f in fast_scenes]}")
 
     metrics = {
         "aspect": chosen_aspect,
@@ -188,13 +236,13 @@ def qualify_export(
         "decode_result": "ok",
         "expected_frames": expected_frames,
         "decoded_frames": decoded_frames,
+        "frame_count_match": decoded_frames == expected_frames,
         "last_frame_seconds": round((decoded_frames - 1) / FPS, 3),
-        "decoded_audio_seconds_with_AAC_padding": round(len(wave) / 48000.0, 4),
+        "decoded_audio_seconds_with_AAC_padding": audio_dur,
         "cover_size": list(im.size),
+        "cover_size_valid": cover_size_valid,
         "sample_timestamps": times,
-        "frame_detectors": [
-            s.strip() for s in log.splitlines() if "freeze_" in s or "black_start:" in s or "silence_start:" in s
-        ],
+        "frame_detectors": frame_detectors,
         "peak_dBFS": round(_db(float(np.max(np.abs(wave)))), 2),
         "voice_to_residual_dB": ratios,
         "voice_correlation_per_scene": correlations,
@@ -202,6 +250,9 @@ def qualify_export(
         "srt_bounds": [pairs[0][0], pairs[-1][1]] if pairs else [],
         "srt_valid": srt_valid,
         "tts_warnings": tts_warnings,
+        "fast_scenes": fast_scenes,
+        "auto_checks_passed": not bool(issues),
+        "issues": issues,
     }
     metrics_path = edit_dir / f"qa-metrics{tag}.json"
     metrics_path.write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -212,9 +263,12 @@ def qualify_export(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Qualify taiwan-uni-explorer final export")
     parser.add_argument("--project", type=Path, default=Path.cwd())
-    parser.add_argument("--aspect", choices=["9:16", "16:9"], default=None)
+    parser.add_argument("--aspect", choices=["9:16", "16:9", "all"], default=None)
     args = parser.parse_args()
-    qualify_export(args.project, aspect=args.aspect)
+
+    aspects = ["9:16", "16:9"] if args.aspect == "all" else [args.aspect]
+    for asp in aspects:
+        qualify_export(args.project, aspect=asp)
 
 
 if __name__ == "__main__":

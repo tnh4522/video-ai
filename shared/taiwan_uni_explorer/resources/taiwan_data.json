@@ -23,14 +23,17 @@
     [121.008789, 22.620361]
   ],
   "cities": [
-    {"id": "taipei", "zh": "臺北", "vi": "Đài Bắc", "en": "Taipei", "lon": 121.56, "lat": 25.05, "dx": 24, "dy": -14},
-    {"id": "new-taipei", "zh": "新北", "vi": "Tân Bắc", "en": "New Taipei", "lon": 121.46, "lat": 25.01, "dx": 48, "dy": 26},
-    {"id": "taoyuan", "zh": "桃園", "vi": "Đào Viên", "en": "Taoyuan", "lon": 121.30, "lat": 24.99, "dx": -44, "dy": -12},
-    {"id": "hsinchu", "zh": "新竹", "vi": "Tân Trúc", "en": "Hsinchu", "lon": 120.97, "lat": 24.80, "dx": -34, "dy": 6},
-    {"id": "taichung", "zh": "臺中", "vi": "Đài Trung", "en": "Taichung", "lon": 120.68, "lat": 24.15, "dx": -36, "dy": 10},
-    {"id": "tainan", "zh": "臺南", "vi": "Đài Nam", "en": "Tainan", "lon": 120.20, "lat": 22.99, "dx": -24, "dy": 5},
-    {"id": "kaohsiung", "zh": "高雄", "vi": "Cao Hùng", "en": "Kaohsiung", "lon": 120.30, "lat": 22.63, "dx": -18, "dy": 22},
-    {"id": "hualien", "zh": "花蓮", "vi": "Hoa Liên", "en": "Hualien", "lon": 121.60, "lat": 23.98, "dx": 16, "dy": 4}
+    {"id": "taipei", "zh": "臺北", "vi": "Đài Bắc", "en": "Taipei", "lon": 121.56, "lat": 25.05, "dx": 24, "dy": -14, "priority": 1},
+    {"id": "new-taipei", "zh": "新北", "vi": "Tân Bắc", "en": "New Taipei", "lon": 121.46, "lat": 25.01, "dx": 48, "dy": 26, "priority": 3},
+    {"id": "keelung", "zh": "基隆", "vi": "Cơ Long", "en": "Keelung", "lon": 121.74, "lat": 25.13, "dx": 24, "dy": -18, "priority": 4, "optional": true},
+    {"id": "taoyuan", "zh": "桃園", "vi": "Đào Viên", "en": "Taoyuan", "lon": 121.30, "lat": 24.99, "dx": -44, "dy": -12, "priority": 2},
+    {"id": "hsinchu", "zh": "新竹", "vi": "Tân Trúc", "en": "Hsinchu", "lon": 120.97, "lat": 24.80, "dx": -34, "dy": 6, "priority": 1},
+    {"id": "taichung", "zh": "臺中", "vi": "Đài Trung", "en": "Taichung", "lon": 120.68, "lat": 24.15, "dx": -36, "dy": 10, "priority": 1},
+    {"id": "changhua", "zh": "彰化", "vi": "Chương Hóa", "en": "Changhua", "lon": 120.54, "lat": 24.07, "dx": -36, "dy": 22, "priority": 4, "optional": true},
+    {"id": "chiayi", "zh": "嘉義", "vi": "Gia Nghĩa", "en": "Chiayi", "lon": 120.45, "lat": 23.48, "dx": -30, "dy": 8, "priority": 4, "optional": true},
+    {"id": "tainan", "zh": "臺南", "vi": "Đài Nam", "en": "Tainan", "lon": 120.20, "lat": 22.99, "dx": -24, "dy": 5, "priority": 1},
+    {"id": "kaohsiung", "zh": "高雄", "vi": "Cao Hùng", "en": "Kaohsiung", "lon": 120.30, "lat": 22.63, "dx": -18, "dy": 22, "priority": 1},
+    {"id": "hualien", "zh": "花蓮", "vi": "Hoa Liên", "en": "Hualien", "lon": 121.60, "lat": 23.98, "dx": 16, "dy": 4, "priority": 2}
   ],
   "universities": {
     "NTU": {
@@ -123,8 +126,8 @@
       "lon": 120.997,
       "lat": 24.787,
       "pins": [
-        {"label": "Quang Phục · Tân Trúc", "lon": 120.997, "lat": 24.787},
-        {"label": "Dương Minh · Đài Bắc", "lon": 121.514, "lat": 25.120}
+        {"label": "Quang Phục · Tân Trúc", "short": "Tân Trúc", "lon": 120.997, "lat": 24.787},
+        {"label": "Dương Minh · Đài Bắc", "short": "Đài Bắc", "lon": 121.514, "lat": 25.120}
       ],
       "founded": 2021
     },
@@ -179,6 +182,19 @@
       "lon": 120.675,
       "lat": 24.122,
       "founded": 1919
+    },
+    "CCU": {
+      "acronym": "CCU",
+      "vi_name": "Đại học Quốc lập Trung Chính",
+      "zh_name": "國立中正大學",
+      "en_name": "National Chung Cheng University",
+      "city_vi": "Gia Nghĩa",
+      "city_zh": "嘉義縣",
+      "city_en": "Chiayi",
+      "district": "Hương Dân Hùng · Huyện Gia Nghĩa",
+      "lon": 120.474,
+      "lat": 23.562,
+      "founded": 1989
     },
     "NDHU": {
       "acronym": "NDHU",
@@ -244,6 +260,153 @@
       "lon": 121.544,
       "lat": 24.988,
       "founded": 1956
+    },
+    "MCU": {
+      "acronym": "MCU",
+      "vi_name": "Đại học Minh Truyền",
+      "zh_name": "銘傳大學",
+      "en_name": "Ming Chuan University",
+      "city_vi": "Đài Bắc & Đào Viên",
+      "city_zh": "臺北 · 桃園",
+      "city_en": "Taipei & Taoyuan",
+      "district": "Cơ sở Sĩ Lâm (Đài Bắc) & Quy Sơn (Đào Viên)",
+      "lon": 121.525,
+      "lat": 25.086,
+      "pins": [
+        {"label": "Sĩ Lâm · Đài Bắc", "short": "Đài Bắc", "lon": 121.525, "lat": 25.086},
+        {"label": "Quy Sơn · Đào Viên", "short": "Đào Viên", "lon": 121.343, "lat": 24.985}
+      ],
+      "founded": 1957
+    },
+    "SCU": {
+      "acronym": "SCU",
+      "vi_name": "Đại học Đông Ngô",
+      "zh_name": "東吳大學",
+      "en_name": "Soochow University",
+      "city_vi": "Đài Bắc",
+      "city_zh": "臺北市",
+      "city_en": "Taipei",
+      "district": "Cơ sở Ngoại Song Khê (Sĩ Lâm) & Thành Trung",
+      "lon": 121.545,
+      "lat": 25.095,
+      "founded": 1900
+    },
+    "FJU": {
+      "acronym": "FJU",
+      "vi_name": "Đại học Công giáo Phụ Nhân",
+      "zh_name": "輔仁大學",
+      "en_name": "Fu Jen Catholic University",
+      "city_vi": "Tân Bắc",
+      "city_zh": "新北市",
+      "city_en": "New Taipei",
+      "district": "Quận Tân Trang · Ga MRT Phụ Đại",
+      "lon": 121.432,
+      "lat": 25.035,
+      "founded": 1925
+    },
+    "TKU": {
+      "acronym": "TKU",
+      "vi_name": "Đại học Đạm Giang",
+      "zh_name": "淡江大學",
+      "en_name": "Tamkang University",
+      "city_vi": "Tân Bắc",
+      "city_zh": "新北市",
+      "city_en": "New Taipei",
+      "district": "Quận Đạm Thủy · Gần ga MRT Đạm Thủy",
+      "lon": 121.449,
+      "lat": 25.175,
+      "founded": 1950
+    },
+    "CYCU": {
+      "acronym": "CYCU",
+      "vi_name": "Đại học Trung Nguyên",
+      "zh_name": "中原大學",
+      "en_name": "Chung Yuan Christian University",
+      "city_vi": "Đào Viên",
+      "city_zh": "桃園市",
+      "city_en": "Taoyuan",
+      "district": "Quận Trung Lịch · Cạnh chợ đêm Trung Nguyên",
+      "lon": 121.241,
+      "lat": 24.957,
+      "founded": 1955
+    },
+    "YZU": {
+      "acronym": "YZU",
+      "vi_name": "Đại học Nguyên Trí",
+      "zh_name": "元智大學",
+      "en_name": "Yuan Ze University",
+      "city_vi": "Đào Viên",
+      "city_zh": "桃園市",
+      "city_en": "Taoyuan",
+      "district": "Quận Trung Lịch · Gần ga Nội Lịch",
+      "lon": 121.267,
+      "lat": 24.970,
+      "founded": 1989
+    },
+    "CGU": {
+      "acronym": "CGU",
+      "vi_name": "Đại học Trường Canh",
+      "zh_name": "長庚大學",
+      "en_name": "Chang Gung University",
+      "city_vi": "Đào Viên",
+      "city_zh": "桃園市",
+      "city_en": "Taoyuan",
+      "district": "Quận Quy Sơn · Gần ga MRT Bệnh viện Trường Canh",
+      "lon": 121.389,
+      "lat": 25.035,
+      "founded": 1987
+    },
+    "KMU": {
+      "acronym": "KMU",
+      "vi_name": "Đại học Y khoa Cao Hùng",
+      "zh_name": "高雄醫學大學",
+      "en_name": "Kaohsiung Medical University",
+      "city_vi": "Cao Hùng",
+      "city_zh": "高雄市",
+      "city_en": "Kaohsiung",
+      "district": "Quận Tam Dân · Gần ga MRT Hậu Dịch",
+      "lon": 120.309,
+      "lat": 22.647,
+      "founded": 1954
+    },
+    "NKUST": {
+      "acronym": "NKUST",
+      "vi_name": "Đại học Khoa học và Công nghệ Quốc lập Cao Hùng",
+      "zh_name": "國立高雄科技大學",
+      "en_name": "National Kaohsiung University of Science and Technology",
+      "city_vi": "Cao Hùng",
+      "city_zh": "高雄市",
+      "city_en": "Kaohsiung",
+      "district": "Khu Kiến Công · Đệ Nhất · Nam Tử · Yến Sào · Kỳ Tân",
+      "lon": 120.328,
+      "lat": 22.652,
+      "founded": 2018
+    },
+    "NTOU": {
+      "acronym": "NTOU",
+      "vi_name": "Đại học Hải dương Quốc lập Đài Loan",
+      "zh_name": "國立臺灣海洋大學",
+      "en_name": "National Taiwan Ocean University",
+      "city_vi": "Cơ Long",
+      "city_zh": "基隆市",
+      "city_en": "Keelung",
+      "district": "Quận Trung Chính · Cảng Cơ Long",
+      "lon": 121.775,
+      "lat": 25.150,
+      "founded": 1953
+    },
+    "NCUE": {
+      "acronym": "NCUE",
+      "vi_name": "Đại học Sư phạm Quốc lập Chương Hóa",
+      "zh_name": "國立彰化師範大學",
+      "en_name": "National Changhua University of Education",
+      "city_vi": "Chương Hóa",
+      "city_zh": "彰化縣",
+      "city_en": "Changhua",
+      "district": "Thành phố Chương Hóa · Cơ sở Tiến Đức & Bảo Sơn",
+      "lon": 120.558,
+      "lat": 24.082,
+      "founded": 1971
     }
   }
 }

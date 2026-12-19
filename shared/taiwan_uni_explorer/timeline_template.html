@@ -87,6 +87,19 @@ function font(n, weight = 500, face = sans) {
   g.font = weight + ' ' + n + 'px ' + face;
 }
 
+function fitSize(str, size, max, weight = 500, face = sans, minSize = 15) {
+  const s = String(str ?? '');
+  let sz = size;
+  g.save();
+  font(sz, weight, face);
+  while (g.measureText(s).width > max && sz > minSize) {
+    font(--sz, weight, face);
+  }
+  const w = g.measureText(s).width;
+  g.restore();
+  return { size: sz, width: w };
+}
+
 function text(str, x, y, size, opts = {}) {
   const s = String(str ?? '');
   let { color = C.ink, align = 'left', weight = 500, face = sans, max = 990 } = opts;
@@ -121,13 +134,28 @@ function wrap(str, size, max, weight = 500, face = sans) {
   return out;
 }
 
-function tracked(str, x, y, size, color = C.gold, align = 'left') {
+function wrapFit(str, startSize, maxW, maxLines = 2, weight = 500, face = sans, minSize = 18) {
+  let sz = startSize;
+  while (sz > minSize) {
+    const lines = wrap(str, sz, maxW, weight, face);
+    if (lines.length <= maxLines) return { size: sz, lines };
+    sz -= 2;
+  }
+  return { size: minSize, lines: wrap(str, minSize, maxW, weight, face).slice(0, maxLines) };
+}
+
+function tracked(str, x, y, size, color = C.gold, align = 'left', max = 900) {
+  const s = String(str ?? '');
   g.save();
-  font(size, 650);
+  let sz = size;
+  g.letterSpacing = '2.5px';
+  font(sz, 650);
+  while (g.measureText(s).width > max && sz > 14) {
+    font(--sz, 650);
+  }
   g.fillStyle = color;
   g.textAlign = align;
-  g.letterSpacing = '2.5px';
-  g.fillText(String(str ?? ''), x, y);
+  g.fillText(s, x, y);
   g.restore();
 }
 
@@ -158,7 +186,6 @@ function buildBackground() {
   b.fillStyle = grd;
   b.fillRect(frame, frame, W - frame * 2, H - frame * 2);
 
-  // Subtle architectural grid lines
   b.strokeStyle = 'rgba(220, 229, 220, 0.025)';
   b.lineWidth = 1;
   const step = 90;
@@ -184,7 +211,7 @@ function buildBackground() {
   }
 }
 
-// 2. Smart Taiwan SVG map with coastal halo & overlap-free city labels
+// 2. Smart Taiwan SVG map with coastal halo & automatic city label decluttering
 function mapProj(lon, lat) {
   return [400 + (lon - 120.9) * 103, 256 - (lat - 23.75) * 131];
 }
@@ -203,25 +230,43 @@ function buildMapImage() {
   const path = coast.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ') + 'Z';
   const pins = getActivePins().map(p => ({ ...p, pt: mapProj(p.lon, p.lat) }));
   const cities = window.TAIWAN_CITIES || [
-    { id: 'kaohsiung', zh: '高雄', lon: 120.30, lat: 22.63, dx: -18, dy: 22 },
-    { id: 'tainan', zh: '臺南', lon: 120.20, lat: 22.99, dx: -24, dy: 5 },
-    { id: 'taichung', zh: '臺中', lon: 120.68, lat: 24.15, dx: -36, dy: 10 },
-    { id: 'hsinchu', zh: '新竹', lon: 120.97, lat: 24.80, dx: -34, dy: 6 },
-    { id: 'taoyuan', zh: '桃園', lon: 121.30, lat: 24.99, dx: -44, dy: -12 },
-    { id: 'new-taipei', zh: '新北', lon: 121.46, lat: 25.01, dx: 48, dy: 26 },
-    { id: 'taipei', zh: '臺北', lon: 121.56, lat: 25.05, dx: 24, dy: -14 },
-    { id: 'hualien', zh: '花蓮', lon: 121.60, lat: 23.98, dx: 16, dy: 4 }
+    { id: 'taipei', zh: '臺北', lon: 121.56, lat: 25.05, dx: 24, dy: -14, priority: 1 },
+    { id: 'new-taipei', zh: '新北', lon: 121.46, lat: 25.01, dx: 48, dy: 26, priority: 3 },
+    { id: 'taoyuan', zh: '桃園', lon: 121.30, lat: 24.99, dx: -44, dy: -12, priority: 2 },
+    { id: 'hsinchu', zh: '新竹', lon: 120.97, lat: 24.80, dx: -34, dy: 6, priority: 1 },
+    { id: 'taichung', zh: '臺中', lon: 120.68, lat: 24.15, dx: -36, dy: 10, priority: 1 },
+    { id: 'tainan', zh: '臺南', lon: 120.20, lat: 22.99, dx: -24, dy: 5, priority: 1 },
+    { id: 'kaohsiung', zh: '高雄', lon: 120.30, lat: 22.63, dx: -18, dy: 22, priority: 1 },
+    { id: 'hualien', zh: '花蓮', lon: 121.60, lat: 23.98, dx: 16, dy: 4, priority: 2 }
   ];
 
   const hasNorthPin = pins.some(p => p.lon > 121.35 && p.lat > 24.85);
-  const marks = cities.map(c => {
-    // Avoid Taipei/New Taipei label collision when pin targets Taipei metro
-    if (c.id === 'new-taipei' && hasNorthPin) return '';
+  const placedLabels = [];
+  const sortedCities = [...cities].sort((a, b) => {
+    const ap = pins.some(p => Math.hypot(p.pt[0] - mapProj(a.lon, a.lat)[0], p.pt[1] - mapProj(a.lon, a.lat)[1]) < 32) ? 0 : (a.priority || 2);
+    const bp = pins.some(p => Math.hypot(p.pt[0] - mapProj(b.lon, b.lat)[0], p.pt[1] - mapProj(b.lon, b.lat)[1]) < 32) ? 0 : (b.priority || 2);
+    return ap - bp;
+  });
+
+  const marks = sortedCities.map(c => {
     const [cx, cy] = mapProj(c.lon, c.lat);
+    const minDist = Math.min(...pins.map(p => Math.hypot(p.pt[0] - cx, p.pt[1] - cy)));
+    if (c.optional && minDist > 36) return '';
+    if (c.id === 'new-taipei' && (hasNorthPin || pins.length > 1)) return '';
+    // On multi-pin maps where each pin carries a Vietnamese callout tag, skip nearby SVG city text to avoid overlap
+    if (pins.length > 1 && minDist < 32) return '';
+
     let dx = c.dx, dy = c.dy;
-    const nearPin = pins.some(p => Math.hypot(p.pt[0] - cx, p.pt[1] - cy) < 22);
-    if (nearPin && dx > 0) dx += 10;
-    if (nearPin && dy < 0) dy -= 4;
+    if (minDist < 22) {
+      if (dx > 0) dx += 10;
+      if (dy < 0) dy -= 4;
+    }
+    const lx = cx + dx + (dx < 0 ? -20 : 20);
+    const ly = cy + dy;
+    const collides = placedLabels.some(pl => Math.abs(pl[0] - lx) < 42 && Math.abs(pl[1] - ly) < 22);
+    if (collides) return '';
+    placedLabels.push([lx, ly]);
+
     return (
       '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="#c1d9be"/>' +
       '<text x="' + (cx + dx).toFixed(1) + '" y="' + (cy + dy).toFixed(1) + '" text-anchor="' +
@@ -244,6 +289,7 @@ const ready = (async () => {
   const assetEntries = {
     ...(window.CAMPUS_PHOTOS || {}),
     crest: window.UNI_LOGO_URI || '',
+    crest2: window.UNI_LOGO2_URI || '',
     brand: window.BRAND_LOGO_URI || '',
     map: buildMapImage()
   };
@@ -256,45 +302,107 @@ const ready = (async () => {
 })();
 window.waitAssetsReady = () => ready;
 
-function photo(shotKey, x, y, w, h, t, fyOverride = null) {
+function drawSinglePhoto(shotKey, x, y, w, h, el, motionIdx = 0, alpha = 1, fyOverride = null) {
   const stem = (window.SHOT && SHOT[shotKey]) || shotKey;
   const im = files[stem];
   if (!im) throw Error('Missing photograph for shot: ' + shotKey);
   const contain = Boolean(window.CONTAIN && CONTAIN[shotKey]);
   const fy = fyOverride !== null ? fyOverride : ((window.FOCUS && FOCUS[shotKey]) ?? 0.5);
+  const prog = clamp(el / 6.0);
+
+  let zoom = 1.0;
+  let fx = 0.5;
+  if (!contain) {
+    const mode = motionIdx % 4;
+    if (mode === 0) { zoom = 1.0 + 0.055 * prog; }
+    else if (mode === 1) { zoom = 1.055 - 0.05 * prog; }
+    else if (mode === 2) { zoom = 1.045; fx = 0.42 + 0.16 * prog; }
+    else { zoom = 1.045; fx = 0.58 - 0.16 * prog; }
+  }
 
   g.save();
+  if (alpha < 1) g.globalAlpha *= alpha;
   g.beginPath();
   g.roundRect(x, y, w, h, 16);
   g.clip();
   g.fillStyle = '#0e2118';
   g.fillRect(x, y, w, h);
-  const zoom = contain ? 1 : 1 + 0.055 * clamp(t / 6.0);
   const s = (contain ? Math.min(w / im.width, h / im.height) : Math.max(w / im.width, h / im.height)) * zoom;
   const ww = im.width * s;
   const hh = im.height * s;
-  g.drawImage(im, x + (w - ww) * 0.5, y + (h - hh) * fy, ww, hh);
+  g.drawImage(im, x + (w - ww) * fx, y + (h - hh) * fy, ww, hh);
   g.restore();
-  box(x, y, w, h, null, 16, '#869482', 1.8);
 }
 
-function seal(x, y, size, brand = false) {
+// Supports both single `s.shot` and multi-photo `s.shots: ["p1", "p2", ...]` with smooth 0.35s crossfade
+function resolveSceneShot(s, el) {
+  const list = Array.isArray(s.shots) && s.shots.length ? s.shots : [s.shot];
+  if (list.length === 1) {
+    return { current: list[0], prev: null, mix: 1, beatEl: el, beatIdx: 0 };
+  }
+  const dur = Math.max(0.5, (s.end || el + 1) - (s.start || 0));
+  const per = s.shot_duration ? Number(s.shot_duration) : dur / list.length;
+  const idx = Math.min(list.length - 1, Math.floor(Math.max(0, el) / per));
+  const beatEl = Math.max(0, el - idx * per);
+  const mix = idx > 0 && beatEl < 0.35 ? beatEl / 0.35 : 1;
+  return {
+    current: list[idx],
+    prev: idx > 0 ? list[idx - 1] : null,
+    mix,
+    beatEl,
+    beatIdx: idx
+  };
+}
+
+function drawScenePhoto(s, x, y, w, h, el, sceneIdx = 0, fyOverride = null) {
+  const info = resolveSceneShot(s, el);
+  if (info.prev && info.mix < 1) {
+    drawSinglePhoto(info.prev, x, y, w, h, el, sceneIdx + info.beatIdx - 1, 1, fyOverride);
+    drawSinglePhoto(info.current, x, y, w, h, info.beatEl, sceneIdx + info.beatIdx, info.mix, fyOverride);
+  } else {
+    drawSinglePhoto(info.current, x, y, w, h, info.beatEl, sceneIdx + info.beatIdx, 1, fyOverride);
+  }
+  box(x, y, w, h, null, 16, '#869482', 1.8);
+  return info.current;
+}
+
+function photo(shotKey, x, y, w, h, t, fyOverride = null, motionIdx = 0) {
+  drawSinglePhoto(shotKey, x, y, w, h, t, motionIdx, 1, fyOverride);
+  box(x, y, w, h, null, 16, '#869482', 1.8);
+  return shotKey;
+}
+
+function seal(x, y, size, brand = false, useSecond = false) {
   if (brand) {
     if (files.brand) g.drawImage(files.brand, x, y, size, size);
     return;
   }
-  if (!files.crest) return;
+  const im = useSecond ? files.crest2 : files.crest;
+  if (!im) return;
+  const cx = x + size / 2;
+  const cy = y + size / 2;
   box(x, y, size, size, '#faf7e9', size / 2, C.gold, 2.5);
-  const im = files.crest;
-  const side = size * 0.80;
+  g.save();
+  g.beginPath();
+  g.arc(cx, cy, size / 2 - 2.5, 0, Math.PI * 2);
+  g.clip();
+  const side = size * 0.78;
   const scale = side / Math.max(im.width, im.height);
   g.drawImage(
     im,
-    x + (size - im.width * scale) / 2,
-    y + (size - im.height * scale) / 2,
+    cx - (im.width * scale) / 2,
+    cy - (im.height * scale) / 2,
     im.width * scale,
     im.height * scale
   );
+  g.restore();
+}
+
+function sealPair(x, y, size) {
+  seal(x, y, size, false, false);
+  if (files.crest2) {
+    seal(x + size + 14, y, size, false, true);
+  }
 }
 
 function head() {
@@ -304,7 +412,7 @@ function head() {
     text('Taiwan Chinese Lab', 152, 72, 30, { weight: 700 });
     text(sub, 152, 104, 22, { color: C.dim });
     const rightTxt = CFG.zh_name ? `${CFG.zh_name} · 台灣中文研究室` : '台灣中文研究室';
-    text(rightTxt, 1856, 86, 24, { face: han, color: C.dim, align: 'right' });
+    text(rightTxt, 1856, 86, 24, { face: han, color: C.dim, align: 'right', max: 760 });
     line(64, 130, 1856, 130, C.line);
   } else {
     seal(66, 73, 76, true);
@@ -335,16 +443,21 @@ function bottom(act, creditStr) {
 }
 
 function captions(t, s) {
+  if (s.caption_mode === 'OFF') return;
   const cap = (s.captions || []).find(c => typeof c === 'object' && c.on_screen !== false && t >= c.start && t < c.end);
   if (!cap) return;
   if (IS_WIDE) {
-    const lines = wrap(cap.text, 34, 1180, 560);
-    const h = lines.length * 44 + 24;
+    const fitted = wrapFit(cap.text, 34, 1180, 2, 560, sans, 28);
+    const lh = fitted.size + 10;
+    const h = fitted.lines.length * lh + 24;
     const cy = 944;
     box(330, cy - h / 2, 1260, h, 'rgba(16,36,29,0.92)', 16, '#657968', 1.5);
-    lines.forEach((v, idx) => text(v, 960, cy - h / 2 + 40 + idx * 44, 34, { align: 'center', weight: 560, max: 1190 }));
+    fitted.lines.forEach((v, idx) =>
+      text(v, 960, cy - h / 2 + 12 + fitted.size + idx * lh, fitted.size, { align: 'center', weight: 560, max: 1190 })
+    );
   } else {
     let lines = wrap(cap.text, 44, 775, 560);
+    let fontSize = 44;
     if (lines.length === 2) {
       const words = cap.text.split(' ');
       let best = Infinity;
@@ -359,20 +472,27 @@ function captions(t, s) {
           best = cost;
         }
       }
+    } else if (lines.length > 2) {
+      const fitted = wrapFit(cap.text, 38, 775, 3, 560, sans, 32);
+      lines = fitted.lines;
+      fontSize = fitted.size;
     }
-    const h = lines.length * 54 + 30;
-    // x=92..920 (center 506) leaves safe clearance from TikTok/Reels right-rail UI
+    const lh = fontSize + 10;
+    const h = lines.length * lh + 30;
+    // x=92..920 (center 506) clears TikTok/Reels/Shorts right-rail controls
     box(92, 1552 - h / 2, 828, h, '#10241d', 18, '#657968', 1.5);
-    lines.forEach((v, idx) => text(v, 506, 1552 - h / 2 + 51 + idx * 54, 44, { align: 'center', weight: 560, max: 775 }));
+    lines.forEach((v, idx) =>
+      text(v, 506, 1552 - h / 2 + 14 + fontSize + idx * lh, fontSize, { align: 'center', weight: 560, max: 775 })
+    );
   }
 }
 
-function title(kicker, headline, x = 69, yK = 244, yH = 354, maxW = 935) {
-  tracked(kicker, x + 4, yK, IS_WIDE ? 22 : 26);
+function title(kicker, headline, x = 69, yK = 244, yH = 354, maxW = 935, kickerMax = null) {
+  tracked(kicker, x + 4, yK, IS_WIDE ? 22 : 26, C.gold, 'left', kickerMax ?? maxW);
   text(headline, x, yH, IS_WIDE ? 56 : 74, { face: serif, weight: 700, max: maxW });
 }
 
-function drawPinAt(mx, my, mw, mh, lon, lat, t, delay = 0) {
+function drawPinAt(mx, my, mw, mh, lon, lat, t, delay = 0, tagText = '', tagSide = 1) {
   const [px, py] = mapProj(lon, lat);
   const x = mx + px * mw / 760;
   const y = my + py * mh / 520;
@@ -397,6 +517,16 @@ function drawPinAt(mx, my, mw, mh, lon, lat, t, delay = 0) {
   g.fillStyle = '#203c2c';
   g.fill();
   g.restore();
+
+  if (tagText) {
+    const info = fitSize(tagText, 18, 128, 700);
+    const pw = Math.ceil(info.width + 18);
+    const rawTx = tagSide < 0 ? x - pw - 14 : x + 14;
+    const tx = clamp(rawTx, mx + 6, mx + mw - pw - 6);
+    const ty = clamp(y - 34, my + 8, my + mh - 36);
+    box(tx, ty, pw, 28, 'rgba(16,36,29,0.92)', 7, 'rgba(232,198,112,0.55)', 1);
+    text(tagText, tx + pw / 2, ty + 20, info.size, { align: 'center', weight: 700, color: C.gold, max: pw - 10 });
+  }
 }
 
 function drawLocatorCard(x, y, w, h, t, shotLabel = '') {
@@ -405,16 +535,23 @@ function drawLocatorCard(x, y, w, h, t, shotLabel = '') {
   const mapX = x + w - mapW - 10;
   if (files.map) g.drawImage(files.map, mapX, y, mapW, h);
   const pins = getActivePins();
-  pins.forEach((p, idx) => drawPinAt(mapX, y, mapW, h, p.lon, p.lat, t, idx * 0.3));
+  pins.forEach((p, idx) => {
+    const showTag = pins.length > 1 ? (p.short || p.label || '') : '';
+    const tagSide = p.lon > 121.3 ? 1 : -1;
+    drawPinAt(mapX, y, mapW, h, p.lon, p.lat, t, idx * 0.3, showTag, tagSide);
+  });
 
   const m = CFG.map || {};
   const padX = x + 30;
-  const maxTextW = Math.max(320, Math.round(w * 0.48));
-  tracked(m.kicker || 'CƠ SỞ CHÍNH', padX, y + 72, 22, C.gold);
-  text(m.city_vi || 'Đài Bắc', padX, y + 162, IS_WIDE ? 64 : 72, { face: serif, weight: 700, max: maxTextW });
-  text(m.city_sub || '臺北市  /  Taipei', padX, y + 226, 30, { face: han, color: C.blue, max: maxTextW });
-  text(m.district || '', padX, y + 298, 27, { color: C.ink, max: maxTextW });
-  if (shotLabel) text(shotLabel, padX, y + 346, 21, { color: C.dim, max: maxTextW });
+  const maxTextW = Math.max(320, Math.round(w * 0.45));
+  tracked(m.kicker || 'CƠ SỞ CHÍNH', padX, y + 72, 22, C.gold, 'left', maxTextW);
+  text(m.city_vi || 'Đài Bắc', padX, y + 158, IS_WIDE ? 60 : 70, { face: serif, weight: 700, max: maxTextW });
+  text(m.city_sub || '臺北市  /  Taipei', padX, y + 216, 29, { face: han, color: C.blue, max: maxTextW });
+  const distFit = wrapFit(m.district || '', 26, maxTextW, 2, 500, sans, 20);
+  distFit.lines.forEach((ln, k) =>
+    text(ln, padX, y + 278 + k * 34, distFit.size, { color: C.ink, max: maxTextW })
+  );
+  if (shotLabel) text(shotLabel, padX, y + h - 28, 20, { color: C.dim, max: maxTextW });
 }
 
 function drawHeroOverlay(s, x, y, w, bottomY) {
@@ -429,61 +566,71 @@ function drawHeroOverlay(s, x, y, w, bottomY) {
   }
 }
 
+function drawDynamicBadge(label, x, y, maxW, color = C.gold, textSize = 27) {
+  if (!label) return;
+  const info = fitSize(label, textSize, maxW - 36, 650);
+  const bw = Math.min(maxW, Math.max(150, Math.ceil(info.width + 38)));
+  box(x, y, bw, 52, 'rgba(16,36,29,0.92)', 10, color === C.ink ? 'rgba(220,229,220,0.35)' : color, 1);
+  text(label, x + bw / 2, y + 36, info.size, { align: 'center', weight: 650, color, max: bw - 22 });
+}
+
 function drawOpener(t, i) {
   const s = scenes[i];
   const el = t - s.start;
+  let activeShot = s.shot;
   if (IS_WIDE) {
     title(s.tag, s.title, 64, 196, 272, 860);
     if (s.shot2) {
-      photo(s.shot, 64, 306, 422, 560, el);
-      photo(s.shot2, 502, 306, 422, 560, el);
-      if (s.badge1) { box(80, 794, 230, 52, '#122b22', 10); text(s.badge1, 96, 829, 27, { weight: 650, max: 200 }); }
-      if (s.badge2) { box(518, 794, 230, 52, '#122b22', 10); text(s.badge2, 534, 829, 27, { weight: 650, max: 200 }); }
+      photo(s.shot, 64, 306, 422, 560, el, null, i);
+      photo(s.shot2, 502, 306, 422, 560, el, null, i + 1);
+      drawDynamicBadge(s.badge1, 80, 794, 386, C.gold, 25);
+      drawDynamicBadge(s.badge2, 518, 794, 386, C.mint, 25);
     } else {
-      photo(s.shot, 64, 306, 860, 560, el);
+      activeShot = drawScenePhoto(s, 64, 306, 860, 560, el, i);
       drawHeroOverlay(s, 64, 306, 860, 866);
     }
-    seal(84, 326, 92);
-    // Right column: school intro card + Taiwan locator map
+    sealPair(84, 326, 92);
     const rightX = 960;
     const rightW = 896;
     box(rightX, 174, rightW, 244, C.cardAlt, 18, C.gold, 1.8);
-    tracked(CFG.en_name || 'TAIWAN UNIVERSITY EXPLORER', rightX + 30, 224, 22, C.gold);
+    tracked(CFG.en_name || 'TAIWAN UNIVERSITY EXPLORER', rightX + 30, 224, 22, C.gold, 'left', rightW - 60);
     text(CFG.vi_name || s.title, rightX + 30, 294, 48, { face: serif, weight: 700, max: rightW - 60 });
     text(`${CFG.zh_name || ''}  ·  ${CFG.acronym || ''}`, rightX + 30, 354, 32, { face: han, color: C.mint, max: rightW - 60 });
-    text(LABELS[s.shot] || '', rightX + 30, 396, 22, { color: C.dim, max: rightW - 60 });
+    text(LABELS[activeShot] || '', rightX + 30, 396, 22, { color: C.dim, max: rightW - 60 });
     drawLocatorCard(rightX, 444, rightW, 422, t);
   } else {
     title(s.tag, s.title);
     if (s.shot2) {
-      photo(s.shot, 65, 407, 467, 612, el);
-      photo(s.shot2, 548, 407, 467, 612, el);
-      if (s.badge1) { box(81, 944, 236, 54, '#122b22', 10); text(s.badge1, 97, 982, 29, { weight: 650, max: 204 }); }
-      if (s.badge2) { box(564, 944, 236, 54, '#122b22', 10); text(s.badge2, 580, 982, 29, { weight: 650, max: 204 }); }
+      photo(s.shot, 65, 407, 467, 612, el, null, i);
+      photo(s.shot2, 548, 407, 467, 612, el, null, i + 1);
+      drawDynamicBadge(s.badge1, 81, 944, 434, C.gold, 27);
+      drawDynamicBadge(s.badge2, 564, 944, 434, C.mint, 27);
     } else {
-      photo(s.shot, 65, 407, 950, 612, el);
+      activeShot = drawScenePhoto(s, 65, 407, 950, 612, el, i);
       drawHeroOverlay(s, 65, 407, 950, 1019);
     }
-    seal(84, 426, 94);
+    sealPair(84, 426, 94);
     drawLocatorCard(65, 1050, 950, 388, t);
   }
+  return activeShot;
 }
 
-function drawSpec(t, i) {
-  const s = scenes[i];
+function resolveActiveFact(s, t, i) {
+  if (Array.isArray(s.active_fact) && s.active_fact.length >= 2) {
+    const mid = (s.start + s.end) * 0.5;
+    return t < mid ? s.active_fact[0] : s.active_fact[1];
+  }
+  if (s.active_fact_mid !== undefined && t >= (s.start + s.end) * 0.5) {
+    return s.active_fact_mid;
+  }
+  return s.active_fact !== undefined ? s.active_fact : (i - 2);
+}
+
+function drawSpecCardsOnly(t, s, active) {
   const facts = CFG.facts || [];
   const act2Start = (scenes.find(sc => sc.mode === 'spec' || sc.act === 1) || s).start;
-  const active = s.active_fact !== undefined ? s.active_fact : (i - 2);
-
   if (IS_WIDE) {
-    // Left column: large photo + spec context note
-    photo(s.shot, 64, 174, 860, 612, t - s.start);
-    text(LABELS[s.shot] || '', 68, 822, 24, { color: C.dim, max: 850 });
-    const note = s.spec_note || CFG.spec_note || '';
-    if (note) text(note, 68, 862, 26, { color: C.gold, weight: 600, max: 850 });
-
-    // Right column: headline + 2x2 quick-fact cards
-    title(s.tag, s.title, 960, 196, 270, 780);
+    title(s.tag, s.title, 960, 196, 270, 780, 780);
     seal(1774, 168, 82);
     for (let j = 0; j < Math.min(4, facts.length); j++) {
       const x = 960 + (j % 2) * 456;
@@ -495,15 +642,17 @@ function drawSpec(t, i) {
       g.translate(0, (1 - amt) * 14);
       box(x, y, 438, 258, selected ? C.cardHi : C.cardAlt, 16, selected ? C.gold : '#64806b', selected ? 2.5 : 1.5);
       const f = facts[j];
-      tracked(f[0] || '', x + 22, y + 46, 20, selected ? C.gold : C.mint);
+      tracked(f[0] || '', x + 22, y + 46, 20, selected ? C.gold : C.mint, 'left', 394);
       text(f[1] || '', x + 22, y + 124, j === 3 ? 42 : 52, { face: serif, weight: 700, max: 394 });
       text(f[2] || '', x + 22, y + 182, j === 3 ? 34 : 30, { max: 394, weight: j === 3 ? 650 : 450 });
       text(f[3] || '', x + 22, y + 224, 25, { color: C.dim, max: 394 });
       g.restore();
     }
   } else {
-    title(s.tag, s.title);
+    const sealW = files.crest2 ? 162 : 74;
+    title(s.tag, s.title, 69, 244, 354, 935, 935 - sealW - 18);
     seal(927, 207, 74);
+    if (files.crest2) seal(839, 207, 74, false, true);
     for (let j = 0; j < Math.min(4, facts.length); j++) {
       const x = 65 + (j % 2) * 484;
       const y = 417 + Math.floor(j / 2) * 245;
@@ -514,89 +663,159 @@ function drawSpec(t, i) {
       g.translate(0, (1 - amt) * 15);
       box(x, y, 465, 222, selected ? C.cardHi : C.cardAlt, 14, selected ? C.gold : '#64806b', selected ? 2.5 : 1.5);
       const f = facts[j];
-      tracked(f[0] || '', x + 22, y + 43, 22, selected ? C.gold : C.mint);
+      tracked(f[0] || '', x + 22, y + 43, 22, selected ? C.gold : C.mint, 'left', 419);
       text(f[1] || '', x + 22, y + 113, j === 3 ? 44 : 54, { face: serif, weight: 700, max: 419 });
       text(f[2] || '', x + 22, y + 167, j === 3 ? 38 : 33, { max: 418, weight: j === 3 ? 650 : 450 });
       text(f[3] || '', x + 22, y + 202, 27, { color: C.dim, max: 418 });
       g.restore();
     }
-    photo(s.shot, 65, 940, 950, 409, t - s.start);
-    const note = s.spec_note || CFG.spec_note || '';
-    if (note) text(note, 73, 1402, 30, { color: C.dim, max: 918 });
   }
+}
+
+function drawSpecBottom(t, i, photoAlpha = 1) {
+  const s = scenes[i];
+  const note = s.spec_note || CFG.spec_note || '';
+  let activeShot = s.shot;
+  g.save();
+  g.globalAlpha *= photoAlpha;
+  if (IS_WIDE) {
+    activeShot = drawScenePhoto(s, 64, 174, 860, 588, t - s.start, i);
+    text(LABELS[activeShot] || '', 68, 798, 24, { color: C.dim, max: 850 });
+    if (note) {
+      const nf = wrapFit(note, 25, 850, 2, 600, sans, 20);
+      nf.lines.forEach((ln, k) => text(ln, 68, 838 + k * 30, nf.size, { color: C.gold, weight: 600, max: 850 }));
+    }
+  } else {
+    activeShot = drawScenePhoto(s, 65, 938, 950, 396, t - s.start, i);
+    if (note) {
+      const nf = wrapFit(note, 28, 926, 2, 500, sans, 22);
+      nf.lines.forEach((ln, k) => text(ln, 73, 1380 + k * 35, nf.size, { color: C.dim, max: 926 }));
+    }
+  }
+  g.restore();
+  return activeShot;
+}
+
+function drawSpec(t, i) {
+  const s = scenes[i];
+  const active = resolveActiveFact(s, t, i);
+  drawSpecCardsOnly(t, s, active);
+  return drawSpecBottom(t, i, 1);
+}
+
+function drawCalloutAndNote(s, x, yStart, maxW, callSize, noteSize, noteLineH, maxNoteY) {
+  const callFit = wrapFit(s.callout || '', callSize, maxW, 2, 700, serif, 36);
+  const callLineH = Math.round(callFit.size * 1.15);
+  callFit.lines.forEach((ln, k) =>
+    text(ln, x, yStart + k * callLineH, callFit.size, { face: serif, weight: 700, color: C.gold, max: maxW })
+  );
+  const noteStart = yStart + (callFit.lines.length - 1) * callLineH + Math.round(callFit.size * 0.96);
+  let nf = wrapFit(s.note || '', noteSize, maxW, 4, 450, sans, 24);
+  if (maxNoteY && noteStart + (nf.lines.length - 1) * noteLineH > maxNoteY) {
+    nf = wrapFit(s.note || '', Math.max(24, noteSize - 4), maxW, 3, 450, sans, 22);
+  }
+  nf.lines.forEach((row, k) =>
+    text(row, x + 2, noteStart + k * (nf.size + 12), nf.size, { weight: 450, max: maxW })
+  );
+  return noteStart + nf.lines.length * (nf.size + 12);
 }
 
 function drawFeature(t, i) {
   const s = scenes[i];
   const el = t - s.start;
+  let activeShot = s.shot;
   if (IS_WIDE) {
-    photo(s.shot, 64, 174, 860, 646, el);
-    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    activeShot = drawScenePhoto(s, 64, 174, 860, 646, el, i);
+    text(LABELS[activeShot] || '', 68, 858, 24, { color: C.dim, max: 850 });
     title(s.tag, s.title, 960, 196, 272, 896);
     box(960, 316, 896, 504, C.card, 18, C.gold, 1.8);
-    text(s.callout || '', 996, 398, 52, { face: serif, weight: 700, color: C.gold, max: 824 });
-    line(996, 430, 1820, 430, C.line, 1.5);
-    const rows = wrap(s.note || '', 34, 824, 450);
-    rows.forEach((row, k) => text(row, 996, 492 + k * 48, 34, { weight: 450, max: 824 }));
+    const callFit = wrapFit(s.callout || '', 50, 824, 2, 700, serif, 36);
+    const callLH = Math.round(callFit.size * 1.15);
+    callFit.lines.forEach((ln, k) =>
+      text(ln, 996, 394 + k * callLH, callFit.size, { face: serif, weight: 700, color: C.gold, max: 824 })
+    );
+    const divY = 394 + (callFit.lines.length - 1) * callLH + 32;
+    line(996, divY, 1820, divY, C.line, 1.5);
+    const rows = wrap(s.note || '', 33, 824, 450);
+    rows.forEach((row, k) => text(row, 996, divY + 56 + k * 46, 33, { weight: 450, max: 824 }));
     if (Array.isArray(s.highlights)) {
+      const hlStart = Math.max(divY + 56 + rows.length * 46 + 22, 650);
       s.highlights.forEach((hl, k) => {
-        const hy = 660 + k * 54;
-        box(996, hy - 32, 824, 44, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
-        text('✓  ' + hl, 1016, hy - 2, 24, { color: C.mint, weight: 600, max: 784 });
+        const hy = hlStart + k * 52;
+        if (hy + 12 <= 808) {
+          box(996, hy - 30, 824, 42, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
+          text('✓  ' + hl, 1016, hy - 2, 23, { color: C.mint, weight: 600, max: 784 });
+        }
       });
     }
   } else {
     title(s.tag, s.title);
-    photo(s.shot, 65, 410, 950, 680, el);
-    text(LABELS[s.shot] || '', 74, 1137, 29, { color: C.dim, max: 928 });
+    activeShot = drawScenePhoto(s, 65, 410, 950, 680, el, i);
+    text(LABELS[activeShot] || '', 74, 1137, 29, { color: C.dim, max: 928 });
     line(72, 1170, 1007, 1170, C.line);
-    text(s.callout || '', 70, 1274, 64, { face: serif, weight: 700, color: C.gold, max: 932 });
-    wrap(s.note || '', 38, 916, 450).forEach((row, k) => text(row, 74, 1346 + k * 51, 38, { weight: 450, max: 920 }));
+    drawCalloutAndNote(s, 72, 1266, 926, 62, 37, 50, 1448);
   }
+  return activeShot;
 }
 
 function drawSplitPhotos(t, i) {
   const s = scenes[i];
   const el = t - s.start;
   if (IS_WIDE) {
-    photo(s.shot, 64, 174, 420, 646, el);
-    photo(s.shot2 || s.shot, 504, 174, 420, 646, el);
-    if (s.badge1) { box(82, 748, 384, 52, 'rgba(16,36,29,0.9)', 10, C.gold, 1); text(s.badge1, 100, 783, 25, { weight: 700, color: C.gold, max: 348 }); }
-    if (s.badge2) { box(522, 748, 384, 52, 'rgba(16,36,29,0.9)', 10, C.mint, 1); text(s.badge2, 540, 783, 25, { weight: 700, color: C.mint, max: 348 }); }
+    photo(s.shot, 64, 174, 420, 646, el, null, i);
+    photo(s.shot2 || s.shot, 504, 174, 420, 646, el, null, i + 1);
+    drawDynamicBadge(s.badge1, 82, 748, 384, C.gold, 25);
+    drawDynamicBadge(s.badge2, 522, 748, 384, C.mint, 25);
     title(s.tag, s.title, 960, 196, 272, 896);
     box(960, 316, 896, 504, C.card, 18, C.mint, 1.8);
-    text(s.callout || '', 996, 398, 50, { face: serif, weight: 700, color: C.gold, max: 824 });
-    line(996, 430, 1820, 430, C.line, 1.5);
-    wrap(s.note || '', 34, 824, 450).forEach((row, k) => text(row, 996, 492 + k * 48, 34, { max: 824 }));
+    const callFit = wrapFit(s.callout || '', 48, 824, 2, 700, serif, 34);
+    const callLH = Math.round(callFit.size * 1.15);
+    callFit.lines.forEach((ln, k) =>
+      text(ln, 996, 394 + k * callLH, callFit.size, { face: serif, weight: 700, color: C.gold, max: 824 })
+    );
+    const divY = 394 + (callFit.lines.length - 1) * callLH + 32;
+    line(996, divY, 1820, divY, C.line, 1.5);
+    const rows = wrap(s.note || '', 32, 824, 450);
+    rows.forEach((row, k) => text(row, 996, divY + 54 + k * 45, 32, { max: 824 }));
+    const hlStart = Math.max(divY + 54 + rows.length * 45 + 18, 648);
     if (Array.isArray(s.highlights)) {
       s.highlights.forEach((hl, k) => {
-        const hy = 660 + k * 54;
-        box(996, hy - 32, 824, 44, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
-        text('✓  ' + hl, 1016, hy - 2, 24, { color: C.mint, weight: 600, max: 784 });
+        const hy = hlStart + k * 52;
+        if (hy + 12 <= 808) {
+          box(996, hy - 30, 824, 42, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
+          text('✓  ' + hl, 1016, hy - 2, 23, { color: C.mint, weight: 600, max: 784 });
+        }
       });
     } else if (s.shot && s.shot2) {
       const cap1 = LABELS[s.shot] || s.badge1 || '';
       const cap2 = LABELS[s.shot2] || s.badge2 || '';
       if (cap1) {
-        box(996, 650, 824, 52, C.cardAlt, 10, 'rgba(232,198,112,0.35)', 1);
-        text('1 · ' + cap1, 1018, 684, 23, { color: C.gold, weight: 600, max: 780 });
+        box(996, 648, 824, 52, C.cardAlt, 10, 'rgba(232,198,112,0.35)', 1);
+        text('1 · ' + cap1, 1018, 682, 23, { color: C.gold, weight: 600, max: 780 });
       }
       if (cap2) {
-        box(996, 718, 824, 52, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
-        text('2 · ' + cap2, 1018, 752, 23, { color: C.mint, weight: 600, max: 780 });
+        box(996, 716, 824, 52, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
+        text('2 · ' + cap2, 1018, 750, 23, { color: C.mint, weight: 600, max: 780 });
       }
     }
   } else {
     title(s.tag, s.title);
-    photo(s.shot, 65, 410, 463, 660, el);
-    photo(s.shot2 || s.shot, 552, 410, 463, 660, el);
-    if (s.badge1) { box(81, 998, 431, 54, 'rgba(16,36,29,0.92)', 10, C.gold, 1); text(s.badge1, 99, 1035, 26, { weight: 700, color: C.gold, max: 395 }); }
-    if (s.badge2) { box(568, 998, 431, 54, 'rgba(16,36,29,0.92)', 10, C.mint, 1); text(s.badge2, 586, 1035, 26, { weight: 700, color: C.mint, max: 395 }); }
-    text(LABELS[s.shot] || '', 74, 1122, 27, { color: C.dim, max: 928 });
-    line(72, 1155, 1007, 1155, C.line);
-    text(s.callout || '', 70, 1258, 62, { face: serif, weight: 700, color: C.gold, max: 932 });
-    wrap(s.note || '', 37, 916, 450).forEach((row, k) => text(row, 74, 1332 + k * 50, 37, { max: 920 }));
+    photo(s.shot, 65, 410, 463, 648, el, null, i);
+    photo(s.shot2 || s.shot, 552, 410, 463, 648, el, null, i + 1);
+    drawDynamicBadge(s.badge1, 81, 986, 431, C.gold, 26);
+    drawDynamicBadge(s.badge2, 568, 986, 431, C.mint, 26);
+    const l1 = LABELS[s.shot] || '';
+    const l2 = LABELS[s.shot2] || '';
+    if (l1 && l2 && l2 !== l1) {
+      text('1 · ' + l1, 74, 1100, 23, { color: C.dim, max: 454 });
+      text('2 · ' + l2, 552, 1100, 23, { color: C.dim, max: 454 });
+    } else {
+      text(l1, 74, 1102, 27, { color: C.dim, max: 928 });
+    }
+    line(72, 1134, 1007, 1134, C.line);
+    drawCalloutAndNote(s, 72, 1230, 926, 60, 36, 48, 1448);
   }
+  return s.shot;
 }
 
 function drawSplitCards(t, i) {
@@ -604,74 +823,201 @@ function drawSplitCards(t, i) {
   const cfg = s.cards || {};
   const accent = cfg.accent || C.gold;
   const el = t - s.start;
+  let activeShot = s.shot;
   if (IS_WIDE) {
-    photo(s.shot, 64, 174, 860, 646, el);
-    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    activeShot = drawScenePhoto(s, 64, 174, 860, 646, el, i);
+    text(LABELS[activeShot] || '', 68, 858, 24, { color: C.dim, max: 850 });
     title(s.tag, s.title, 960, 196, 272, 896);
     box(960, 316, 896, 504, C.card, 18, accent, 2);
+    const cardIn = easeOut(el / 0.35);
+    g.save();
+    g.globalAlpha *= cardIn;
     box(988, 344, 408, 338, C.cardAlt, 14, 'rgba(232,198,112,0.45)', 1.5);
     box(1420, 344, 408, 338, C.cardAlt, 14, 'rgba(172,216,174,0.45)', 1.5);
-    tracked(cfg.leftTitle || '', 1012, 392, 21, accent);
+    tracked(cfg.leftTitle || '', 1012, 392, 21, accent, 'left', 360);
     text(cfg.leftBig || '', 1012, 474, 46, { face: serif, weight: 700, color: C.ink, max: 360 });
-    wrap(cfg.leftSub || '', 26, 360, 500).forEach((v, k) => text(v, 1012, 534 + k * 36, 26, { color: C.dim, max: 360 }));
-    tracked(cfg.rightTitle || '', 1444, 392, 21, C.mint);
+    wrapFit(cfg.leftSub || '', 26, 360, 3, 500, sans, 21).lines.forEach((v, k) =>
+      text(v, 1012, 534 + k * 35, 25, { color: C.dim, max: 360 })
+    );
+    tracked(cfg.rightTitle || '', 1444, 392, 21, C.mint, 'left', 360);
     text(cfg.rightBig || '', 1444, 474, 46, { face: serif, weight: 700, color: C.gold, max: 360 });
-    wrap(cfg.rightSub || '', 26, 360, 500).forEach((v, k) => text(v, 1444, 534 + k * 36, 26, { color: C.dim, max: 360 }));
+    wrapFit(cfg.rightSub || '', 26, 360, 3, 500, sans, 21).lines.forEach((v, k) =>
+      text(v, 1444, 534 + k * 35, 25, { color: C.dim, max: 360 })
+    );
     line(988, 718, 1828, 718, C.line, 1.5);
     text(cfg.foot || '', 1408, 774, 26, { align: 'center', color: C.ink, weight: 600, max: 830 });
+    g.restore();
   } else {
     title(s.tag, s.title);
-    photo(s.shot, 65, 408, 950, 542, el);
-    text(LABELS[s.shot] || '', 74, 986, 24, { color: C.dim, max: 930 });
+    activeShot = drawScenePhoto(s, 65, 408, 950, 542, el, i);
+    text(LABELS[activeShot] || '', 74, 986, 24, { color: C.dim, max: 930 });
     box(65, 1015, 950, 415, C.card, 18, accent, 2);
+    const cardIn = easeOut(el / 0.35);
+    g.save();
+    g.globalAlpha *= cardIn;
     box(92, 1045, 434, 275, C.cardAlt, 14, 'rgba(232,198,112,0.45)', 1.5);
     box(554, 1045, 434, 275, C.cardAlt, 14, 'rgba(172,216,174,0.45)', 1.5);
-    tracked(cfg.leftTitle || '', 114, 1088, 22, accent);
+    tracked(cfg.leftTitle || '', 114, 1088, 22, accent, 'left', 390);
     text(cfg.leftBig || '', 114, 1166, 48, { face: serif, weight: 700, color: C.ink, max: 390 });
-    wrap(cfg.leftSub || '', 26, 390, 500).forEach((v, k) => text(v, 114, 1222 + k * 36, 26, { color: C.dim, max: 390 }));
-    tracked(cfg.rightTitle || '', 576, 1088, 22, C.mint);
+    wrapFit(cfg.leftSub || '', 26, 390, 3, 500, sans, 21).lines.forEach((v, k) =>
+      text(v, 114, 1218 + k * 33, 25, { color: C.dim, max: 390 })
+    );
+    tracked(cfg.rightTitle || '', 576, 1088, 22, C.mint, 'left', 390);
     text(cfg.rightBig || '', 576, 1166, 48, { face: serif, weight: 700, color: C.gold, max: 390 });
-    wrap(cfg.rightSub || '', 26, 390, 500).forEach((v, k) => text(v, 576, 1222 + k * 36, 26, { color: C.dim, max: 390 }));
+    wrapFit(cfg.rightSub || '', 26, 390, 3, 500, sans, 21).lines.forEach((v, k) =>
+      text(v, 576, 1218 + k * 33, 25, { color: C.dim, max: 390 })
+    );
     line(92, 1348, 988, 1348, C.line, 1.5);
     text(cfg.foot || '', 540, 1398, 26, { align: 'center', color: C.ink, weight: 600, max: 890 });
+    g.restore();
   }
+  return activeShot;
 }
 
 function drawBullets(t, i) {
   const s = scenes[i];
   const cfg = s.card || {};
   const accent = cfg.accent || C.mint;
-  const rows = cfg.rows || [];
+  const rows = (cfg.rows || []).slice(0, 4);
   const el = t - s.start;
+  let activeShot = s.shot;
+
+  const drawRowList = (rx, ry, rw, rh, valOffset, keyMax, valMax) => {
+    const count = Math.max(1, rows.length);
+    const gap = count >= 4 ? 10 : 14;
+    const rowH = Math.floor((rh - gap * (count - 1)) / count);
+    rows.forEach(([kLabel, vText], idx) => {
+      const yBox = ry + idx * (rowH + gap);
+      const amt = easeOut((el - idx * 0.12) / 0.28);
+      g.save();
+      g.globalAlpha *= amt;
+      g.translate(0, (1 - amt) * 10);
+      box(rx, yBox, rw, rowH, C.cardAlt, 12, 'rgba(220,229,220,0.16)', 1);
+      text(kLabel, rx + 22, yBox + Math.round(rowH * 0.58), count >= 4 ? 23 : 26, { weight: 700, color: accent, max: keyMax });
+      const baseSz = count >= 4 ? 22 : 25;
+      const fitted = wrapFit(vText, baseSz, valMax, rowH >= 84 ? 3 : 2, 500, sans, 19);
+      const lh = fitted.size + 5;
+      const totalH = fitted.lines.length * lh;
+      const firstY = yBox + (rowH - totalH) / 2 + fitted.size * 0.85;
+      fitted.lines.forEach((lv, li) =>
+        text(lv, rx + valOffset, firstY + li * lh, fitted.size, { color: C.ink, max: valMax })
+      );
+      g.restore();
+    });
+  };
+
   if (IS_WIDE) {
-    photo(s.shot, 64, 174, 860, 646, el);
-    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    activeShot = drawScenePhoto(s, 64, 174, 860, 646, el, i);
+    text(LABELS[activeShot] || '', 68, 858, 24, { color: C.dim, max: 850 });
     title(s.tag, s.title, 960, 196, 272, 896);
     box(960, 316, 896, 504, C.card, 18, accent, 2);
     text(cfg.heading || '', 990, 374, 36, { face: serif, weight: 700, color: accent, max: 836 });
     line(990, 400, 1826, 400, C.line, 1.5);
-    rows.slice(0, 3).forEach(([kLabel, vText], idx) => {
-      const y0 = 460 + idx * 116;
-      box(990, y0 - 32, 836, 94, C.cardAlt, 12, 'rgba(220,229,220,0.16)', 1);
-      text(kLabel, 1014, y0 + 22, 26, { weight: 700, color: accent, max: 240 });
-      const lines = wrap(vText, 25, 540, 500);
-      lines.forEach((lv, li) => text(lv, 1265, y0 + (lines.length === 1 ? 22 : 4 + li * 30), 25, { color: C.ink, max: 540 }));
-    });
+    drawRowList(990, 424, 836, 372, 275, 240, 540);
   } else {
     title(s.tag, s.title);
-    photo(s.shot, 65, 408, 950, 542, el);
-    text(LABELS[s.shot] || '', 74, 986, 24, { color: C.dim, max: 930 });
+    activeShot = drawScenePhoto(s, 65, 408, 950, 542, el, i);
+    text(LABELS[activeShot] || '', 74, 986, 24, { color: C.dim, max: 930 });
     box(65, 1015, 950, 415, C.card, 18, accent, 2);
     text(cfg.heading || '', 94, 1068, 36, { face: serif, weight: 700, color: accent, max: 890 });
     line(94, 1092, 986, 1092, C.line, 1.5);
-    rows.slice(0, 3).forEach(([kLabel, vText], idx) => {
-      const y0 = 1138 + idx * 96;
-      box(94, y0 - 26, 892, 78, C.cardAlt, 12, 'rgba(220,229,220,0.16)', 1);
-      text(kLabel, 116, y0 + 20, 26, { weight: 700, color: accent, max: 245 });
-      const lines = wrap(vText, 25, 600, 500);
-      lines.forEach((lv, li) => text(lv, 370, y0 + (lines.length === 1 ? 20 : 4 + li * 30), 25, { color: C.ink, max: 595 }));
-    });
+    drawRowList(94, 1110, 892, 300, 274, 240, 595);
   }
+  return activeShot;
+}
+
+function drawCostChart(t, i) {
+  const s = scenes[i];
+  const ch = s.chart || {};
+  const items = (ch.items || []).slice(0, 5);
+  const accent = ch.accent || C.gold;
+  const el = t - s.start;
+  let activeShot = s.shot;
+  const maxVal = Math.max(1, ...items.map(it => Number(it.value || 0)));
+  const palette = [C.gold, C.mint, C.blue, C.coral, C.amber];
+
+  const drawBars = (bx, by, bw, bh) => {
+    const count = Math.max(1, items.length);
+    const hasTotal = Boolean(ch.total_label || ch.total_value);
+    const listH = hasTotal ? bh - 76 : bh;
+    const rowH = Math.floor(listH / count);
+    items.forEach((it, idx) => {
+      const y0 = by + idx * rowH;
+      const barCol = it.color || palette[idx % palette.length];
+      const frac = clamp(Number(it.value || 0) / maxVal);
+      const anim = easeOut((el - idx * 0.08) / 0.50);
+      text(it.label || '', bx, y0 + 26, 25, { weight: 650, color: C.ink, max: bw * 0.56 });
+      text(it.display || '', bx + bw, y0 + 26, 26, { align: 'right', weight: 700, color: barCol, max: bw * 0.42 });
+      const trackY = y0 + 38;
+      const trackH = 18;
+      box(bx, trackY, bw, trackH, '#10241d', 9, 'rgba(220,229,220,0.16)', 1);
+      const fillW = Math.max(16, Math.round(bw * frac * anim));
+      box(bx, trackY, fillW, trackH, barCol, 9);
+      if (it.note && rowH >= 80) {
+        text(it.note, bx, y0 + 76, 20, { color: C.dim, max: bw });
+      }
+    });
+    if (hasTotal) {
+      const ty = by + bh - 58;
+      line(bx, ty - 14, bx + bw, ty - 14, C.line, 1.5);
+      box(bx, ty, bw, 56, C.cardAlt, 12, accent, 1.5);
+      text(ch.total_label || 'TỔNG ƯỚC TÍNH', bx + 20, ty + 37, 24, { weight: 700, color: C.dim, max: bw * 0.52 });
+      text(ch.total_value || '', bx + bw - 20, ty + 38, 30, { align: 'right', face: serif, weight: 700, color: accent, max: bw * 0.44 });
+    }
+  };
+
+  if (IS_WIDE) {
+    activeShot = drawScenePhoto(s, 64, 174, 860, 646, el, i);
+    text(LABELS[activeShot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    title(s.tag, s.title, 960, 196, 272, 896);
+    box(960, 316, 896, 504, C.card, 18, accent, 2);
+    text(ch.heading || '', 990, 374, 34, { face: serif, weight: 700, color: accent, max: 660 });
+    if (ch.unit) text(ch.unit, 1826, 372, 22, { align: 'right', color: C.dim, max: 200 });
+    line(990, 398, 1826, 398, C.line, 1.5);
+    drawBars(990, 422, 836, 374);
+  } else {
+    title(s.tag, s.title);
+    activeShot = drawScenePhoto(s, 65, 408, 950, 506, el, i);
+    text(LABELS[activeShot] || '', 74, 950, 24, { color: C.dim, max: 930 });
+    box(65, 978, 950, 452, C.card, 18, accent, 2);
+    text(ch.heading || '', 94, 1030, 34, { face: serif, weight: 700, color: accent, max: 700 });
+    if (ch.unit) text(ch.unit, 986, 1028, 22, { align: 'right', color: C.dim, max: 200 });
+    line(94, 1054, 986, 1054, C.line, 1.5);
+    drawBars(94, 1074, 892, 338);
+  }
+  return activeShot;
+}
+
+function drawMatrixColumn(x, y, w, h, titleTxt, items, bulletChar, borderColor, bgColor) {
+  box(x, y, w, h, bgColor, 18, borderColor, 2.5);
+  tracked(titleTxt, x + 27, y + 48, 23, borderColor, 'left', w - 54);
+  line(x + 27, y + 70, x + w - 27, y + 70, C.line, 1.5);
+
+  const availH = h - 94;
+  const maxTextW = w - 54;
+  let fontSize = 26;
+  let gap = 22;
+  while (fontSize > 20) {
+    const lh = fontSize + 8;
+    let total = 0;
+    items.forEach(item => {
+      total += wrap(bulletChar + item, fontSize, maxTextW, 550).length * lh + gap;
+    });
+    if (total - gap <= availH) break;
+    fontSize -= 2;
+    gap = Math.max(12, gap - 4);
+  }
+  const lh = fontSize + 8;
+  let cy = y + 114;
+  items.forEach(item => {
+    const ls = wrap(bulletChar + item, fontSize, maxTextW, 550);
+    ls.forEach((lv, k) => {
+      if (cy + k * lh <= y + h - 16) {
+        text(lv, x + 27, cy + k * lh, fontSize, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: maxTextW });
+      }
+    });
+    cy += ls.length * lh + gap;
+  });
 }
 
 function drawMatrix(t, i) {
@@ -680,76 +1026,79 @@ function drawMatrix(t, i) {
   const pros = m.pros || [];
   const cons = m.cons || [];
   const el = t - s.start;
+  let activeShot = s.shot;
   if (IS_WIDE) {
-    photo(s.shot, 64, 174, 860, 474, el);
-    text(LABELS[s.shot] || '', 68, 682, 23, { color: C.dim, max: 850 });
-    box(64, 712, 860, 112, C.cardAlt, 16, C.gold, 2);
-    tracked(m.takeaway_label || 'GỢI Ý QUYẾT ĐỊNH', 92, 754, 21, C.gold);
-    text(m.takeaway || '', 92, 798, 27, { color: C.ink, weight: 600, max: 804 });
+    activeShot = drawScenePhoto(s, 64, 174, 860, 456, el, i);
+    text(LABELS[activeShot] || '', 68, 664, 23, { color: C.dim, max: 850 });
+    box(64, 692, 860, 132, C.cardAlt, 16, C.gold, 2);
+    tracked(m.takeaway_label || 'GỢI Ý QUYẾT ĐỊNH', 92, 734, 21, C.gold, 'left', 804);
+    const tf = wrapFit(m.takeaway || '', 26, 804, 2, 600, sans, 21);
+    tf.lines.forEach((ln, k) => text(ln, 92, 774 + k * 32, tf.size, { color: C.ink, weight: 600, max: 804 }));
 
     title(s.tag, s.title, 960, 196, 272, 896);
-    box(960, 316, 434, 508, '#163125', 18, C.mint, 2.5);
-    tracked(m.pros_title || 'PHÙ HỢP KHI', 988, 366, 23, C.mint);
-    line(988, 390, 1366, 390, C.line, 1.5);
-    let py = 438;
-    pros.forEach(item => {
-      const ls = wrap('✓ ' + item, 26, 378, 550);
-      ls.forEach((lv, k) => text(lv, 988, py + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 378 }));
-      py += ls.length * 34 + 26;
-    });
-
-    box(1422, 316, 434, 508, '#1c2c24', 18, C.coral, 2.5);
-    tracked(m.cons_title || 'CẦN CÂN NHẮC', 1450, 366, 23, C.coral);
-    line(1450, 390, 1828, 390, C.line, 1.5);
-    let cy = 438;
-    cons.forEach(item => {
-      const ls = wrap('• ' + item, 26, 378, 550);
-      ls.forEach((lv, k) => text(lv, 1450, cy + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 378 }));
-      cy += ls.length * 34 + 26;
-    });
+    drawMatrixColumn(960, 316, 434, 508, m.pros_title || 'PHÙ HỢP KHI', pros, '✓ ', C.mint, '#163125');
+    drawMatrixColumn(1422, 316, 434, 508, m.cons_title || 'CẦN CÂN NHẮC', cons, '• ', C.coral, '#1c2c24');
   } else {
     title(s.tag, s.title);
-    photo(s.shot, 65, 408, 950, 395, el);
-    text(LABELS[s.shot] || '', 74, 838, 24, { color: C.dim, max: 930 });
+    activeShot = drawScenePhoto(s, 65, 408, 950, 378, el, i);
+    text(LABELS[activeShot] || '', 74, 822, 24, { color: C.dim, max: 930 });
 
-    box(65, 868, 460, 426, '#163125', 18, C.mint, 2.5);
-    tracked(m.pros_title || 'PHÙ HỢP KHI', 92, 916, 24, C.mint);
-    line(92, 938, 498, 938, C.line, 1.5);
-    let py = 984;
-    pros.forEach(item => {
-      const ls = wrap('✓ ' + item, 26, 405, 550);
-      ls.forEach((lv, k) => text(lv, 92, py + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 405 }));
-      py += ls.length * 34 + 22;
-    });
+    drawMatrixColumn(65, 850, 460, 424, m.pros_title || 'PHÙ HỢP KHI', pros, '✓ ', C.mint, '#163125');
+    drawMatrixColumn(555, 850, 460, 424, m.cons_title || 'CẦN CÂN NHẮC', cons, '• ', C.coral, '#1c2c24');
 
-    box(555, 868, 460, 426, '#1c2c24', 18, C.coral, 2.5);
-    tracked(m.cons_title || 'CẦN CÂN NHẮC', 582, 916, 24, C.coral);
-    line(582, 938, 988, 938, C.line, 1.5);
-    let cy = 984;
-    cons.forEach(item => {
-      const ls = wrap('• ' + item, 26, 405, 550);
-      ls.forEach((lv, k) => text(lv, 582, cy + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 405 }));
-      cy += ls.length * 34 + 22;
-    });
-
-    box(65, 1316, 950, 108, C.cardAlt, 16, C.gold, 2);
-    tracked(m.takeaway_label || 'GỢI Ý QUYẾT ĐỊNH', 94, 1358, 22, C.gold);
-    text(m.takeaway || '', 94, 1400, 27, { color: C.ink, weight: 600, max: 892 });
+    box(65, 1296, 950, 130, C.cardAlt, 16, C.gold, 2);
+    tracked(m.takeaway_label || 'GỢI Ý QUYẾT ĐỊNH', 94, 1338, 22, C.gold, 'left', 892);
+    const tf = wrapFit(m.takeaway || '', 26, 892, 2, 600, sans, 21);
+    tf.lines.forEach((ln, k) => text(ln, 94, 1378 + k * 33, tf.size, { color: C.ink, weight: 600, max: 892 }));
   }
+  return activeShot;
 }
 
 function drawClosing(t, i) {
   const s = scenes[i];
   const el = t - s.start;
   const cl = CFG.closing || {};
-  const line1 = cl.line1 || s.callout || 'Chọn ngôi trường phù hợp';
-  const line2 = cl.line2 || 'cho hành trình Đài Loan';
-  const sub = cl.sub || (CFG.zh_name ? `${CFG.zh_name}  ·  ${CFG.acronym || ''}` : 'Bạn muốn khám phá trường nào tiếp theo?');
+  const variant = s.variant || (scenes[i + 1] && scenes[i + 1].mode === 'closing' ? 'summary' : 'cta');
+  const line1 = s.line1 || cl.line1 || s.callout || 'Chọn ngôi trường phù hợp';
+  const line2 = s.line2 || cl.line2 || 'cho hành trình Đài Loan';
+  const sub = s.sub || cl.sub || (CFG.zh_name ? `${CFG.zh_name}  ·  ${CFG.acronym || ''}` : 'Bạn muốn khám phá trường nào tiếp theo?');
   const pulse = 0.5 + 0.5 * Math.sin(el * 3.2);
+  let activeShot = s.shot;
+
+  if (variant === 'summary') {
+    if (IS_WIDE) {
+      activeShot = drawScenePhoto(s, 64, 174, 860, 646, el, i);
+      text(LABELS[activeShot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+      title(s.tag, s.title, 960, 196, 272, 896);
+      box(960, 316, 896, 504, C.card, 18, C.gold, 2);
+      sealPair(1000, 354, 110);
+      const crestOff = files.crest2 ? 256 : 136;
+      const textMax = 816 - crestOff;
+      text(CFG.vi_name || s.title, 1000 + crestOff, 404, 40, { face: serif, weight: 700, max: textMax });
+      text(`${CFG.zh_name || ''}  ·  ${CFG.acronym || ''}`, 1000 + crestOff, 452, 26, { face: han, color: C.mint, max: textMax });
+      line(1000, 496, 1816, 496, C.line, 1.5);
+      text(line1, 1000, 580, 48, { face: serif, weight: 700, max: 816 });
+      text(line2, 1000, 650, 50, { face: serif, weight: 700, color: C.gold, max: 816 });
+      if (s.note) {
+        wrapFit(s.note, 28, 816, 2, 450).lines.forEach((ln, k) => text(ln, 1000, 718 + k * 38, 28, { color: C.dim, max: 816 }));
+      }
+    } else {
+      title(s.tag, s.title);
+      activeShot = drawScenePhoto(s, 65, 410, 950, 600, el, i);
+      sealPair(86, 430, 94);
+      text(LABELS[activeShot] || '', 74, 1048, 25, { color: C.dim, max: 930 });
+      box(65, 1078, 950, 344, C.card, 18, C.gold, 2);
+      text(line1, 540, 1178, 52, { align: 'center', face: serif, weight: 700, max: 890 });
+      text(line2, 540, 1254, 58, { align: 'center', face: serif, weight: 700, color: C.gold, max: 890 });
+      text(sub, 540, 1326, 29, { align: 'center', color: C.mint, max: 880 });
+      if (s.note) text(s.note, 540, 1384, 26, { align: 'center', color: C.dim, max: 880 });
+    }
+    return activeShot;
+  }
 
   if (IS_WIDE) {
-    photo(s.shot, 64, 174, 860, 646, el);
-    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    activeShot = drawScenePhoto(s, 64, 174, 860, 646, el, i);
+    text(LABELS[activeShot] || '', 68, 858, 24, { color: C.dim, max: 850 });
     title(s.tag, s.title, 960, 196, 272, 896);
     seal(1320, 326, 176, true);
     text(line1, 1408, 578, 52, { align: 'center', face: serif, weight: 700, max: 860 });
@@ -760,7 +1109,7 @@ function drawClosing(t, i) {
     text(cl.cta || 'Bình luận tên trường bạn muốn khám phá!', 1408, 796, 25, { align: 'center', weight: 700, color: C.gold, max: 540 });
   } else {
     title(s.tag, s.title);
-    photo(s.shot, 65, 412, 950, 500, el);
+    activeShot = drawScenePhoto(s, 65, 412, 950, 500, el, i);
     seal(452, 948, 176, true);
     text(line1, 540, 1204, 56, { align: 'center', face: serif, weight: 700, max: 930 });
     text(line2, 540, 1284, 64, { align: 'center', face: serif, weight: 700, color: C.gold, max: 930 });
@@ -769,19 +1118,21 @@ function drawClosing(t, i) {
     box(200, 1378, 680, 56, C.cardAlt, 999, pillEdge, 2);
     text(cl.cta || 'Bình luận tên trường bạn muốn khám phá!', 540, 1415, 25, { align: 'center', weight: 700, color: C.gold, max: 630 });
   }
+  return activeShot;
 }
 
 function renderScene(t, i) {
   const s = scenes[i] || {};
   const mode = s.mode || (i < 2 ? 'opener' : i < 5 ? 'spec' : i === scenes.length - 1 ? 'closing' : 'feature');
-  if (mode === 'opener') drawOpener(t, i);
-  else if (mode === 'spec') drawSpec(t, i);
-  else if (mode === 'split_photos') drawSplitPhotos(t, i);
-  else if (mode === 'split_cards') drawSplitCards(t, i);
-  else if (mode === 'bullets') drawBullets(t, i);
-  else if (mode === 'verdict_matrix') drawMatrix(t, i);
-  else if (mode === 'closing') drawClosing(t, i);
-  else drawFeature(t, i);
+  if (mode === 'opener') return drawOpener(t, i);
+  if (mode === 'spec') return drawSpec(t, i);
+  if (mode === 'split_photos') return drawSplitPhotos(t, i);
+  if (mode === 'split_cards') return drawSplitCards(t, i);
+  if (mode === 'bullets') return drawBullets(t, i);
+  if (mode === 'cost_chart') return drawCostChart(t, i);
+  if (mode === 'verdict_matrix') return drawMatrix(t, i);
+  if (mode === 'closing') return drawClosing(t, i);
+  return drawFeature(t, i);
 }
 
 window.setFrameTime = (t) => {
@@ -789,23 +1140,36 @@ window.setFrameTime = (t) => {
   if (i < 0) i = scenes.length - 1;
   g.drawImage(back, 0, 0);
   head();
-  renderScene(t, i);
-  const el = t - scenes[i].start;
-  if (i && el < 0.32) {
-    g.save();
-    g.globalAlpha = 1 - el / 0.32;
-    g.beginPath();
-    if (IS_WIDE) g.rect(32, 138, 1856, 758);
-    else g.rect(32, 190, 1018, 1265);
-    g.clip();
-    g.drawImage(back, 0, 0);
-    renderScene(scenes[i].start - 0.002, i - 1);
-    g.restore();
-  }
   const s = scenes[i] || {};
+  const prev = i > 0 ? scenes[i - 1] : null;
+  const el = t - (s.start || 0);
+  let activeShot = s.shot;
+
+  // Smart transition: keep shared 4-card spec grid rock-solid across consecutive spec beats (zero ghosting)
+  if (prev && prev.mode === 'spec' && s.mode === 'spec' && el < 0.32) {
+    const active = resolveActiveFact(s, t, i);
+    drawSpecCardsOnly(t, s, active);
+    drawSpecBottom(s.start - 0.002, i - 1, 1);
+    activeShot = drawSpecBottom(t, i, el / 0.32);
+  } else {
+    activeShot = renderScene(t, i);
+    const sameOpener = prev && prev.mode === 'opener' && s.mode === 'opener';
+    if (prev && !sameOpener && el < 0.32) {
+      g.save();
+      g.globalAlpha = 1 - el / 0.32;
+      g.beginPath();
+      if (IS_WIDE) g.rect(32, 138, 1856, 758);
+      else g.rect(32, 190, 1018, 1265);
+      g.clip();
+      g.drawImage(back, 0, 0);
+      renderScene(s.start - 0.002, i - 1);
+      g.restore();
+    }
+  }
+
   const act = s.act !== undefined ? s.act : (i < 2 ? 0 : i < 5 ? 1 : i < 9 ? 2 : i < 12 ? 3 : i < 14 ? 4 : 5);
   captions(t, s);
-  bottom(act, (window.CREDITS && CREDITS[s.shot]) || '');
+  bottom(act, (window.CREDITS && CREDITS[activeShot]) || '');
 };
 
 window.drawCover = () => {
@@ -823,15 +1187,14 @@ window.drawCover = () => {
   head();
 
   if (IS_WIDE) {
-    // 16:9 YouTube Thumbnail spread
-    photo(shotKey, 56, 166, 920, 840, 1.0, cv.fy ?? null);
-    seal(82, 192, 112);
+    photo(shotKey, 56, 166, 920, 840, 1.0, cv.fy ?? null, 0);
+    sealPair(82, 192, 112);
     box(1010, 166, 854, 840, '#193427', 22, '#899c7a', 2.5);
-    tracked(kicker, 1054, 240, 26, C.gold);
+    tracked(kicker, 1054, 240, 26, C.gold, 'left', 774);
     text(bigTitle, 1050, 404, 152, { face: serif, weight: 800, color: C.gold, max: 774 });
     text(sub1, 1054, 504, 64, { face: serif, weight: 700, max: 774 });
     if (sub2) text(sub2, 1054, 584, 64, { face: serif, weight: 700, max: 774 });
-    if (tagline) text(tagline, 1054, sub2 ? 660 : 588, 38, { face: serif, color: C.mint, max: 774 });
+    if (tagline) text(tagline, 1054, sub2 ? 660 : 588, 36, { face: serif, color: C.mint, max: 774 });
     if (pills.length) {
       const pw = Math.floor((774 - (pills.length - 1) * 16) / pills.length);
       pills.forEach((p, idx) => {
@@ -845,16 +1208,30 @@ window.drawCover = () => {
     if (zhFoot) text(zhFoot, 1054, 922, 42, { face: han, color: C.dim, max: 774 });
     text((window.CREDITS && CREDITS[shotKey]) || '', 1054, 972, 22, { color: C.dim, max: 774 });
   } else {
-    // 9:16 cover with critical elements inside 1:1 center crop (y = 420..1500)
-    photo(shotKey, 55, 220, 970, 775, 1.0, cv.fy ?? null);
+    // 9:16 cover keeping all critical elements cleanly inside 1:1 center crop (y = 420..1500)
+    photo(shotKey, 55, 220, 970, 775, 1.0, cv.fy ?? null, 0);
     box(55, 816, 970, 654, '#193427', 18, '#899c7a', 2.2);
-    seal(84, 844, 104);
-    tracked(kicker, 214, 910, 27, C.gold);
-    text(bigTitle, 83, 1094, 146, { face: serif, weight: 800, color: C.gold, max: 906 });
-    text(sub1, 85, 1196, 74, { face: serif, weight: 700, max: 906 });
-    if (sub2) text(sub2, 85, 1292, 78, { face: serif, weight: 700, max: 900 });
-    if (pills.length) {
-      const py = sub2 ? 1344 : 1272;
+    sealPair(84, 840, 100);
+    const kOffset = files.crest2 ? 316 : 210;
+    tracked(kicker, kOffset, 902, 27, C.gold, 'left', 990 - kOffset);
+    const compact = Boolean(sub2 && tagline && pills.length);
+    text(bigTitle, 83, compact ? 1068 : 1090, compact ? 132 : 146, { face: serif, weight: 800, color: C.gold, max: 906 });
+    text(sub1, 85, compact ? 1156 : 1190, compact ? 66 : 74, { face: serif, weight: 700, max: 906 });
+    if (sub2) {
+      text(sub2, 85, compact ? 1236 : 1284, compact ? 66 : 76, { face: serif, weight: 700, max: 900 });
+    }
+    if (tagline && pills.length) {
+      text(tagline, 86, sub2 ? 1304 : 1254, 31, { face: serif, color: C.mint, max: 896 });
+      const py = sub2 ? 1348 : 1304;
+      const pw = Math.floor((900 - (pills.length - 1) * 16) / pills.length);
+      pills.forEach((p, idx) => {
+        const px = 85 + idx * (pw + 16);
+        const pc = [C.gold, C.mint, C.coral][idx % 3];
+        box(px, py, pw, 62, '#244635', 12, pc, 1.5);
+        text(p, px + pw / 2, py + 40, 23, { align: 'center', weight: 700, color: pc, max: pw - 20 });
+      });
+    } else if (pills.length) {
+      const py = sub2 ? 1344 : 1270;
       const pw = Math.floor((900 - (pills.length - 1) * 16) / pills.length);
       pills.forEach((p, idx) => {
         const px = 85 + idx * (pw + 16);
@@ -863,7 +1240,7 @@ window.drawCover = () => {
         text(p, px + pw / 2, py + 41, 23, { align: 'center', weight: 700, color: pc, max: pw - 20 });
       });
     } else if (tagline) {
-      text(tagline, 88, sub2 ? 1388 : 1316, 40, { face: serif, color: C.mint, max: 890 });
+      text(tagline, 88, sub2 ? 1384 : 1310, 38, { face: serif, color: C.mint, max: 890 });
     }
     line(76, 1574, 1004, 1574, C.line);
     if (zhFoot) text(zhFoot, 76, 1656, 46, { face: han, color: C.dim, max: 924 });

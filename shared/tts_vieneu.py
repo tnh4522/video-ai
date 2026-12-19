@@ -338,23 +338,31 @@ _EN_LETTER_INITIALISMS: Set[str] = {
     "NTU", "NTNU", "NCKU", "NTHU", "NYCU", "NCCU", "NTUST", "NTUT", "NSYSU",
     "NCU", "NCHU", "CCU", "NDHU", "NTPU", "TMU", "CGU", "FJU", "CYCU", "FCU",
     "TKU", "SCU", "YZU", "KMU", "MCU", "NTOU", "NUK", "NPTU", "NCUE", "NKUST",
+    "NTUE", "NTUA", "TNUA", "PCCU", "THU", "NUTC", "NCUT", "NYUST", "NFU",
+    "NQU", "NIU", "NUU", "NCNU", "CGUST", "KSU", "STUST", "CSU", "CYUT",
+    "FJCU", "CSMU", "WZU", "CJCU",
     "SHU", "GIC", "LVS",
-    "THE", "MOE", "MOFA", "ICDF", "EMI", "MTC", "GPA", "ARC", "MOL", "OIA", "MBA", "EMBA",
-    "TA", "RA", "CV", "SOP", "CEFR", "FICHET",
+    "THE", "MOE", "MOFA", "ICDF", "EMI", "MTC", "GPA", "ARC", "MOL", "OIA",
+    "MBA", "EMBA", "TA", "RA", "CV", "SOP", "CEFR", "FICHET", "NSTC", "MOST",
+    "TWD", "NTD", "VND",
 }
 
 _ASCII_VOWELS = set("AEIOUY")
 
 
 _MIXED_CASE_BRANDS: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bTaiwan Chinese Lab\b"), "<en>taiwan chinese lab</en>"),
+    (re.compile(r"\bTaipei Tech\b"), "<en>tai pay tech</en>"),
+    (re.compile(r"\bTaiwan Tech\b"), "<en>tai wan tech</en>"),
     (re.compile(r"\bYouBike\b"), "<en>you bike</en>"),
     (re.compile(r"\bUBike\b"), "<en>u bike</en>"),
 )
 
 _RISKY_UNTAGGED_EN_RE = re.compile(
-    r"\b(chip|app|apps|code|file|files|slide|slides|quiz|line|wifi|hi|go|in|on|no|do|me|ban|mic)\b",
+    r"\b(chip|app|apps|code|file|files|slide|slides|quiz|line|wifi|hi|go|in|on|no|do|me|ban|mic|game|lab|campus|review|vlog|podcast)\b",
     re.IGNORECASE,
 )
+_ALWAYS_FLAG_EN = {"chip", "app", "apps", "code", "file", "files", "slide", "slides", "quiz", "line", "wifi", "hi", "go", "mic"}
 
 
 def normalize_english_for_tts(text: str) -> str:
@@ -424,13 +432,16 @@ def audit_tts_pronunciation(scenes: Iterable[Dict[str, Any]]) -> List[Dict[str, 
             norm = normalize_english_for_tts(raw)
             en_spans = re.findall(r"<en>(.*?)</en>", norm, flags=re.IGNORECASE | re.DOTALL)
             warnings: List[str] = []
-            # Warn on un-tagged lowercase/mixed tokens that collide with Vietnamese syllables
             plain_only = _PRESERVED_SPAN_RE.sub(" ", norm)
             for m in _RISKY_UNTAGGED_EN_RE.finditer(plain_only):
                 tok = m.group(1)
-                if tok.lower() in {"in", "on", "do", "me", "no", "ban"}:
+                low = tok.lower()
+                if low in {"in", "on", "do", "me", "no", "ban"}:
                     continue  # common Vietnamese words ("in ấn", "do đó", "ban đầu", "mẹ", "no")
-                warnings.append(f"Untagged English loanword '{tok}' (wrap in <en>{tok.lower()}</en> if English)")
+                if low not in _ALWAYS_FLAG_EN and pipeline is not None:
+                    if pipeline.run(tok) == pipeline.run(f"<en>{low}</en>"):
+                        continue
+                warnings.append(f"Untagged English loanword '{tok}' (wrap in <en>{low}</en> if English)")
 
             ipa_checks: Dict[str, str] = {}
             if pipeline is not None:

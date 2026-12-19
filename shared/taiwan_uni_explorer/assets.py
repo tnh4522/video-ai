@@ -5,10 +5,12 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import re
 import shutil
+import unicodedata
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from PIL import Image, ImageDraw, ImageOps
 
@@ -23,6 +25,55 @@ TAIWAN_DATA_FILE = RESOURCES_DIR / "taiwan_data.json"
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 LOGO_STEMS = ("logo", "emblem", "seal", "crest")
+
+# Bilingual keyword expansion so Vietnamese major labels match English/Chinese filenames & subjects
+_MAJOR_KEYWORD_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "ban dan": ("semiconductor", "wafer", "nano", "cleanroom", "chip", "tsmc"),
+    "vi mach": ("semiconductor", "wafer", "nano", "cleanroom", "chip", "tsmc"),
+    "dien tu": ("elec", "circuit", "robot", "cleanroom", "hardware"),
+    "co dien": ("mechatronic", "mechanical", "robot", "motor", "racing"),
+    "co khi": ("mechanical", "robot", "formula", "engine", "machin"),
+    "thiet ke": ("design", "studio", "reddot", "craft", "fashion", "industrial", "multimedia"),
+    "my thuat": ("museum", "fine-art", "gallery", "painting", "sculpture"),
+    "am nhac": ("music", "orchestra", "concert", "piano", "symphony"),
+    "giao duc": ("education", "teaching", "teacher", "classroom"),
+    "hoa ngu": ("mandarin", "chinese", "calligraphy", "language"),
+    "truyen thong": ("communication", "media", "journalism", "broadcast", "film", "studio"),
+    "bao chi": ("journalism", "news", "studio", "broadcast", "media"),
+    "phat thanh": ("broadcast", "radio", "studio", "film"),
+    "phim": ("film", "cinema", "studio", "virtual"),
+    "da phuong tien": ("multimedia", "game", "animation", "digital", "booth"),
+    "quan tri": ("management", "business", "commerce", "info-comm", "finance"),
+    "thong tin": ("info", "data", "computer", "cyber", "software"),
+    "y khoa": ("medicine", "medical", "clinical", "hospital", "anatomy", "nursing"),
+    "duoc": ("pharma", "medicine", "chemistry", "bio"),
+    "cong nghe sinh hoc": ("bio", "life-science", "agronomy"),
+    "nong nghiep": ("agronomy", "farm", "plant", "agriculture"),
+    "luat": ("legal", "moot", "law-library"),
+    "chinh tri": ("politics", "diplomacy", "international", "social"),
+}
+
+_SHORT_EXACT_TOKENS: Dict[str, Tuple[str, ...]] = {
+    "ban dan": ("ic", "ee"),
+    "dien tu": ("ee",),
+    "co dien": ("ev",),
+    "thiet ke": ("xr", "art"),
+    "my thuat": ("art",),
+    "hoa ngu": ("mtc",),
+    "truyen thong": ("rtv", "lvs"),
+    "phat thanh": ("rtv", "lvs"),
+    "da phuong tien": ("xr",),
+    "quan tri": ("mba",),
+    "thong tin": ("cs", "ai"),
+    "luat": ("law",),
+}
+
+
+def _ascii_fold(text: str) -> str:
+    s = text.replace("đ", "d").replace("Đ", "D")
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", re.sub(r"[^a-zA-Z0-9\u4e00-\u9fff]+", " ", s)).strip().lower()
 
 
 def load_taiwan_data() -> Dict[str, Any]:
@@ -70,7 +121,6 @@ def build_brand_logo_uri(
         w, h = im.size
         cx, cy = w / 2.0, h / 2.0
         r = min(w, h) * radius_ratio
-        # Supersample mask 2x for crisp anti-aliased circle edge
         mask_hi = Image.new("L", (w * 2, h * 2), 0)
         ImageDraw.Draw(mask_hi).ellipse(
             ((cx - r) * 2, (cy - r) * 2, (cx + r) * 2, (cy + r) * 2),
@@ -122,16 +172,11 @@ def _normalize_manifest_item(item: Dict[str, Any], folder_name: str = "") -> Opt
 
 
 def load_source_manifests(source_root: Path) -> Dict[str, Dict[str, Any]]:
-    """Load and merge all JSON manifests (`index.json`, `manifest.json`, `official.json`, etc.).
-
-    Keys returned are both relative filename (`campus-gate.jpg`) and `Folder/filename`
-    (`NTU/campus-gate.jpg`) when scanning the parent `sources/images` directory.
-    """
+    """Load and merge JSON manifests (`index.json`, `manifest.json`, `official.json`, etc.)."""
     records: Dict[str, Dict[str, Any]] = {}
     if not source_root.exists():
         return records
 
-    # If `source_root` is `sources/images`, scan each university subfolder; otherwise scan directly.
     if (source_root / "index.json").is_file() or (source_root / "manifest.json").is_file() or any(
         p.suffix.lower() in IMAGE_EXTS for p in source_root.iterdir() if p.is_file()
     ):
@@ -164,13 +209,35 @@ def _is_logo_name(path: Path) -> bool:
     return stem in LOGO_STEMS or any(tok in stem for tok in ("logo", "emblem", "seal", "crest"))
 
 
+def _expand_major_tokens(major: str) -> Tuple[List[str], List[str]]:
+    folded = _ascii_fold(major)
+    long_tokens = [t for t in folded.split() if len(t) >= 3]
+    short_tokens = [t for t in folded.split() if len(t) == 2]
+    for phrase, extras in _MAJOR_KEYWORD_ALIASES.items():
+        if phrase in folded:
+            long_tokens.extend(extras)
+    for phrase, shorts in _SHORT_EXACT_TOKENS.items():
+        if phrase in folded:
+            short_tokens.extend(shorts)
+    return list(dict.fromkeys(long_tokens)), list(dict.fromkeys(short_tokens))
+
+
+def _matches_major(haystack: str, long_tokens: List[str], short_tokens: List[str]) -> bool:
+    folded = _ascii_fold(haystack)
+    if any(tok in folded for tok in long_tokens):
+        return True
+    words = set(folded.split())
+    return any(st in words for st in short_tokens)
+
+
 def audit_source_collection(
     source_dir: Path,
     required_majors: Optional[Sequence[str]] = None,
     min_photos: int = 10,
     min_width: int = 600,
+    min_height: int = 340,
 ) -> Dict[str, Any]:
-    """Audit a university's `sources/images/<UNI>/` directory for logo, photo count, and resolution."""
+    """Audit a university's `sources/images/<UNI>/` directory for logo, photo count, size & major coverage."""
     source_dir = Path(source_dir)
     if not source_dir.is_dir():
         return {
@@ -178,10 +245,13 @@ def audit_source_collection(
             "has_logo": False,
             "logo_file": None,
             "suitable_count": 0,
+            "suitable_photos": [],
             "small_or_broken": [],
             "duplicates": [],
             "manifest_count": 0,
             "missing_from_manifest": [],
+            "major_filename_hits": {},
+            "uncovered_majors": list(required_majors or []),
             "needs_browser_collection": True,
             "reasons": [f"Directory does not exist: {source_dir}"],
         }
@@ -219,8 +289,10 @@ def audit_source_collection(
             small_or_broken.append({"filename": f.name, "error": str(exc)})
             continue
 
-        if w < min_width:
-            small_or_broken.append({"filename": f.name, "width": w, "height": h, "reason": f"width<{min_width}"})
+        if w < min_width or h < min_height:
+            small_or_broken.append(
+                {"filename": f.name, "width": w, "height": h, "reason": f"size<{min_width}x{min_height}"}
+            )
         else:
             meta = manifests.get(f.name) or manifests.get(f"{source_dir.name}/{f.name}") or {}
             suitable.append(
@@ -230,11 +302,14 @@ def audit_source_collection(
                     "height": h,
                     "subject": meta.get("subject", ""),
                     "credit": meta.get("credit", ""),
+                    "source": meta.get("source", ""),
                 }
             )
 
     missing_from_manifest = [
-        s["filename"] for s in suitable if s["filename"] not in manifests and f"{source_dir.name}/{s['filename']}" not in manifests
+        s["filename"]
+        for s in suitable
+        if s["filename"] not in manifests and f"{source_dir.name}/{s['filename']}" not in manifests
     ]
 
     reasons: List[str] = []
@@ -244,15 +319,22 @@ def audit_source_collection(
         reasons.append(f"Only {len(suitable)} suitable high-res photos found (target >= {min_photos}).")
 
     major_hints: Dict[str, List[str]] = {}
+    uncovered_majors: List[str] = []
     if required_majors:
         for major in required_majors:
-            tokens = [t.lower() for t in major.replace("/", " ").split() if len(t) >= 3]
+            long_toks, short_toks = _expand_major_tokens(major)
             hits = [
                 s["filename"]
                 for s in suitable
-                if any(tok in (s["filename"] + " " + s["subject"]).lower() for tok in tokens)
+                if _matches_major(s["filename"] + " " + s["subject"], long_toks, short_toks)
             ]
             major_hints[major] = hits
+            if not hits:
+                uncovered_majors.append(major)
+        if uncovered_majors:
+            reasons.append(
+                "Missing verified major photos for: " + ", ".join(uncovered_majors)
+            )
 
     return {
         "exists": True,
@@ -266,6 +348,7 @@ def audit_source_collection(
         "manifest_count": len(manifests),
         "missing_from_manifest": missing_from_manifest,
         "major_filename_hits": major_hints,
+        "uncovered_majors": uncovered_majors,
         "needs_browser_collection": bool(reasons),
         "reasons": reasons,
     }
@@ -282,13 +365,35 @@ def _resolve_photo_path(rel_or_name: str, source_root: Path) -> Path:
     raise FileNotFoundError(f"Photo '{rel_or_name}' not found under {source_root} or {SOURCES_IMAGES_ROOT}")
 
 
+def _trim_logo_padding(im: Image.Image) -> Image.Image:
+    """Trim excessive transparent or uniform near-white borders around an official crest."""
+    rgba = im.convert("RGBA")
+    alpha_bbox = rgba.getchannel("A").getbbox()
+    if alpha_bbox:
+        rgba = rgba.crop(alpha_bbox)
+    # Also trim pure-white outer padding if the logo is opaque on white background
+    if rgba.getchannel("A").getextrema()[0] >= 250:
+        bg = Image.new("RGB", rgba.size, (255, 255, 255))
+        diff = ImageOps.invert(bg)
+        from PIL import ImageChops
+        delta = ImageChops.difference(rgba.convert("RGB"), bg).convert("L")
+        non_white = delta.point(lambda p: 255 if p > 18 else 0).getbbox()
+        if non_white:
+            pad = 6
+            x0 = max(0, non_white[0] - pad)
+            y0 = max(0, non_white[1] - pad)
+            x1 = min(rgba.width, non_white[2] + pad)
+            y1 = min(rgba.height, non_white[3] + pad)
+            rgba = rgba.crop((x0, y0, x1, y1))
+        _ = diff
+    return rgba
+
+
 def _encode_logo_path(logo_path: Path) -> str:
     if logo_path.suffix.lower() == ".svg":
         return _data_uri(logo_path.read_bytes(), "image/svg+xml")
     with Image.open(logo_path) as raw:
-        im = ImageOps.exif_transpose(raw)
-        if im.mode not in ("RGB", "RGBA"):
-            im = im.convert("RGBA")
+        im = _trim_logo_padding(ImageOps.exif_transpose(raw))
         im.thumbnail((640, 640), Image.Resampling.LANCZOS)
         buf = BytesIO()
         im.save(buf, format="PNG", optimize=True)
@@ -314,12 +419,30 @@ def _parse_shot_entry(entry: Union[Sequence[Any], Dict[str, Any]]) -> Dict[str, 
     }
 
 
+def _resolve_uni_logo(logo_spec: Optional[str], src_root: Path, out_images: Path, out_name: str = "logo.png") -> str:
+    if logo_spec:
+        lp = _resolve_photo_path(str(logo_spec), src_root)
+        return _encode_logo_path(lp)
+    if src_root.is_dir():
+        for ext in ("svg", "png", "webp", "jpg", "jpeg"):
+            cand = src_root / f"logo.{ext}"
+            if cand.is_file():
+                uri = _encode_logo_path(cand)
+                if cand.suffix.lower() != ".svg":
+                    with Image.open(cand) as raw_l:
+                        lc = _trim_logo_padding(ImageOps.exif_transpose(raw_l))
+                        lc.thumbnail((640, 640), Image.Resampling.LANCZOS)
+                        lc.save(out_images / out_name)
+                return uri
+    return ""
+
+
 def prepare_project_assets(
     project_dir: Union[str, Path],
     source_dir: Optional[Union[str, Path]] = None,
     config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Prepare all JS asset bundles, serif font, circular brand logo & university crest for `timeline.html`."""
+    """Prepare JS asset bundles, serif font, circular brand logo, crest(s) & geo data for `timeline.html`."""
     project_dir = Path(project_dir)
     edit_dir = project_dir / "edit"
     edit_dir.mkdir(parents=True, exist_ok=True)
@@ -336,7 +459,6 @@ def prepare_project_assets(
         raise FileNotFoundError(f"Missing shot-list.json at {shot_list_path}")
     raw_shots = json.loads(shot_list_path.read_text(encoding="utf-8"))
 
-    # Resolve source directory
     if source_dir is not None:
         src_root = Path(source_dir)
     elif cfg.get("source_dir"):
@@ -347,7 +469,6 @@ def prepare_project_assets(
     else:
         src_root = SOURCES_IMAGES_ROOT
 
-    # Ensure SourceSerif4.ttf is present in edit/fonts/
     fonts_dir = edit_dir / "fonts"
     fonts_dir.mkdir(parents=True, exist_ok=True)
     if FONT_FILE.is_file():
@@ -369,7 +490,6 @@ def prepare_project_assets(
     for key, raw_entry in raw_shots.items():
         parsed = _parse_shot_entry(raw_entry)
         src_path = _resolve_photo_path(parsed["file"], src_root)
-        # Disambiguate stem when combining photos across universities (e.g. NTU/main-gate + NCCU/main-gate)
         rel_key = parsed["file"].replace("\\", "/").strip("/")
         safe_stem = rel_key.rsplit(".", 1)[0].replace("/", "__")
         target_jpg = out_images / f"{safe_stem}.jpg"
@@ -398,23 +518,8 @@ def prepare_project_assets(
         credit_text = parsed["credit"] or meta.get("credit") or src_path.parent.name
         credits[key] = credit_text if credit_text.startswith("Ảnh") else f"Ảnh · {credit_text}"
 
-    # Resolve UNI_LOGO_URI (official school logo or custom vector crest)
-    uni_logo_uri = ""
-    logo_spec = cfg.get("logo")
-    if logo_spec:
-        lp = _resolve_photo_path(str(logo_spec), src_root)
-        uni_logo_uri = _encode_logo_path(lp)
-    elif src_root.is_dir():
-        for ext in ("svg", "png", "webp", "jpg", "jpeg"):
-            cand = src_root / f"logo.{ext}"
-            if cand.is_file():
-                uni_logo_uri = _encode_logo_path(cand)
-                if cand.suffix.lower() != ".svg":
-                    with Image.open(cand) as raw_l:
-                        lc = raw_l.copy()
-                        lc.thumbnail((640, 640), Image.Resampling.LANCZOS)
-                        lc.save(out_images / "logo.png")
-                break
+    uni_logo_uri = _resolve_uni_logo(cfg.get("logo"), src_root, out_images, out_name="logo.png")
+    has_custom_crest = not bool(uni_logo_uri)
     if not uni_logo_uri:
         crest_cfg = cfg.get("custom_crest") or {}
         uni_logo_uri = build_custom_crest_uri(
@@ -422,7 +527,13 @@ def prepare_project_assets(
             subtitle=crest_cfg.get("subtitle", "TAIWAN STUDY"),
         )
 
-    # Write edit/campus-photos.js
+    uni_logo2_uri = ""
+    if cfg.get("logo2"):
+        uni_logo2_uri = _resolve_uni_logo(str(cfg["logo2"]), SOURCES_IMAGES_ROOT, out_images, out_name="logo2.png")
+    elif cfg.get("university2"):
+        u2_dir = SOURCES_IMAGES_ROOT / str(cfg["university2"]).upper()
+        uni_logo2_uri = _resolve_uni_logo(None, u2_dir, out_images, out_name="logo2.png")
+
     bundle = {
         "CREDITS": credits,
         "CAMPUS_PHOTOS": photo_data,
@@ -431,20 +542,19 @@ def prepare_project_assets(
         "FOCUS": focal,
         "CONTAIN": contain_map,
         "UNI_LOGO_URI": uni_logo_uri,
+        "UNI_LOGO2_URI": uni_logo2_uri,
     }
     (edit_dir / "campus-photos.js").write_text(
         "\n".join(f"window.{k} = {json.dumps(v, ensure_ascii=False)};" for k, v in bundle.items()) + "\n",
         encoding="utf-8",
     )
 
-    # Write edit/brand-logo.js (circular clipped Taiwan Chinese Lab logo)
     brand_uri = build_brand_logo_uri()
     (edit_dir / "brand-logo.js").write_text(
         f"window.BRAND_LOGO_URI = {json.dumps(brand_uri)};\n",
         encoding="utf-8",
     )
 
-    # Write edit/coastline.js (coastline + cities + universities)
     tw_data = load_taiwan_data()
     (edit_dir / "coastline.js").write_text(
         "\n".join(
@@ -458,7 +568,6 @@ def prepare_project_assets(
         encoding="utf-8",
     )
 
-    # Write edit/config.js if config provided or config.json exists
     if cfg:
         (edit_dir / "config.js").write_text(
             f"window.UNI_CONFIG = {json.dumps(cfg, ensure_ascii=False, indent=2)};\n",
@@ -468,6 +577,7 @@ def prepare_project_assets(
     return {
         "photos_embedded": len(photo_data),
         "shots_mapped": len(shot_keys),
-        "has_custom_crest": not bool(logo_spec or (src_root.is_dir() and any((src_root / f"logo.{e}").is_file() for e in ("svg", "png", "webp", "jpg", "jpeg")))),
+        "has_custom_crest": has_custom_crest,
+        "has_second_crest": bool(uni_logo2_uri),
         "edit_dir": str(edit_dir),
     }

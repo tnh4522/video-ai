@@ -8,7 +8,7 @@ import re
 import shutil
 import unicodedata
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from .assets import PACKAGE_DIR, SOURCES_IMAGES_ROOT, audit_source_collection, resolve_university_preset
 
@@ -32,6 +32,7 @@ def scaffold_project(
     aspect: str = "9:16",
     duration: float = 75.0,
     base_dir: Optional[Path] = None,
+    majors: Optional[List[str]] = None,
 ) -> Path:
     """Create a clean project workspace with thin wrappers delegating to `shared.taiwan_uni_explorer`."""
     slug = slugify_vi(project_slug)
@@ -52,10 +53,11 @@ def scaffold_project(
 
     preset = resolve_university_preset(university) if university else None
     acronym = preset["acronym"] if preset else (university.upper() if university else "")
+    cfg_aspect = "9:16" if aspect == "all" else aspect
     cfg: Dict[str, Any] = {
         "title": f"Khám phá {preset['vi_name']} ({acronym})" if preset else project_slug,
         "series_name": series_name or "",
-        "aspect": aspect,
+        "aspect": cfg_aspect,
         "duration": duration,
         "voice": "Hải Đăng",
         "speed": 1.10,
@@ -104,10 +106,8 @@ def scaffold_project(
     if not cfg_path.exists():
         cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # Copy shared timeline_template.html as edit/timeline.html
     shutil.copy2(TEMPLATE_HTML, edit_dir / "timeline.html")
 
-    # Write thin, clean project launcher scripts
     (edit_dir / "prepare_assets.py").write_text(
         '"""Prepare campus photos, university crest, circular brand logo & geo data."""\n'
         "import sys\n"
@@ -121,7 +121,7 @@ def scaffold_project(
     )
 
     (edit_dir / "build_audio.py").write_text(
-        '"""Synthesize 48 kHz VieNeu-TTS narration, IPA audit & 104 BPM editorial underscore."""\n'
+        '"""Build 48 kHz VieNeu-TTS narration, acoustic underscore, SRT & timing JSON."""\n'
         "import sys\n"
         "from pathlib import Path\n\n"
         'sys.path.insert(0, r"d:\\video-ai")\n'
@@ -133,69 +133,65 @@ def scaffold_project(
     )
 
     (edit_dir / "render.py").write_text(
-        '"""Two-pass Playwright + FFmpeg renderer (preview / full; 9:16 & 16:9)."""\n'
-        "import argparse\n"
+        '"""Render preview sheets or full MP4 + cover + series catalog sync."""\n'
         "import sys\n"
         "from pathlib import Path\n\n"
         'sys.path.insert(0, r"d:\\video-ai")\n'
-        "from shared.taiwan_uni_explorer import render_full, render_preview\n\n"
-        "PROJECT_DIR = Path(__file__).resolve().parents[1]\n\n"
+        "from shared.taiwan_uni_explorer.render import main\n\n"
         "if __name__ == '__main__':\n"
-        "    parser = argparse.ArgumentParser()\n"
-        '    parser.add_argument("mode", choices=["preview", "full"])\n'
-        '    parser.add_argument("--aspect", choices=["9:16", "16:9", "all"], default=None)\n'
-        "    args = parser.parse_args()\n"
-        '    aspects = ["9:16", "16:9"] if args.aspect == "all" else [args.aspect]\n'
-        "    for asp in aspects:\n"
-        '        if args.mode == "preview":\n'
-        "            render_preview(PROJECT_DIR, aspect=asp)\n"
-        "        else:\n"
-        "            render_full(PROJECT_DIR, aspect=asp)\n",
+        "    main()\n",
         encoding="utf-8",
     )
 
     (edit_dir / "qualify.py").write_text(
-        '"""Decode final MP4 + cover and collect export qualification metrics."""\n'
-        "import argparse\n"
+        '"""Run automated FFmpeg decode, contact-sheet, cover & audio QA checks."""\n'
         "import sys\n"
         "from pathlib import Path\n\n"
         'sys.path.insert(0, r"d:\\video-ai")\n'
-        "from shared.taiwan_uni_explorer import qualify_export\n\n"
-        "PROJECT_DIR = Path(__file__).resolve().parents[1]\n\n"
+        "from shared.taiwan_uni_explorer.qualify import main\n\n"
         "if __name__ == '__main__':\n"
-        "    parser = argparse.ArgumentParser()\n"
-        '    parser.add_argument("--aspect", choices=["9:16", "16:9"], default=None)\n'
-        "    args = parser.parse_args()\n"
-        "    qualify_export(PROJECT_DIR, aspect=args.aspect)\n",
+        "    main()\n",
         encoding="utf-8",
     )
 
+    shots_path = edit_dir / "shot-list.json"
+    if not shots_path.exists():
+        shots_path.write_text("{\n}\n", encoding="utf-8")
+
+    scenes_path = edit_dir / "scenes.json"
+    if not scenes_path.exists():
+        scenes_path.write_text("[\n]\n", encoding="utf-8")
+
     if acronym:
-        audit = audit_source_collection(SOURCES_IMAGES_ROOT / acronym)
-        print(f"Source audit ({acronym}): suitable={audit['suitable_count']}, has_logo={audit['has_logo']}, needs_browser={audit['needs_browser_collection']}")
-        if audit["reasons"]:
-            print("Audit reasons:", audit["reasons"])
+        audit = audit_source_collection(SOURCES_IMAGES_ROOT / acronym, required_majors=majors)
+        print(f"[scaffold] Project: {project_dir}")
+        print(f"[scaffold] Source audit ({acronym}): {json.dumps({k: v for k, v in audit.items() if k != 'suitable_photos'}, ensure_ascii=False)}")
+    else:
+        print(f"[scaffold] Project: {project_dir} (custom/thematic topic)")
 
     return project_dir
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Scaffold a taiwan-uni-explorer project")
-    parser.add_argument("--project", required=True, help="Project name or slug")
-    parser.add_argument("--series", default="Đại học Đài Loan", help="Series display name (empty for ungrouped)")
-    parser.add_argument("--university", default=None, help="University acronym (e.g. NTU, NCKU, NTNU)")
-    parser.add_argument("--aspect", choices=["9:16", "16:9"], default="9:16")
-    parser.add_argument("--duration", type=float, default=75.0)
+    parser.add_argument("--project", required=True, help="Project slug or Vietnamese title")
+    parser.add_argument("--series", default="Đại học Đài Loan", help="Series display name (empty string for ungrouped)")
+    parser.add_argument("--university", default=None, help="University acronym or name (e.g., NTU, NCKU, NTNU)")
+    parser.add_argument("--aspect", choices=["9:16", "16:9", "all"], default="9:16")
+    parser.add_argument("--duration", type=float, default=None, help="Target seconds (default: 75 for 9:16, 150 for 16:9)")
+    parser.add_argument("--majors", default=None, help="Comma-separated flagship majors to verify in source audit")
     args = parser.parse_args()
 
-    out = scaffold_project(
+    dur = args.duration if args.duration is not None else (150.0 if args.aspect == "16:9" else 75.0)
+    majors_list = [m.strip() for m in args.majors.split(",") if m.strip()] if args.majors else None
+    scaffold_project(
         project_slug=args.project,
         series_name=args.series or None,
         university=args.university,
         aspect=args.aspect,
-        duration=args.duration,
+        duration=dur,
+        majors=majors_list,
     )
-    print("Scaffolded:", out)
 
 
 if __name__ == "__main__":

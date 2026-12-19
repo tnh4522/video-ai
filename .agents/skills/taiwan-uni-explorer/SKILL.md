@@ -3,7 +3,7 @@ name: taiwan-uni-explorer
 description: >-
   End-to-end study-abroad video producer for Taiwanese universities and Taiwan higher-education topics
   (`9:16` vertical Shorts/Reels/TikTok and `16:9` horizontal YouTube/Facebook). Use when the user asks to
-  explore, review, or compare universities in Taiwan (NTU, NTNU, NCCU, NTHU, NYCU, NCKU, NTUT, NTUST, etc.)
+  explore, review, or compare universities in Taiwan (NTU, NTNU, NCCU, NTHU, NYCU, NCKU, NTUT, NTUST, SHU, etc.)
   or create Taiwan study-abroad guides (Master's ROI, MOE/ICDF/INTENSE scholarships, admissions, dorms, living costs)
   for Vietnamese audiences in the framed green chalkboard editorial style with `Taiwan Chinese Lab` branding.
 ---
@@ -15,10 +15,10 @@ Produces `48 kHz` `VieNeu-TTS` narration + `104 BPM` acoustic editorial undersco
 
 ## Core Rules
 
-1. **Zero Boilerplate Duplication**: Always scaffold and execute via `shared.taiwan_uni_explorer` (`scaffold`, `prepare_project_assets`, `build_project_audio`, `render_preview`, `render_full`, `qualify_export`) rather than rewriting `coastline.js`, font copying, circular PIL logo masking, or FFmpeg encoding per project.
+1. **Zero Boilerplate Duplication**: Always scaffold and execute via `shared.taiwan_uni_explorer` (`scaffold_project`, `prepare_project_assets`, `build_project_audio`, `render_preview`, `render_full`, `qualify_export`) rather than rewriting `coastline.js`, font copying, circular PIL logo masking, or FFmpeg encoding per project.
 2. **Verified Facts & Honest Scope**: Record every ranking (QS/THE + year), tuition range (`TWD/kỳ` + `~VND`), scholarship rule, dorm fee, and language requirement (`TOCFL`/`IELTS`) in `source-notes.md`. Never fabricate exact numbers.
-3. **Mandatory Logo & Flagship-Major Photo Verification**: Every listed flagship major in the 4-tile Spec Sheet MUST have at least one verified photo from the target school in Act 3 (`D:\video-ai\sources\images\<UNI>\`), plus the official school crest (`logo.png`/`logo.svg`) or an explicit custom vector crest for multi-school/thematic guides.
-4. **Visual Variety Across Acts 3–5**: Never repeat 9 identical photo-caption slides in a row. Mix `split_photos`, `split_cards`, `bullets`, `verdict_matrix`, and `feature` modes across Acts 3–5.
+3. **Mandatory Logo & Flagship-Major Photo Verification**: Every listed flagship major in the 4-tile Spec Sheet MUST have at least one verified photo from the target school in Act 3 (`D:\video-ai\sources\images\<UNI>\`), plus the official school crest (`logo.png`/`logo.svg`) or an explicit `custom_crest` for multi-school/thematic guides (plus optional `logo2` / `university2` for side-by-side university comparisons).
+4. **High Visual Variety & Continuous Pacing**: Never repeat 9 identical photo-caption slides in a row. Mix `split_photos`, `split_cards`, `bullets`, `cost_chart`, `verdict_matrix`, `feature`, and multi-photo `shots: [...]` rotations across Acts 3–5, and use `"variant": "summary"` -> `"cta"` when Act 6 spans two scenes.
 5. **100% Traditional Chinese (`繁體中文`)**: School names, city tags, and Chinese labels MUST use authentic Taiwan Traditional Chinese (e.g., `國立臺灣師範大學`, `臺北市`, `新竹市`, `臺南市`).
 
 ## Production Workflow
@@ -26,25 +26,26 @@ Produces `48 kHz` `VieNeu-TTS` narration + `104 BPM` acoustic editorial undersco
 ### 1. Scaffold the Project
 
 ```powershell
-python -m shared.taiwan_uni_explorer.scaffold --project "<project-slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --duration 75
+python -m shared.taiwan_uni_explorer.scaffold --project "<project-slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --duration 75 --majors "Bán dẫn,Cơ điện,Thiết kế"
 ```
 
-- For multi-school or thematic study-abroad topics (e.g., *Du học Thạc sĩ Đài Loan*, *So sánh NTU vs NCKU*), omit `--university` and set `"custom_crest"` + multi-pin `"map.pins"` in `edit/config.json`.
+- **28 University Presets** (`taiwan_data.json`): `NTU, NTNU, NCCU, NTUST, NTUT, NTHU, NYCU, NCKU, NSYSU, NCU, NCHU, CCU, NDHU, NTPU, TMU, FCU, SHU, MCU, SCU, FJU, TKU, CYCU, YZU, CGU, KMU, NKUST, NTOU, NCUE`.
+- For multi-school comparisons or thematic study-abroad topics (*Du học Thạc sĩ Đài Loan*, *So sánh NTU vs NCKU*), omit `--university` and set `"custom_crest"` (or `"university"` + `"university2"`) plus multi-pin `"map.pins"` in `edit/config.json`.
 - For `16:9` horizontal deep-dives, use `--aspect 16:9 --duration 150` (or render both `9:16` and `16:9` from one project using `--aspect all`).
 
 ### 2. Research Facts & Audit `sources/images/<UNI>/`
 
 1. Write `source-notes.md` and `creative-brief.md` with verified university facts and source URLs.
-2. Run source audit (automatically printed by `scaffold`, or run via Python `audit_source_collection`):
-   - Trigger the `browser` subagent whenever `has_logo` is `False`, `suitable_count < 10`, or **any listed flagship major lacks a verified photo from that university**.
-   - Collect official `.edu.tw` / Wikimedia Commons / Study in Taiwan photos (`width >= 600px`), save into `D:\video-ai\sources\images\<UNI>\` with descriptive filenames, record `index.json` metadata (`filename`, `subject`, `source`, `image`, `credit`, `rights`, `width`, `height`), and inspect every chosen photo with `read_file` to verify school identity and focal crop (`fy`).
+2. Check the `audit_source_collection` output printed by `scaffold` (pass `--majors` or call `audit_source_collection(..., required_majors=[...])`):
+   - Trigger the `browser` subagent whenever `has_logo` is `False`, `suitable_count < 10`, or **`uncovered_majors` is non-empty**.
+   - Collect official `.edu.tw` / Wikimedia Commons / Study in Taiwan photos (`width >= 600px`, `height >= 340px`), save into `D:\video-ai\sources\images\<UNI>\` with descriptive filenames, record `index.json` metadata (`filename`, `subject`, `source`, `image`, `credit`, `rights`, `width`, `height`), and inspect every chosen photo with `read_file` to verify school identity and focal crop (`fy`).
 
 ### 3. Author Script, Storyboard & Structured Scene Data
 
 Write `script.md`, `storyboard.csv`, `sfx-cue-sheet.md`, plus the three declarative files in `edit/`:
 - `edit/config.json` — School/topic metadata, `map` coordinates/pins, 4-tile `facts`, `cover` layout, `closing` CTA.
 - `edit/shot-list.json` — Maps shot keys (`hook`, `gate`, `rank`, ...) to image files, Vietnamese captions, vertical crop `fy` (`0.0–1.0`), and optional `"contain": true`.
-- `edit/scenes.json` — Timed 6-Act array (`act` `0..5`, `mode`, `start`, `end`, `vo` / `vo_split`, `captions`, `tag`, `title`, `shot`, plus mode-specific payloads `cards` / `card` / `matrix` / `shot2`).
+- `edit/scenes.json` — Timed 6-Act array (`act` `0..5`, `mode`, `start`, `end`, `vo` / `vo_split`, `captions`, `tag`, `title`, `shot` or `shots`, plus mode-specific payloads `cards` / `card` / `chart` / `matrix` / `shot2`).
 
 See [Visual & Copy Specification](./references/visual-and-copy-spec.md) for exact JSON schemas, `9:16` vs `16:9` coordinate rules, and cover `1:1` crop rules.
 
@@ -55,8 +56,8 @@ python edit/prepare_assets.py
 python edit/build_audio.py
 ```
 
-- `prepare_assets.py` bundles `SourceSerif4.ttf`, circular-clipped `Taiwan Chinese Lab Logo.png`, school crest, Taiwan coastline + city/uni coordinates, and resized Base64 photos.
-- `build_audio.py` runs `audit_tts_pronunciation` (`sea-g2p` IPA check -> `edit/tts-audit.json`), synthesizes `VieNeu-TTS` (`"Hải Đăng"`, `speed=1.10`) + `104 BPM` acoustic underscore + act-boundary chimes/sweeps -> `assets/audio_master.wav`, `captions.srt`, `edit/timing-data.js`.
+- `prepare_assets.py` bundles `SourceSerif4.ttf`, circular-clipped `Taiwan Chinese Lab Logo.png`, auto-trimmed & circle-clipped school crest(s), Taiwan coastline + 11 cities + 28 university presets, and resized Base64 photos.
+- `build_audio.py` runs `audit_tts_pronunciation` (`sea-g2p` IPA check -> `edit/tts-audit.json`), synthesizes `VieNeu-TTS` (`"Hải Đăng"`, `speed=1.10`) + `104 BPM` acoustic underscore + map-pin pop, Act 2 card ticks & act-boundary chimes/sweeps -> `assets/audio_master.wav`, `captions.srt`, `edit/timing-data.js`.
 - **Gate**: Fix any `[TTS WARNINGS]` or `[TEMPO WARNING]` (`speed > 1.25x`) by wrapping ambiguous loanwords in `<en>...</en>` or trimming verbose lines, then re-run `build_audio.py`.
 
 ### 5. Two-Pass Render & Final Qualification
@@ -67,8 +68,8 @@ python edit/render.py full               # exports MP4 + cover + registers in co
 python edit/qualify.py                   # decodes MP4, extracts export-frames.jpg, cover-grid.jpg & _qa_audio/*.wav
 ```
 
-1. **Preview Inspection (Mandatory)**: Open `edit/_preview_checks/sheet.jpg` and `edit/_preview_checks/cover-grid.jpg` via `read_file` before running `full`. Verify zero text overflow, accurate Taiwan map pin(s), clean photo cropping, and `1:1` cover safe zone.
-2. **Final Qualification**: Inspect `edit/export-frames.jpg`, `edit/cover-grid.jpg`, `edit/qa-metrics.json`, and listen/verify `edit/_qa_audio/*.wav` + `edit/tts-audit.json`. Write `qa-report.md` following [Audio & Qualification Reference](./references/audio-and-qa.md) and [export-qualification.md](../gen-video/references/export-qualification.md), then run:
+1. **Preview Inspection (Mandatory)**: Open `edit/_preview_checks/sheet.jpg` and `edit/_preview_checks/cover-grid.jpg` (plus `_preview_checks_16x9/sheet.jpg` when rendering `16:9`) via `read_file` before running `full`. Verify zero text overflow, accurate Taiwan map pin(s), clean photo cropping, and `1:1` cover safe zone.
+2. **Final Qualification**: Inspect `edit/export-frames.jpg`, `edit/cover-grid.jpg`, `edit/qa-metrics.json` (`auto_checks_passed: true`), and listen/verify `edit/_qa_audio/*.wav` + `edit/tts-audit.json`. Write `qa-report.md` following [Audio & Qualification Reference](./references/audio-and-qa.md) and [export-qualification.md](../gen-video/references/export-qualification.md), then run:
 
 ```powershell
 python d:\video-ai\shared\series_catalog.py sync

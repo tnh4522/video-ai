@@ -50,11 +50,11 @@ def _default_samples(scenes: Sequence[Dict[str, Any]], duration: float) -> List[
 
 def _launch_page(playwright, timeline_html: Path, aspect: str):
     w, h = ASPECT_DIMS[aspect]
-    browser = playwright.chromium.launch(
-        channel="msedge",
-        headless=True,
-        args=["--disable-extensions", "--disable-background-timer-throttling"],
-    )
+    launch_args = ["--disable-extensions", "--disable-background-timer-throttling"]
+    try:
+        browser = playwright.chromium.launch(channel="msedge", headless=True, args=launch_args)
+    except Exception:
+        browser = playwright.chromium.launch(headless=True, args=launch_args)
     page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
     url = f"{timeline_html.as_uri()}?aspect={aspect}"
     page.goto(url)
@@ -194,6 +194,8 @@ def render_full(
 
     duration, cfg, _ = _load_project_meta(project_dir)
     primary_aspect = cfg.get("aspect") or "9:16"
+    if primary_aspect == "all":
+        primary_aspect = "9:16"
     chosen_aspect = aspect or primary_aspect
     if chosen_aspect not in ASPECT_DIMS:
         raise ValueError(f"Unsupported aspect ratio: {chosen_aspect!r}")
@@ -204,7 +206,6 @@ def render_full(
     if not audio_master.is_file():
         raise FileNotFoundError(f"Missing audio master: {audio_master}")
 
-    # Keep primary export at `<slug>.mp4`; if rendering an alternate aspect, suffix `-16x9` or `-9x16`.
     use_suffix = chosen_aspect != primary_aspect
     tag = f"-{chosen_aspect.replace(':', 'x')}" if use_suffix else ""
     out_mp4 = exports_dir / f"{project_dir.name}{tag}.mp4"
@@ -277,6 +278,7 @@ def main() -> None:
     parser.add_argument("mode", choices=["preview", "full"])
     parser.add_argument("--project", type=Path, default=Path.cwd())
     parser.add_argument("--aspect", choices=["9:16", "16:9", "all"], default=None)
+    parser.add_argument("--workers", type=int, default=3)
     args = parser.parse_args()
 
     aspects = ["9:16", "16:9"] if args.aspect == "all" else [args.aspect]
@@ -284,7 +286,7 @@ def main() -> None:
         if args.mode == "preview":
             render_preview(args.project, aspect=asp)
         else:
-            render_full(args.project, aspect=asp)
+            render_full(args.project, aspect=asp, workers=args.workers)
 
 
 if __name__ == "__main__":

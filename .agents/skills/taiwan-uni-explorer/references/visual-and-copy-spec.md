@@ -21,22 +21,22 @@
 ### Layout A — `9:16` Vertical (`1080×1920`, `60–90s`, default `75s`)
 - **Top Brand Header (`y = 73..180`)**: Circular-clipped `76×76` `Taiwan Chinese Lab` logo at `(66, 73)` + lockup + right-aligned `台灣中文研究室`.
 - **Stage (`y = 192..1452`, `x = 65..1015`)**: Section eyebrow (`y=244`), serif headline (`y=354`), photos/map/cards.
-- **Subtitle Pill (`y_center = 1552`)**: `x = 92..920` (`width = 828`, center `506`) — intentionally shifted left of `x = 940` so TikTok/Reels/Shorts right-rail icons never cover text.
-- **Photo Credit & 6-Act Bar**: Credit at `y = 1682`; 6-act bar at `y = 1740..1785`.
+- **Subtitle Pill (`y_center = 1552`)**: `x = 92..920` (`width = 828`, center `506`) — intentionally shifted left of `x = 940` so TikTok/Reels/Shorts right-rail icons never cover text. Auto-scales cleanly if 3 lines are needed.
+- **Photo Credit & 6-Act Bar**: Credit at `y = 1682` (tracks active sub-shot when `shots: [...]` rotates); 6-act bar at `y = 1740..1785`.
 
 ### Layout B — `16:9` Horizontal (`1920×1080`, `120–180s`, default `150s`)
 - **Top Brand Header (`y = 38..130`)**: Circular `72×72` logo at `(64, 38)` + lockup + right-aligned `school zh_name · 台灣中文研究室`.
 - **Two-Column Spread (`y = 148..880`)**:
-  - **Left Column (`x = 64..924`, `w = 860`)**: Hero photo(s), split photos, or context photo + spec/takeaway card.
-  - **Right Column (`x = 960..1856`, `w = 896`)**: Section headline + Taiwan locator map, 2×2 Spec Grid, comparison cards, 3-row bullets, or 2-column Pros/Cons matrix.
+  - **Left Column (`x = 64..924`, `w = 860`)**: Hero photo(s), rotating `shots` sequence, split photos, or context photo + spec/takeaway card.
+  - **Right Column (`x = 960..1856`, `w = 896`)**: Section headline + Taiwan locator map, 2×2 Spec Grid, comparison cards, 3–4 row bullets, animated `cost_chart` bars, or 2-column Pros/Cons matrix.
 - **Subtitle Pill (`y_center = 944`, `w = 1260`)** + **Compact 6-Act Bar (`y = 1016..1050`)** + right-aligned credit (`x = 1856, y = 1044`).
 
 ## 3. Cover Composition & `1:1` Grid Safe Zone
 
 - **9:16 Cover (`1080×1920`)**: Shorts/TikTok/Reels grid crops to the center `1080×1080` square (`y = 420..1500`).
-  - Keep hero campus focal zone (`y = 420..985`), university crest, location kicker, large gold acronym/hook title (`big_title`), Vietnamese name (`sub1`, `sub2`), and keyword `pills` / `tagline` strictly inside `y = 420..1470`!
-  - Place secondary Traditional Chinese name and photo credit cleanly below `y = 1574`.
-- **16:9 Cover (`1920×1080`)**: Two-column YouTube thumbnail — left `920×840` hero campus photo + crest; right `854×840` emerald card with kicker, `152px` gold title, Vietnamese name, tagline, and 3 highlight pills.
+  - Keep hero campus focal zone (`y = 420..985`), university crest(s), location kicker, large gold acronym/hook title (`big_title`), Vietnamese name (`sub1`, `sub2`), concise `tagline`, and keyword `pills` strictly inside `y = 420..1470`.
+  - Secondary Traditional Chinese name (`zh_name`) and photo credit sit cleanly below `y = 1574`.
+- **16:9 Cover (`1920×1080`)**: Two-column YouTube thumbnail — left `920×840` hero campus photo + crest(s); right `854×840` emerald card with kicker, `152px` gold title, Vietnamese name, tagline, and 3 highlight pills.
 
 ## 4. Declarative File Schemas (`edit/`)
 
@@ -90,23 +90,25 @@
 }
 ```
 
-- For multi-campus or multi-city episodes, add `"pins": [{"label": "...", "lon": 120.997, "lat": 24.787}, ...]` inside `"map"`.
-- For non-university thematic topics without a school `logo.png`, omit `"university"` (or `"logo"`) and provide `"custom_crest": {"hanzi": "碩士", "subtitle": "TAIWAN MASTER"}`.
+- **Multi-campus / multi-city maps**: Add `"pins": [{"label": "...", "short": "Tân Trúc", "lon": 120.997, "lat": 24.787}, ...]` inside `"map"`. When `pins.length > 1`, mini callout badges render cleanly beside each pin and colliding city labels declutter automatically.
+- **Comparison episodes**: Set `"university"` + `"university2"` (or `"logo"` + `"logo2"`) to display both university crests side by side in `opener`, `spec`, `closing` summary, and `cover`.
+- **Thematic guides without a single school logo**: Omit `"university"` / `"logo"` and set `"custom_crest": {"hanzi": "碩士", "subtitle": "TAIWAN MASTER"}`.
 
 ### `edit/shot-list.json`
-Maps each shot key to `[filename, caption_label, focal_y]` (or `{"file": "...", "label": "...", "fy": 0.45, "contain": false, "credit": "..."}`). Paths can be relative to `sources/images/<UNI>/` or `sources/images/` (e.g. `"NYCU/nano-cleanroom.jpg"`). Use `"contain": true` for infographics, posters, or charts that must not be cropped.
+Maps each shot key to `[filename, caption_label, focal_y]` (or `{"file": "...", "label": "...", "fy": 0.45, "contain": false, "credit": "..."}`). Paths resolve under `sources/images/<UNI>/` or `sources/images/` (e.g. `"NYCU/nano-cleanroom.jpg"`). Use `"contain": true` for infographics, posters, or charts that must not be cropped.
 
-### `edit/scenes.json` — Supported Scene Modes
+### `edit/scenes.json` — Supported Scene Modes (9 Modes)
 
-Every scene supports: `id`, `act` (`0..5`), `mode`, `start`, `end`, `vo` (or `vo_split`), `captions` (`[line1, line2]`), `tag`, `title`, `shot`.
+Every scene supports: `id`, `act` (`0..5`), `mode`, `start`, `end`, `vo` (or `vo_split`), `captions` (`[line1, line2]`), `caption_mode` (`"ON"` or `"OFF"`), `tag`, `title`, and `shot` **or `shots: ["p1", "p2", ...]`** (auto-rotates every `shot_duration` or equally across the scene with `0.35s` cross-dissolve and dynamic label/credit updates).
 
 | `mode` | Recommended Acts | Extra Scene Fields | Visual Layout |
 | :--- | :--- | :--- | :--- |
-| `opener` | Act 1 (`act: 0`) | Optional `shot2`, `badge1`, `badge2`, `overlay_title` + `overlay_sub`, or `banner: {title, sub}` | Hero photo (or 2-photo split) + crest + Taiwan Locator Map |
-| `spec` | Act 2 (`act: 1`) | `active_fact` (`0..3`), optional `spec_note` | 4-tile Quick-Fact Grid + crest + context photo |
-| `feature` | Act 3–5 | `callout`, `note`, optional `highlights: [...]` (`16:9`) | Hero photo + label + serif callout + wrapped note |
-| `split_photos` | Act 3–4 | `shot2`, `badge1`, `badge2`, `callout`, `note` | Dual side-by-side framed photos + takeaway below |
-| `split_cards` | Act 3–5 | `cards: {accent, leftTitle, leftBig, leftSub, rightTitle, rightBig, rightSub, foot}` | Context photo + 2 side-by-side comparison chalk cards |
-| `bullets` | Act 3–5 | `card: {accent, heading, rows: [[key, detail], ...]}` (up to 3 rows) | Context photo + 3-row structured chalkboard breakdown |
-| `verdict_matrix` | Act 5 (`act: 4`) | `matrix: {pros_title, pros: [...], cons_title, cons: [...], takeaway_label, takeaway}` | Compact photo + Mint Pros vs Coral Cons + Gold takeaway bar |
-| `closing` | Act 6 (`act: 5`) | Uses `config.closing` (`line1`, `line2`, `cta`) | Campus photo + centered `176×176` `Taiwan Chinese Lab` logo + pulsing CTA pill |
+| `opener` | Act 1 (`act: 0`) | Optional `shot2`, `badge1`, `badge2`, `overlay_title` + `overlay_sub`, or `banner: {title, sub}` | Hero photo (or 2-photo split) + crest(s) + Taiwan Locator Map |
+| `spec` | Act 2 (`act: 1`) | `active_fact` (`0..3` or `[2, 3]` / `active_fact_mid`), optional `spec_note` | 4-tile Quick-Fact Grid + crest(s) + context photo(s) |
+| `feature` | Act 3–5 | `callout` (auto-wraps up to 2 lines), `note`, optional `highlights: [...]` (`16:9`) | Hero photo(s) + label + serif callout + wrapped note |
+| `split_photos` | Act 3–4 | `shot2`, `badge1`, `badge2`, `callout`, `note` | Dual side-by-side framed photos + dual labels + takeaway |
+| `split_cards` | Act 3–5 | `cards: {accent, leftTitle, leftBig, leftSub, rightTitle, rightBig, rightSub, foot}` | Context photo(s) + 2 side-by-side comparison chalk cards |
+| `bullets` | Act 3–5 | `card: {accent, heading, rows: [[key, detail], ...]}` (3–4 rows) | Context photo(s) + 3–4 row structured chalkboard breakdown |
+| `cost_chart` | Act 3–4 | `chart: {heading, unit, accent, total_label, total_value, items: [{label, value, display, color, note}]}` | Context photo(s) + animated horizontal bar breakdown + total bar |
+| `verdict_matrix` | Act 5 (`act: 4`) | `matrix: {pros_title, pros: [...], cons_title, cons: [...], takeaway_label, takeaway}` | Compact photo(s) + Mint Pros vs Coral Cons + Gold takeaway bar |
+| `closing` | Act 6 (`act: 5`) | Optional `variant: "summary" \| "cta"`, `line1`, `line2`, `sub`, `note` | `"summary"`: hero photo + school verdict card; `"cta"`: centered `176×176` `Taiwan Chinese Lab` logo + pulsing CTA pill |

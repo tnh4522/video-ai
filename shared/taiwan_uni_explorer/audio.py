@@ -30,6 +30,16 @@ def _pluck(note: int, duration: float, gain: float, sr: int = DEFAULT_SR, decay:
     return (gain * wave * env).astype(np.float32)
 
 
+def _pin_pop(duration: float = 0.095, gain: float = 0.055, sr: int = DEFAULT_SR) -> np.ndarray:
+    """Soft woody map-pin drop pop (exponential pitch glide)."""
+    t = np.arange(round(duration * sr)) / sr
+    f_t = 290.0 + 420.0 * np.exp(-38.0 * t)
+    phase = 2.0 * np.pi * np.cumsum(f_t) / sr
+    wave = np.sin(phase) * np.exp(-30.0 * t)
+    env = np.minimum(t / 0.005, 1.0) * np.minimum((duration - t) / 0.02, 1.0)
+    return (gain * wave * env).astype(np.float32)
+
+
 def _add_stereo(track: np.ndarray, at_sec: float, wave: np.ndarray, sr: int = DEFAULT_SR, pan: float = 0.0) -> None:
     first = round(at_sec * sr)
     if first < 0 or first >= len(track):
@@ -44,6 +54,8 @@ def synthesize_underscore(
     chime_times: Sequence[float] = (),
     sweep_times: Sequence[float] = (),
     accent_times: Sequence[float] = (),
+    pop_times: Sequence[float] = (),
+    tick_times: Sequence[float] = (),
     seed: int = 2026,
     sr: int = DEFAULT_SR,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -68,24 +80,34 @@ def synthesize_underscore(
         key = chord[pattern[i % 8]]
         gain = 0.084 if i % 4 == 0 else 0.052
         _add_stereo(music, at, _pluck(key, 1.15, gain, sr=sr), sr=sr, pan=0.17 * ((-1) ** i))
-        # Subtle warm bass pluck on downbeats
         if i % 8 == 0:
             _add_stereo(music, at, _pluck(chord[0] - 12, 1.4, 0.045, sr=sr, decay=2.8), sr=sr, pan=0.0)
-        # Soft brush shaker on off-beats
         if i % 4 == 2:
             t = np.arange(int(0.085 * sr)) / sr
             noise = np.diff(rng.normal(size=len(t) + 1)) * np.exp(-57.0 * t) * np.minimum(t / 0.012, 1.0)
             _add_stereo(music, at, (noise * 0.012).astype(np.float32), sr=sr, pan=-0.20)
 
+    # Warm closing D-major resolving triad near the end
+    if duration > 3.0:
+        end_t = max(0.0, duration - 1.35)
+        for idx_n, note in enumerate((62, 66, 69)):
+            _add_stereo(music, end_t + idx_n * 0.045, _pluck(note, 1.3, 0.042, sr=sr, decay=2.2), sr=sr, pan=(idx_n - 1) * 0.14)
+
     accent_set = {round(t, 2) for t in accent_times}
     for t0 in chime_times:
         note = 81 if round(t0, 2) in accent_set else 74
-        _add_stereo(fx, t0, _pluck(note, 0.34, 0.058, sr=sr, decay=9.5), sr=sr, pan=0.08)
+        _add_stereo(fx, t0, _pluck(note, 0.34, 0.056, sr=sr, decay=9.5), sr=sr, pan=0.08)
 
     for t0 in sweep_times:
         t = np.arange(int(0.22 * sr)) / sr
-        sweep = np.diff(rng.normal(size=len(t) + 1)) * (np.sin(np.pi * t / 0.22) ** 2) * 0.009
+        sweep = np.diff(rng.normal(size=len(t) + 1)) * (np.sin(np.pi * t / 0.22) ** 2) * 0.0085
         _add_stereo(fx, t0, sweep.astype(np.float32), sr=sr, pan=0.14)
+
+    for t0 in pop_times:
+        _add_stereo(fx, t0, _pin_pop(0.095, 0.048, sr=sr), sr=sr, pan=-0.06)
+
+    for idx_k, t0 in enumerate(tick_times):
+        _add_stereo(fx, t0, _pluck(79 + idx_k * 2, 0.14, 0.028, sr=sr, decay=18.0), sr=sr, pan=0.04 * ((-1) ** idx_k))
 
     return music, fx
 
@@ -149,10 +171,18 @@ def build_project_audio(
     (edit_dir / "audio-timing.json").write_text(encoded, encoding="utf-8")
     (edit_dir / "timing-data.js").write_text(f"window.TIMING_DATA = {encoded};\n", encoding="utf-8")
 
-    # 4. Automatic chime & page-turn SFX cues from scene transitions / acts
+    # 4. Automatic chime, page-turn sweep, pin-pop & spec-cascade SFX cues
     chime_times: List[float] = []
     sweep_times: List[float] = []
     accent_times: List[float] = []
+    pop_times: List[float] = [0.28] if scenes else []
+    tick_times: List[float] = []
+
+    spec_scene = next((sc for sc in scenes if sc.get("mode") == "spec" or sc.get("act") == 1), None)
+    if spec_scene is not None:
+        s0 = float(spec_scene["start"])
+        tick_times.extend([s0 + k * 0.11 for k in range(4)])
+
     prev_act = scenes[0].get("act", 0) if scenes else 0
     for idx, sc in enumerate(scenes):
         if idx == 0:
@@ -165,7 +195,7 @@ def build_project_audio(
             chime_times.append(t0)
             accent_times.append(t0)
             prev_act = act
-        elif mode in ("spec", "split_cards", "verdict_matrix", "closing") or sc.get("sfx") == "chime":
+        elif mode in ("spec", "split_cards", "cost_chart", "verdict_matrix", "closing") or sc.get("sfx") == "chime":
             chime_times.append(t0)
             if mode in ("verdict_matrix", "closing"):
                 accent_times.append(t0)
@@ -177,6 +207,8 @@ def build_project_audio(
         chime_times=chime_times,
         sweep_times=sweep_times,
         accent_times=accent_times,
+        pop_times=pop_times,
+        tick_times=tick_times,
         seed=chosen_seed,
         sr=DEFAULT_SR,
     )
@@ -185,10 +217,14 @@ def build_project_audio(
     n = len(voice_track)
     hop = 480
     trimmed_len = (n // hop) * hop
-    env = np.max(np.abs(voice_track[:trimmed_len, 0].reshape(-1, hop)), axis=1)
-    duck = gaussian_filter1d(maximum_filter1d((env > 0.015).astype(float), size=25), 4)
-    axis = np.arange(n)
-    gain = 1.0 - 0.65 * np.interp(axis, np.arange(len(duck)) * hop, duck)
+    if trimmed_len > 0:
+        env = np.max(np.abs(voice_track[:trimmed_len, 0].reshape(-1, hop)), axis=1)
+        duck = gaussian_filter1d(maximum_filter1d((env > 0.015).astype(float), size=25), 4)
+        axis = np.arange(n)
+        gain = 1.0 - 0.65 * np.interp(axis, np.arange(len(duck)) * hop, duck)
+    else:
+        axis = np.arange(n)
+        gain = np.ones(n, dtype=np.float64)
     fade = np.minimum(1.0, (n - axis) / (DEFAULT_SR * 1.0)) * np.minimum(1.0, axis / (DEFAULT_SR * 0.18))
     mix = voice_track * 0.83 + ((music * gain[:, None]) + fx) * fade[:, None]
     peak = float(np.max(np.abs(mix)))
