@@ -48,8 +48,10 @@ d:\video-ai\
 ├── shared\                          # Module Python dùng chung cho tất cả dự án
 │   ├── __init__.py
 │   ├── README.md
+│   ├── cover_builder.py             # Tạo ảnh bìa chuẩn cho chalkboard & vocab quiz
 │   ├── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
-│   └── series_catalog.py            # Tự động cập nhật danh sách video theo series
+│   ├── series_catalog.py            # Tự động cập nhật danh sách video theo series
+│   └── taiwan_uni_explorer\         # Engine dùng chung cho skill/template taiwan-uni-explorer (9:16 & 16:9)
 ├── contents\                        # (Gitignored) Thư mục chứa từng dự án video được sinh ra
 │   ├── video-list.md                # Danh sách tổng hợp các video đã tạo theo series
 │   ├── video-list.json              # Dữ liệu JSON đồng bộ tự động với video-list.md
@@ -80,6 +82,7 @@ Mỗi template trong `.agents/skills/gen-video/templates/` đều tự hoàn ch�
 | `creative/heritage-explainer` | Phong cách văn hóa – lịch sử qua 4 thế giới màu (sông nước, sơn mài & than hồng, giấy dó & mực tàu, chàm đêm), thư pháp Hán–Nôm, ấn triện, nhạc cụ dân tộc (*đàn tranh*, *sáo trúc*, trống trận). | Lịch sử, văn hóa, văn học, từ nguyên. |
 | `creative/geo-map-explainer` | Bản đồ địa lý 2.5D, diorama nhân vật, bản đồ vệ tinh/địa hình kết hợp flashback cổ điển (CRT scanline + odometer năm), mã hóa màu `#E5771B` vs `#389DE6`. | Địa lý, hàng không, địa chính trị, lịch sử thế giới. |
 | `creative/map-anthem-30s` | Showcase bản đồ 3D điêu khắc trắng (`~32–40s`) theo nhạc pop-folk (`lyria-3.5` hoặc fallback `122 BPM`), icon lục giác, ghim vị trí, lá cờ 3D, lời bài hát đồng bộ nhịp. | Giới thiệu địa danh / quốc gia trong 30 giây. |
+| `creative/taiwan-uni-explorer` *(cũng có skill riêng `/taiwan-uni-explorer`)* | Tạp chí bảng phấn xanh đa nền tảng (`9:16` `60–90s` & `16:9` `120–180s`), bản đồ Đài Loan định vị ghim, 4 thẻ thông số nhanh, 8 layout kể chuyện ảnh trường/ngành, `SourceSerif4`, nhạc acoustic `104 BPM`. | Khám phá/so sánh Đại học Đài Loan & chuyên đề du học Đài Loan. |
 | `learning/zh-tw-vocab-quiz` | Flashcard đố vui 3 giây (`~37.5s` / 5 từ) cho **Tiếng Trung Phồn thể (`繁體中文` / TOCFL)**, gợi ý chữ, Pinyin, âm Hán Việt, ví dụ song ngữ, phát âm `VieNeu-TTS` + 2× `zh-TW`. | Học từ vựng tiếng Trung Phồn thể. |
 | `learning/zh-tw-chalkboard-lesson` | Bảng xanh lớp học (`90–150s`) **100% ngữ cảnh Đài Loan (`台灣華語`)**, phấn 5 màu, viết chữ Hán từng nét (`DFKai-SB` + `hanzi-writer-data`), shadowing 2 tốc độ, hội thoại tình huống. | Học giao tiếp tiếng Trung Đài Loan. |
 

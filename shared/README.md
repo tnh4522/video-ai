@@ -15,7 +15,8 @@ Module dùng chung tích hợp **[VieNeu-TTS](https://github.com/pnnbao97/VieNeu
 | Template `/gen-video` | Giọng mặc định | Mô tả | Gợi ý thay thế |
 | :--- | :--- | :--- | :--- |
 | `creative/free-style-sfx` | **`Hải Đăng`** | Nam · Bắc · Phong cách tự nhiên | `Trúc Ly` (Nữ · Bắc · Tự nhiên), `Mai Anh` (Nữ · Bắc · Tin tức), `Adam` (Nam · Nam · Tự nhiên) |
-| `creative/geo-map-explainer` | **`Hải Đăng`** | Nam · Bắc · Phong cách tự nhiên | `Minh Đức` (Nam · Bắc · Tin tức), `Trúc Ly` (Nữ · Bắc · Tự nhiên), `Thùy Dung` (Nữ · Nam · Tin tức) |
+| `creative/geo-map-explainer` | **`Hải Đăng`** | Nam · Bắc · Tự nhiên | `Minh Đức` (Nam · Bắc · Tin tức), `Trúc Ly` (Nữ · Bắc · Tự nhiên), `Thùy Dung` (Nữ · Nam · Tin tức) |
+| `creative/taiwan-uni-explorer` | **`Hải Đăng`** | Nam · Bắc · Tự nhiên, rõ thuật ngữ ĐH Đài Loan | `Trúc Ly` (Nữ · Bắc · Tự nhiên), `Minh Đức` (Nam · Bắc · Tin tức) |
 | `creative/heritage-explainer` | **`Thiện Minh`** | Nam · Bắc · Phong cách kể chuyện | `Thiền Tâm Đức` (Nam · Bắc · Kể chuyện), `Ngọc Linh` (Nữ · Bắc · Kể chuyện), `Thái Sơn` (Nam · Nam · Kể chuyện), `Quang Sơn` (Nam · Trung) |
 
 Xem đầy đủ 25 giọng có sẵn:
@@ -90,3 +91,15 @@ python d:\video-ai\shared\series_catalog.py sync
 # Ghi nhận / làm mới một dự án cụ thể (chạy sau khi cập nhật qa-report.md)
 python d:\video-ai\shared\series_catalog.py register --project "d:\video-ai\contents\<series>\<slug>"
 ```
+
+---
+
+## Engine dùng chung `taiwan-uni-explorer` (`d:\video-ai\shared\taiwan_uni_explorer\`)
+
+Bộ công cụ dùng chung cho skill `/taiwan-uni-explorer` và template `creative/taiwan-uni-explorer`:
+
+- **`scaffold.py`**: Khởi tạo nhanh thư mục dự án gọn nhẹ (`config.json`, `timeline.html`, wrapper scripts) kèm kiểm tra thư mục ảnh nguồn `sources/images/<UNI>/`.
+- **`assets.py`**: Hợp nhất nhiều định dạng manifest (`index.json`, `manifest.json`, `official.json`, `dining.json`), kiểm tra ảnh ngành mũi nhọn (`audit_source_collection`), cắt tròn logo kênh `Taiwan Chinese Lab Logo.png`, nhúng `SourceSerif4.ttf` & tọa độ bản đồ Đài Loan (`taiwan_data.json`).
+- **`audio.py`**: Chạy `audit_tts_pronunciation` kiểm tra IPA `sea-g2p` trước khi tổng hợp, đọc `VieNeu-TTS` 48 kHz, sinh nhạc nền acoustic `104 BPM` và SFX chuyển Act tự động.
+- **`timeline_template.html` & `render.py`**: Render đa khung hình (`9:16` và `16:9`) qua Playwright + FFmpeg (`libx264` CRF 18 `bt709` + AAC `192k`) với 8 layout kể chuyện và ảnh bìa chuẩn vùng cắt `1:1`.
+- **`qualify.py`**: Giải mã MP4 kiểm tra lỗi khung hình (`blackdetect`, `freezedetect`, `silencedetect`), trích `export-frames.jpg`, `cover-grid.jpg`, `_qa_audio/*.wav` và xuất `qa-metrics.json`.

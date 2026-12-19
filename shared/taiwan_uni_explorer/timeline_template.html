@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taiwan University Explorer · Taiwan Chinese Lab</title>
+<style>
+@font-face {
+  font-family: Editorial;
+  src: url("fonts/SourceSerif4.ttf");
+  font-weight: 200 900;
+  font-display: block;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #12251c; }
+canvas {
+  display: block;
+  max-width: 100vw;
+  max-height: 100vh;
+  width: auto;
+  height: auto;
+  margin: auto;
+}
+</style>
+</head>
+<body>
+<canvas id="board" width="1080" height="1920"></canvas>
+<script src="brand-logo.js"></script>
+<script src="campus-photos.js"></script>
+<script src="coastline.js"></script>
+<script src="config.js"></script>
+<script src="timing-data.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const CFG = window.UNI_CONFIG || {};
+const ASPECT = params.get('aspect') || (window.TIMING_DATA && TIMING_DATA.aspect) || CFG.aspect || '9:16';
+const IS_WIDE = ASPECT === '16:9';
+const W = IS_WIDE ? 1920 : 1080;
+const H = IS_WIDE ? 1080 : 1920;
+
+const canvas = document.getElementById('board');
+canvas.width = W;
+canvas.height = H;
+const g = canvas.getContext('2d', { alpha: false });
+
+const C = {
+  ink: '#eff1e2',
+  dim: '#b6c8bb',
+  gold: '#e8c670',
+  amber: '#e89b3c',
+  mint: '#acd8ae',
+  blue: '#aad0da',
+  coral: '#f3a38d',
+  ground: '#11271e',
+  card: '#162e24',
+  cardAlt: '#1b3428',
+  cardHi: '#2c4a38',
+  line: '#607565'
+};
+
+const sans = '"Segoe UI","Microsoft JhengHei",sans-serif';
+const serif = 'Editorial,Georgia,"Times New Roman","Microsoft JhengHei",serif';
+const han = '"Microsoft JhengHei","DFKai-SB","Arial Unicode MS",sans-serif';
+
+const scenes = (window.TIMING_DATA && TIMING_DATA.scenes) || [];
+const files = {};
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+
+function box(x, y, w, h, c, r = 0, edge = null, lw = 2) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  if (c) { g.fillStyle = c; g.fill(); }
+  if (edge) { g.strokeStyle = edge; g.lineWidth = lw; g.stroke(); }
+}
+
+function line(x, y, xx, yy, c, w = 2) {
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(xx, yy);
+  g.strokeStyle = c;
+  g.lineWidth = w;
+  g.stroke();
+}
+
+function font(n, weight = 500, face = sans) {
+  g.font = weight + ' ' + n + 'px ' + face;
+}
+
+function text(str, x, y, size, opts = {}) {
+  const s = String(str ?? '');
+  let { color = C.ink, align = 'left', weight = 500, face = sans, max = 990 } = opts;
+  g.save();
+  font(size, weight, face);
+  while (g.measureText(s).width > max && size > 15) {
+    font(--size, weight, face);
+  }
+  g.fillStyle = color;
+  g.textAlign = align;
+  g.textBaseline = 'alphabetic';
+  g.fillText(s, x, y);
+  g.restore();
+}
+
+function wrap(str, size, max, weight = 500, face = sans) {
+  const s = String(str ?? '');
+  if (!s) return [];
+  font(size, weight, face);
+  const out = [];
+  let row = '';
+  for (const word of s.split(' ')) {
+    const next = row ? row + ' ' + word : word;
+    if (row && g.measureText(next).width > max) {
+      out.push(row);
+      row = word;
+    } else {
+      row = next;
+    }
+  }
+  if (row) out.push(row);
+  return out;
+}
+
+function tracked(str, x, y, size, color = C.gold, align = 'left') {
+  g.save();
+  font(size, 650);
+  g.fillStyle = color;
+  g.textAlign = align;
+  g.letterSpacing = '2.5px';
+  g.fillText(String(str ?? ''), x, y);
+  g.restore();
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = async () => { await im.decode(); resolve(im); };
+    im.onerror = reject;
+    im.src = src;
+  });
+}
+
+// 1. Pre-render framed wooden chalkboard backdrop
+const back = document.createElement('canvas');
+back.width = W;
+back.height = H;
+function buildBackground() {
+  const b = back.getContext('2d');
+  const frame = IS_WIDE ? 16 : 15;
+  b.fillStyle = '#755336';
+  b.fillRect(0, 0, W, H);
+  b.fillStyle = '#94714c';
+  b.fillRect(6, 6, W - 12, H - 12);
+  const grd = b.createRadialGradient(W * 0.35, H * 0.34, 30, W * 0.5, H * 0.46, Math.max(W, H) * 0.72);
+  grd.addColorStop(0, '#2b4837');
+  grd.addColorStop(0.65, '#1a3227');
+  grd.addColorStop(1, '#102219');
+  b.fillStyle = grd;
+  b.fillRect(frame, frame, W - frame * 2, H - frame * 2);
+
+  // Subtle architectural grid lines
+  b.strokeStyle = 'rgba(220, 229, 220, 0.025)';
+  b.lineWidth = 1;
+  const step = 90;
+  for (let gx = frame + step; gx < W - frame; gx += step) {
+    b.beginPath(); b.moveTo(gx, frame); b.lineTo(gx, H - frame); b.stroke();
+  }
+  for (let gy = frame + step; gy < H - frame; gy += step) {
+    b.beginPath(); b.moveTo(frame, gy); b.lineTo(W - frame, gy); b.stroke();
+  }
+
+  let seed = CFG.founded || 1927;
+  function rand() {
+    seed = (1664525 * seed + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 82000; i++) {
+    b.fillStyle = i % 2 ? 'rgba(222,234,217,.045)' : 'rgba(0,0,0,.052)';
+    b.fillRect(frame + rand() * (W - frame * 2), frame + rand() * (H - frame * 2), 1 + rand() * 2, 1);
+  }
+  for (let i = 0; i < 7; i++) {
+    b.fillStyle = 'rgba(48,32,18,.15)';
+    for (const x of [i * 2, W - frame + i * 2]) b.fillRect(x, 0, 1, H);
+  }
+}
+
+// 2. Smart Taiwan SVG map with coastal halo & overlap-free city labels
+function mapProj(lon, lat) {
+  return [400 + (lon - 120.9) * 103, 256 - (lat - 23.75) * 131];
+}
+
+function getActivePins() {
+  const m = CFG.map || {};
+  if (Array.isArray(m.pins) && m.pins.length) return m.pins;
+  if (typeof m.lon === 'number' && typeof m.lat === 'number') {
+    return [{ lon: m.lon, lat: m.lat, label: m.city_vi || '' }];
+  }
+  return [{ lon: 121.535, lat: 25.015, label: 'Đài Bắc' }];
+}
+
+function buildMapImage() {
+  const coast = (window.COASTLINE || []).map(([lon, lat]) => mapProj(lon, lat));
+  const path = coast.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ') + 'Z';
+  const pins = getActivePins().map(p => ({ ...p, pt: mapProj(p.lon, p.lat) }));
+  const cities = window.TAIWAN_CITIES || [
+    { id: 'kaohsiung', zh: '高雄', lon: 120.30, lat: 22.63, dx: -18, dy: 22 },
+    { id: 'tainan', zh: '臺南', lon: 120.20, lat: 22.99, dx: -24, dy: 5 },
+    { id: 'taichung', zh: '臺中', lon: 120.68, lat: 24.15, dx: -36, dy: 10 },
+    { id: 'hsinchu', zh: '新竹', lon: 120.97, lat: 24.80, dx: -34, dy: 6 },
+    { id: 'taoyuan', zh: '桃園', lon: 121.30, lat: 24.99, dx: -44, dy: -12 },
+    { id: 'new-taipei', zh: '新北', lon: 121.46, lat: 25.01, dx: 48, dy: 26 },
+    { id: 'taipei', zh: '臺北', lon: 121.56, lat: 25.05, dx: 24, dy: -14 },
+    { id: 'hualien', zh: '花蓮', lon: 121.60, lat: 23.98, dx: 16, dy: 4 }
+  ];
+
+  const hasNorthPin = pins.some(p => p.lon > 121.35 && p.lat > 24.85);
+  const marks = cities.map(c => {
+    // Avoid Taipei/New Taipei label collision when pin targets Taipei metro
+    if (c.id === 'new-taipei' && hasNorthPin) return '';
+    const [cx, cy] = mapProj(c.lon, c.lat);
+    let dx = c.dx, dy = c.dy;
+    const nearPin = pins.some(p => Math.hypot(p.pt[0] - cx, p.pt[1] - cy) < 22);
+    if (nearPin && dx > 0) dx += 10;
+    if (nearPin && dy < 0) dy -= 4;
+    return (
+      '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.2" fill="#c1d9be"/>' +
+      '<text x="' + (cx + dx).toFixed(1) + '" y="' + (cy + dy).toFixed(1) + '" text-anchor="' +
+      (dx < 0 ? 'end' : 'start') + '" fill="#c3d6c9" font-size="19" font-family="Microsoft JhengHei">' +
+      c.zh + '</text>'
+    );
+  }).join('');
+
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520">' +
+    '<path d="' + path + '" fill="none" stroke="rgba(111,164,196,0.16)" stroke-width="18" stroke-linejoin="round"/>' +
+    '<path d="' + path + '" fill="#34624b" stroke="#8ec39b" stroke-width="3" stroke-linejoin="round"/>' +
+    marks + '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const ready = (async () => {
+  buildBackground();
+  await document.fonts.load('700 72px Editorial');
+  const assetEntries = {
+    ...(window.CAMPUS_PHOTOS || {}),
+    crest: window.UNI_LOGO_URI || '',
+    brand: window.BRAND_LOGO_URI || '',
+    map: buildMapImage()
+  };
+  await Promise.all(
+    Object.entries(assetEntries)
+      .filter(([, src]) => Boolean(src))
+      .map(async ([k, src]) => { files[k] = await loadImage(src); })
+  );
+  window.setFrameTime(0);
+})();
+window.waitAssetsReady = () => ready;
+
+function photo(shotKey, x, y, w, h, t, fyOverride = null) {
+  const stem = (window.SHOT && SHOT[shotKey]) || shotKey;
+  const im = files[stem];
+  if (!im) throw Error('Missing photograph for shot: ' + shotKey);
+  const contain = Boolean(window.CONTAIN && CONTAIN[shotKey]);
+  const fy = fyOverride !== null ? fyOverride : ((window.FOCUS && FOCUS[shotKey]) ?? 0.5);
+
+  g.save();
+  g.beginPath();
+  g.roundRect(x, y, w, h, 16);
+  g.clip();
+  g.fillStyle = '#0e2118';
+  g.fillRect(x, y, w, h);
+  const zoom = contain ? 1 : 1 + 0.055 * clamp(t / 6.0);
+  const s = (contain ? Math.min(w / im.width, h / im.height) : Math.max(w / im.width, h / im.height)) * zoom;
+  const ww = im.width * s;
+  const hh = im.height * s;
+  g.drawImage(im, x + (w - ww) * 0.5, y + (h - hh) * fy, ww, hh);
+  g.restore();
+  box(x, y, w, h, null, 16, '#869482', 1.8);
+}
+
+function seal(x, y, size, brand = false) {
+  if (brand) {
+    if (files.brand) g.drawImage(files.brand, x, y, size, size);
+    return;
+  }
+  if (!files.crest) return;
+  box(x, y, size, size, '#faf7e9', size / 2, C.gold, 2.5);
+  const im = files.crest;
+  const side = size * 0.80;
+  const scale = side / Math.max(im.width, im.height);
+  g.drawImage(
+    im,
+    x + (size - im.width * scale) / 2,
+    y + (size - im.height * scale) / 2,
+    im.width * scale,
+    im.height * scale
+  );
+}
+
+function head() {
+  const sub = CFG.header_sub || 'Khám phá Đại học Đài Loan';
+  if (IS_WIDE) {
+    seal(64, 38, 72, true);
+    text('Taiwan Chinese Lab', 152, 72, 30, { weight: 700 });
+    text(sub, 152, 104, 22, { color: C.dim });
+    const rightTxt = CFG.zh_name ? `${CFG.zh_name} · 台灣中文研究室` : '台灣中文研究室';
+    text(rightTxt, 1856, 86, 24, { face: han, color: C.dim, align: 'right' });
+    line(64, 130, 1856, 130, C.line);
+  } else {
+    seal(66, 73, 76, true);
+    text('Taiwan Chinese Lab', 160, 107, 31, { weight: 700 });
+    text(sub, 161, 143, 24, { color: C.dim });
+    text('台灣中文研究室', 1002, 122, 24, { face: han, color: C.dim, align: 'right' });
+    line(66, 180, 1014, 180, C.line);
+  }
+}
+
+function bottom(act, creditStr) {
+  const acts = CFG.act_labels || ['Định vị', 'Hồ sơ', 'Ngành học', 'Đời sống', 'Ứng tuyển', 'Lựa chọn'];
+  if (IS_WIDE) {
+    for (let i = 0; i < 6; i++) {
+      const x = 64 + i * 194;
+      box(x, 1016, 178, 4, i <= act ? C.gold : '#486252', 2);
+      text(acts[i], x, 1046, 20, { color: i === act ? C.ink : C.dim, weight: i === act ? 700 : 400 });
+    }
+    if (creditStr) text(creditStr, 1856, 1044, 20, { color: C.dim, align: 'right', max: 600 });
+  } else {
+    if (creditStr) text(creditStr, 73, 1682, 23, { color: C.dim, max: 900 });
+    for (let i = 0; i < 6; i++) {
+      const x = 73 + i * 156;
+      box(x, 1740, 139, 4, i <= act ? C.gold : '#486252', 2);
+      text(acts[i], x, 1781, 22, { color: i === act ? C.ink : C.dim, weight: i === act ? 700 : 400 });
+    }
+  }
+}
+
+function captions(t, s) {
+  const cap = (s.captions || []).find(c => typeof c === 'object' && c.on_screen !== false && t >= c.start && t < c.end);
+  if (!cap) return;
+  if (IS_WIDE) {
+    const lines = wrap(cap.text, 34, 1180, 560);
+    const h = lines.length * 44 + 24;
+    const cy = 944;
+    box(330, cy - h / 2, 1260, h, 'rgba(16,36,29,0.92)', 16, '#657968', 1.5);
+    lines.forEach((v, idx) => text(v, 960, cy - h / 2 + 40 + idx * 44, 34, { align: 'center', weight: 560, max: 1190 }));
+  } else {
+    let lines = wrap(cap.text, 44, 775, 560);
+    if (lines.length === 2) {
+      const words = cap.text.split(' ');
+      let best = Infinity;
+      for (let j = 1; j < words.length; j++) {
+        const a = words.slice(0, j).join(' ');
+        const b = words.slice(j).join(' ');
+        const left = g.measureText(a).width;
+        const right = g.measureText(b).width;
+        const cost = Math.abs(left - right) + (/[,?.:;]$/.test(a) ? 0 : 95);
+        if (Math.max(left, right) < 774 && cost < best) {
+          lines = [a, b];
+          best = cost;
+        }
+      }
+    }
+    const h = lines.length * 54 + 30;
+    // x=92..920 (center 506) leaves safe clearance from TikTok/Reels right-rail UI
+    box(92, 1552 - h / 2, 828, h, '#10241d', 18, '#657968', 1.5);
+    lines.forEach((v, idx) => text(v, 506, 1552 - h / 2 + 51 + idx * 54, 44, { align: 'center', weight: 560, max: 775 }));
+  }
+}
+
+function title(kicker, headline, x = 69, yK = 244, yH = 354, maxW = 935) {
+  tracked(kicker, x + 4, yK, IS_WIDE ? 22 : 26);
+  text(headline, x, yH, IS_WIDE ? 56 : 74, { face: serif, weight: 700, max: maxW });
+}
+
+function drawPinAt(mx, my, mw, mh, lon, lat, t, delay = 0) {
+  const [px, py] = mapProj(lon, lat);
+  const x = mx + px * mw / 760;
+  const y = my + py * mh / 520;
+  const pulse = ((t + delay) * 0.72) % 1;
+  g.save();
+  g.translate(x, y);
+  g.beginPath();
+  g.arc(0, 0, 7 + 22 * pulse, 0, Math.PI * 2);
+  g.strokeStyle = 'rgba(238,199,111,' + (1 - pulse) + ')';
+  g.lineWidth = 3;
+  g.stroke();
+  g.translate(0, -18 * (1 - clamp(t / 0.5)));
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(-9, -11, -14, -18, -12, -24);
+  g.bezierCurveTo(-9, -39, 10, -39, 12, -24);
+  g.bezierCurveTo(14, -17, 8, -9, 0, 0);
+  g.fillStyle = C.gold;
+  g.fill();
+  g.beginPath();
+  g.arc(0, -23, 4.5, 0, Math.PI * 2);
+  g.fillStyle = '#203c2c';
+  g.fill();
+  g.restore();
+}
+
+function drawLocatorCard(x, y, w, h, t, shotLabel = '') {
+  box(x, y, w, h, C.card, 18, '#708976', 1.8);
+  const mapW = Math.round(w * 0.61);
+  const mapX = x + w - mapW - 10;
+  if (files.map) g.drawImage(files.map, mapX, y, mapW, h);
+  const pins = getActivePins();
+  pins.forEach((p, idx) => drawPinAt(mapX, y, mapW, h, p.lon, p.lat, t, idx * 0.3));
+
+  const m = CFG.map || {};
+  const padX = x + 30;
+  const maxTextW = Math.max(320, Math.round(w * 0.48));
+  tracked(m.kicker || 'CƠ SỞ CHÍNH', padX, y + 72, 22, C.gold);
+  text(m.city_vi || 'Đài Bắc', padX, y + 162, IS_WIDE ? 64 : 72, { face: serif, weight: 700, max: maxTextW });
+  text(m.city_sub || '臺北市  /  Taipei', padX, y + 226, 30, { face: han, color: C.blue, max: maxTextW });
+  text(m.district || '', padX, y + 298, 27, { color: C.ink, max: maxTextW });
+  if (shotLabel) text(shotLabel, padX, y + 346, 21, { color: C.dim, max: maxTextW });
+}
+
+function drawHeroOverlay(s, x, y, w, bottomY) {
+  if (s.overlay_title) {
+    box(x, bottomY - 193, w, 193, 'rgba(24,55,42,0.92)', 16, 'rgba(232,198,112,0.45)', 1.5);
+    text(s.overlay_title, x + 26, bottomY - 116, 52, { face: serif, weight: 700, max: w - 52 });
+    if (s.overlay_sub) text(s.overlay_sub, x + 26, bottomY - 42, 54, { face: serif, weight: 700, color: C.gold, max: w - 52 });
+  } else if (s.banner) {
+    box(x, bottomY - 108, w, 108, 'rgba(16,36,29,0.90)', 14, C.gold, 1.5);
+    text(s.banner.title || '', x + 26, bottomY - 58, 33, { weight: 700, color: C.gold, max: w - 52 });
+    text(s.banner.sub || '', x + 26, bottomY - 20, 24, { color: C.dim, max: w - 52 });
+  }
+}
+
+function drawOpener(t, i) {
+  const s = scenes[i];
+  const el = t - s.start;
+  if (IS_WIDE) {
+    title(s.tag, s.title, 64, 196, 272, 860);
+    if (s.shot2) {
+      photo(s.shot, 64, 306, 422, 560, el);
+      photo(s.shot2, 502, 306, 422, 560, el);
+      if (s.badge1) { box(80, 794, 230, 52, '#122b22', 10); text(s.badge1, 96, 829, 27, { weight: 650, max: 200 }); }
+      if (s.badge2) { box(518, 794, 230, 52, '#122b22', 10); text(s.badge2, 534, 829, 27, { weight: 650, max: 200 }); }
+    } else {
+      photo(s.shot, 64, 306, 860, 560, el);
+      drawHeroOverlay(s, 64, 306, 860, 866);
+    }
+    seal(84, 326, 92);
+    // Right column: school intro card + Taiwan locator map
+    const rightX = 960;
+    const rightW = 896;
+    box(rightX, 174, rightW, 244, C.cardAlt, 18, C.gold, 1.8);
+    tracked(CFG.en_name || 'TAIWAN UNIVERSITY EXPLORER', rightX + 30, 224, 22, C.gold);
+    text(CFG.vi_name || s.title, rightX + 30, 294, 48, { face: serif, weight: 700, max: rightW - 60 });
+    text(`${CFG.zh_name || ''}  ·  ${CFG.acronym || ''}`, rightX + 30, 354, 32, { face: han, color: C.mint, max: rightW - 60 });
+    text(LABELS[s.shot] || '', rightX + 30, 396, 22, { color: C.dim, max: rightW - 60 });
+    drawLocatorCard(rightX, 444, rightW, 422, t);
+  } else {
+    title(s.tag, s.title);
+    if (s.shot2) {
+      photo(s.shot, 65, 407, 467, 612, el);
+      photo(s.shot2, 548, 407, 467, 612, el);
+      if (s.badge1) { box(81, 944, 236, 54, '#122b22', 10); text(s.badge1, 97, 982, 29, { weight: 650, max: 204 }); }
+      if (s.badge2) { box(564, 944, 236, 54, '#122b22', 10); text(s.badge2, 580, 982, 29, { weight: 650, max: 204 }); }
+    } else {
+      photo(s.shot, 65, 407, 950, 612, el);
+      drawHeroOverlay(s, 65, 407, 950, 1019);
+    }
+    seal(84, 426, 94);
+    drawLocatorCard(65, 1050, 950, 388, t);
+  }
+}
+
+function drawSpec(t, i) {
+  const s = scenes[i];
+  const facts = CFG.facts || [];
+  const act2Start = (scenes.find(sc => sc.mode === 'spec' || sc.act === 1) || s).start;
+  const active = s.active_fact !== undefined ? s.active_fact : (i - 2);
+
+  if (IS_WIDE) {
+    // Left column: large photo + spec context note
+    photo(s.shot, 64, 174, 860, 612, t - s.start);
+    text(LABELS[s.shot] || '', 68, 822, 24, { color: C.dim, max: 850 });
+    const note = s.spec_note || CFG.spec_note || '';
+    if (note) text(note, 68, 862, 26, { color: C.gold, weight: 600, max: 850 });
+
+    // Right column: headline + 2x2 quick-fact cards
+    title(s.tag, s.title, 960, 196, 270, 780);
+    seal(1774, 168, 82);
+    for (let j = 0; j < Math.min(4, facts.length); j++) {
+      const x = 960 + (j % 2) * 456;
+      const y = 318 + Math.floor(j / 2) * 282;
+      const amt = easeOut((t - act2Start - j * 0.10) / 0.28);
+      const selected = j === active;
+      g.save();
+      g.globalAlpha = amt;
+      g.translate(0, (1 - amt) * 14);
+      box(x, y, 438, 258, selected ? C.cardHi : C.cardAlt, 16, selected ? C.gold : '#64806b', selected ? 2.5 : 1.5);
+      const f = facts[j];
+      tracked(f[0] || '', x + 22, y + 46, 20, selected ? C.gold : C.mint);
+      text(f[1] || '', x + 22, y + 124, j === 3 ? 42 : 52, { face: serif, weight: 700, max: 394 });
+      text(f[2] || '', x + 22, y + 182, j === 3 ? 34 : 30, { max: 394, weight: j === 3 ? 650 : 450 });
+      text(f[3] || '', x + 22, y + 224, 25, { color: C.dim, max: 394 });
+      g.restore();
+    }
+  } else {
+    title(s.tag, s.title);
+    seal(927, 207, 74);
+    for (let j = 0; j < Math.min(4, facts.length); j++) {
+      const x = 65 + (j % 2) * 484;
+      const y = 417 + Math.floor(j / 2) * 245;
+      const amt = easeOut((t - act2Start - j * 0.10) / 0.28);
+      const selected = j === active;
+      g.save();
+      g.globalAlpha = amt;
+      g.translate(0, (1 - amt) * 15);
+      box(x, y, 465, 222, selected ? C.cardHi : C.cardAlt, 14, selected ? C.gold : '#64806b', selected ? 2.5 : 1.5);
+      const f = facts[j];
+      tracked(f[0] || '', x + 22, y + 43, 22, selected ? C.gold : C.mint);
+      text(f[1] || '', x + 22, y + 113, j === 3 ? 44 : 54, { face: serif, weight: 700, max: 419 });
+      text(f[2] || '', x + 22, y + 167, j === 3 ? 38 : 33, { max: 418, weight: j === 3 ? 650 : 450 });
+      text(f[3] || '', x + 22, y + 202, 27, { color: C.dim, max: 418 });
+      g.restore();
+    }
+    photo(s.shot, 65, 940, 950, 409, t - s.start);
+    const note = s.spec_note || CFG.spec_note || '';
+    if (note) text(note, 73, 1402, 30, { color: C.dim, max: 918 });
+  }
+}
+
+function drawFeature(t, i) {
+  const s = scenes[i];
+  const el = t - s.start;
+  if (IS_WIDE) {
+    photo(s.shot, 64, 174, 860, 646, el);
+    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    title(s.tag, s.title, 960, 196, 272, 896);
+    box(960, 316, 896, 504, C.card, 18, C.gold, 1.8);
+    text(s.callout || '', 996, 398, 52, { face: serif, weight: 700, color: C.gold, max: 824 });
+    line(996, 430, 1820, 430, C.line, 1.5);
+    const rows = wrap(s.note || '', 34, 824, 450);
+    rows.forEach((row, k) => text(row, 996, 492 + k * 48, 34, { weight: 450, max: 824 }));
+    if (Array.isArray(s.highlights)) {
+      s.highlights.forEach((hl, k) => {
+        const hy = 660 + k * 54;
+        box(996, hy - 32, 824, 44, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
+        text('✓  ' + hl, 1016, hy - 2, 24, { color: C.mint, weight: 600, max: 784 });
+      });
+    }
+  } else {
+    title(s.tag, s.title);
+    photo(s.shot, 65, 410, 950, 680, el);
+    text(LABELS[s.shot] || '', 74, 1137, 29, { color: C.dim, max: 928 });
+    line(72, 1170, 1007, 1170, C.line);
+    text(s.callout || '', 70, 1274, 64, { face: serif, weight: 700, color: C.gold, max: 932 });
+    wrap(s.note || '', 38, 916, 450).forEach((row, k) => text(row, 74, 1346 + k * 51, 38, { weight: 450, max: 920 }));
+  }
+}
+
+function drawSplitPhotos(t, i) {
+  const s = scenes[i];
+  const el = t - s.start;
+  if (IS_WIDE) {
+    photo(s.shot, 64, 174, 420, 646, el);
+    photo(s.shot2 || s.shot, 504, 174, 420, 646, el);
+    if (s.badge1) { box(82, 748, 384, 52, 'rgba(16,36,29,0.9)', 10, C.gold, 1); text(s.badge1, 100, 783, 25, { weight: 700, color: C.gold, max: 348 }); }
+    if (s.badge2) { box(522, 748, 384, 52, 'rgba(16,36,29,0.9)', 10, C.mint, 1); text(s.badge2, 540, 783, 25, { weight: 700, color: C.mint, max: 348 }); }
+    title(s.tag, s.title, 960, 196, 272, 896);
+    box(960, 316, 896, 504, C.card, 18, C.mint, 1.8);
+    text(s.callout || '', 996, 398, 50, { face: serif, weight: 700, color: C.gold, max: 824 });
+    line(996, 430, 1820, 430, C.line, 1.5);
+    wrap(s.note || '', 34, 824, 450).forEach((row, k) => text(row, 996, 492 + k * 48, 34, { max: 824 }));
+    if (Array.isArray(s.highlights)) {
+      s.highlights.forEach((hl, k) => {
+        const hy = 660 + k * 54;
+        box(996, hy - 32, 824, 44, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
+        text('✓  ' + hl, 1016, hy - 2, 24, { color: C.mint, weight: 600, max: 784 });
+      });
+    } else if (s.shot && s.shot2) {
+      const cap1 = LABELS[s.shot] || s.badge1 || '';
+      const cap2 = LABELS[s.shot2] || s.badge2 || '';
+      if (cap1) {
+        box(996, 650, 824, 52, C.cardAlt, 10, 'rgba(232,198,112,0.35)', 1);
+        text('1 · ' + cap1, 1018, 684, 23, { color: C.gold, weight: 600, max: 780 });
+      }
+      if (cap2) {
+        box(996, 718, 824, 52, C.cardAlt, 10, 'rgba(172,216,174,0.35)', 1);
+        text('2 · ' + cap2, 1018, 752, 23, { color: C.mint, weight: 600, max: 780 });
+      }
+    }
+  } else {
+    title(s.tag, s.title);
+    photo(s.shot, 65, 410, 463, 660, el);
+    photo(s.shot2 || s.shot, 552, 410, 463, 660, el);
+    if (s.badge1) { box(81, 998, 431, 54, 'rgba(16,36,29,0.92)', 10, C.gold, 1); text(s.badge1, 99, 1035, 26, { weight: 700, color: C.gold, max: 395 }); }
+    if (s.badge2) { box(568, 998, 431, 54, 'rgba(16,36,29,0.92)', 10, C.mint, 1); text(s.badge2, 586, 1035, 26, { weight: 700, color: C.mint, max: 395 }); }
+    text(LABELS[s.shot] || '', 74, 1122, 27, { color: C.dim, max: 928 });
+    line(72, 1155, 1007, 1155, C.line);
+    text(s.callout || '', 70, 1258, 62, { face: serif, weight: 700, color: C.gold, max: 932 });
+    wrap(s.note || '', 37, 916, 450).forEach((row, k) => text(row, 74, 1332 + k * 50, 37, { max: 920 }));
+  }
+}
+
+function drawSplitCards(t, i) {
+  const s = scenes[i];
+  const cfg = s.cards || {};
+  const accent = cfg.accent || C.gold;
+  const el = t - s.start;
+  if (IS_WIDE) {
+    photo(s.shot, 64, 174, 860, 646, el);
+    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    title(s.tag, s.title, 960, 196, 272, 896);
+    box(960, 316, 896, 504, C.card, 18, accent, 2);
+    box(988, 344, 408, 338, C.cardAlt, 14, 'rgba(232,198,112,0.45)', 1.5);
+    box(1420, 344, 408, 338, C.cardAlt, 14, 'rgba(172,216,174,0.45)', 1.5);
+    tracked(cfg.leftTitle || '', 1012, 392, 21, accent);
+    text(cfg.leftBig || '', 1012, 474, 46, { face: serif, weight: 700, color: C.ink, max: 360 });
+    wrap(cfg.leftSub || '', 26, 360, 500).forEach((v, k) => text(v, 1012, 534 + k * 36, 26, { color: C.dim, max: 360 }));
+    tracked(cfg.rightTitle || '', 1444, 392, 21, C.mint);
+    text(cfg.rightBig || '', 1444, 474, 46, { face: serif, weight: 700, color: C.gold, max: 360 });
+    wrap(cfg.rightSub || '', 26, 360, 500).forEach((v, k) => text(v, 1444, 534 + k * 36, 26, { color: C.dim, max: 360 }));
+    line(988, 718, 1828, 718, C.line, 1.5);
+    text(cfg.foot || '', 1408, 774, 26, { align: 'center', color: C.ink, weight: 600, max: 830 });
+  } else {
+    title(s.tag, s.title);
+    photo(s.shot, 65, 408, 950, 542, el);
+    text(LABELS[s.shot] || '', 74, 986, 24, { color: C.dim, max: 930 });
+    box(65, 1015, 950, 415, C.card, 18, accent, 2);
+    box(92, 1045, 434, 275, C.cardAlt, 14, 'rgba(232,198,112,0.45)', 1.5);
+    box(554, 1045, 434, 275, C.cardAlt, 14, 'rgba(172,216,174,0.45)', 1.5);
+    tracked(cfg.leftTitle || '', 114, 1088, 22, accent);
+    text(cfg.leftBig || '', 114, 1166, 48, { face: serif, weight: 700, color: C.ink, max: 390 });
+    wrap(cfg.leftSub || '', 26, 390, 500).forEach((v, k) => text(v, 114, 1222 + k * 36, 26, { color: C.dim, max: 390 }));
+    tracked(cfg.rightTitle || '', 576, 1088, 22, C.mint);
+    text(cfg.rightBig || '', 576, 1166, 48, { face: serif, weight: 700, color: C.gold, max: 390 });
+    wrap(cfg.rightSub || '', 26, 390, 500).forEach((v, k) => text(v, 576, 1222 + k * 36, 26, { color: C.dim, max: 390 }));
+    line(92, 1348, 988, 1348, C.line, 1.5);
+    text(cfg.foot || '', 540, 1398, 26, { align: 'center', color: C.ink, weight: 600, max: 890 });
+  }
+}
+
+function drawBullets(t, i) {
+  const s = scenes[i];
+  const cfg = s.card || {};
+  const accent = cfg.accent || C.mint;
+  const rows = cfg.rows || [];
+  const el = t - s.start;
+  if (IS_WIDE) {
+    photo(s.shot, 64, 174, 860, 646, el);
+    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    title(s.tag, s.title, 960, 196, 272, 896);
+    box(960, 316, 896, 504, C.card, 18, accent, 2);
+    text(cfg.heading || '', 990, 374, 36, { face: serif, weight: 700, color: accent, max: 836 });
+    line(990, 400, 1826, 400, C.line, 1.5);
+    rows.slice(0, 3).forEach(([kLabel, vText], idx) => {
+      const y0 = 460 + idx * 116;
+      box(990, y0 - 32, 836, 94, C.cardAlt, 12, 'rgba(220,229,220,0.16)', 1);
+      text(kLabel, 1014, y0 + 22, 26, { weight: 700, color: accent, max: 240 });
+      const lines = wrap(vText, 25, 540, 500);
+      lines.forEach((lv, li) => text(lv, 1265, y0 + (lines.length === 1 ? 22 : 4 + li * 30), 25, { color: C.ink, max: 540 }));
+    });
+  } else {
+    title(s.tag, s.title);
+    photo(s.shot, 65, 408, 950, 542, el);
+    text(LABELS[s.shot] || '', 74, 986, 24, { color: C.dim, max: 930 });
+    box(65, 1015, 950, 415, C.card, 18, accent, 2);
+    text(cfg.heading || '', 94, 1068, 36, { face: serif, weight: 700, color: accent, max: 890 });
+    line(94, 1092, 986, 1092, C.line, 1.5);
+    rows.slice(0, 3).forEach(([kLabel, vText], idx) => {
+      const y0 = 1138 + idx * 96;
+      box(94, y0 - 26, 892, 78, C.cardAlt, 12, 'rgba(220,229,220,0.16)', 1);
+      text(kLabel, 116, y0 + 20, 26, { weight: 700, color: accent, max: 245 });
+      const lines = wrap(vText, 25, 600, 500);
+      lines.forEach((lv, li) => text(lv, 370, y0 + (lines.length === 1 ? 20 : 4 + li * 30), 25, { color: C.ink, max: 595 }));
+    });
+  }
+}
+
+function drawMatrix(t, i) {
+  const s = scenes[i];
+  const m = s.matrix || {};
+  const pros = m.pros || [];
+  const cons = m.cons || [];
+  const el = t - s.start;
+  if (IS_WIDE) {
+    photo(s.shot, 64, 174, 860, 474, el);
+    text(LABELS[s.shot] || '', 68, 682, 23, { color: C.dim, max: 850 });
+    box(64, 712, 860, 112, C.cardAlt, 16, C.gold, 2);
+    tracked(m.takeaway_label || 'GỢI Ý QUYẾT ĐỊNH', 92, 754, 21, C.gold);
+    text(m.takeaway || '', 92, 798, 27, { color: C.ink, weight: 600, max: 804 });
+
+    title(s.tag, s.title, 960, 196, 272, 896);
+    box(960, 316, 434, 508, '#163125', 18, C.mint, 2.5);
+    tracked(m.pros_title || 'PHÙ HỢP KHI', 988, 366, 23, C.mint);
+    line(988, 390, 1366, 390, C.line, 1.5);
+    let py = 438;
+    pros.forEach(item => {
+      const ls = wrap('✓ ' + item, 26, 378, 550);
+      ls.forEach((lv, k) => text(lv, 988, py + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 378 }));
+      py += ls.length * 34 + 26;
+    });
+
+    box(1422, 316, 434, 508, '#1c2c24', 18, C.coral, 2.5);
+    tracked(m.cons_title || 'CẦN CÂN NHẮC', 1450, 366, 23, C.coral);
+    line(1450, 390, 1828, 390, C.line, 1.5);
+    let cy = 438;
+    cons.forEach(item => {
+      const ls = wrap('• ' + item, 26, 378, 550);
+      ls.forEach((lv, k) => text(lv, 1450, cy + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 378 }));
+      cy += ls.length * 34 + 26;
+    });
+  } else {
+    title(s.tag, s.title);
+    photo(s.shot, 65, 408, 950, 395, el);
+    text(LABELS[s.shot] || '', 74, 838, 24, { color: C.dim, max: 930 });
+
+    box(65, 868, 460, 426, '#163125', 18, C.mint, 2.5);
+    tracked(m.pros_title || 'PHÙ HỢP KHI', 92, 916, 24, C.mint);
+    line(92, 938, 498, 938, C.line, 1.5);
+    let py = 984;
+    pros.forEach(item => {
+      const ls = wrap('✓ ' + item, 26, 405, 550);
+      ls.forEach((lv, k) => text(lv, 92, py + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 405 }));
+      py += ls.length * 34 + 22;
+    });
+
+    box(555, 868, 460, 426, '#1c2c24', 18, C.coral, 2.5);
+    tracked(m.cons_title || 'CẦN CÂN NHẮC', 582, 916, 24, C.coral);
+    line(582, 938, 988, 938, C.line, 1.5);
+    let cy = 984;
+    cons.forEach(item => {
+      const ls = wrap('• ' + item, 26, 405, 550);
+      ls.forEach((lv, k) => text(lv, 582, cy + k * 34, 26, { color: k === 0 ? C.ink : C.dim, weight: k === 0 ? 600 : 500, max: 405 }));
+      cy += ls.length * 34 + 22;
+    });
+
+    box(65, 1316, 950, 108, C.cardAlt, 16, C.gold, 2);
+    tracked(m.takeaway_label || 'GỢI Ý QUYẾT ĐỊNH', 94, 1358, 22, C.gold);
+    text(m.takeaway || '', 94, 1400, 27, { color: C.ink, weight: 600, max: 892 });
+  }
+}
+
+function drawClosing(t, i) {
+  const s = scenes[i];
+  const el = t - s.start;
+  const cl = CFG.closing || {};
+  const line1 = cl.line1 || s.callout || 'Chọn ngôi trường phù hợp';
+  const line2 = cl.line2 || 'cho hành trình Đài Loan';
+  const sub = cl.sub || (CFG.zh_name ? `${CFG.zh_name}  ·  ${CFG.acronym || ''}` : 'Bạn muốn khám phá trường nào tiếp theo?');
+  const pulse = 0.5 + 0.5 * Math.sin(el * 3.2);
+
+  if (IS_WIDE) {
+    photo(s.shot, 64, 174, 860, 646, el);
+    text(LABELS[s.shot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    title(s.tag, s.title, 960, 196, 272, 896);
+    seal(1320, 326, 176, true);
+    text(line1, 1408, 578, 52, { align: 'center', face: serif, weight: 700, max: 860 });
+    text(line2, 1408, 652, 56, { align: 'center', face: serif, weight: 700, color: C.gold, max: 860 });
+    text(sub, 1408, 720, 29, { align: 'center', color: C.dim, max: 860 });
+    const pillEdge = `rgba(232,198,112,${(0.45 + 0.35 * pulse).toFixed(2)})`;
+    box(1118, 756, 580, 62, C.cardAlt, 999, pillEdge, 2);
+    text(cl.cta || 'Bình luận tên trường bạn muốn khám phá!', 1408, 796, 25, { align: 'center', weight: 700, color: C.gold, max: 540 });
+  } else {
+    title(s.tag, s.title);
+    photo(s.shot, 65, 412, 950, 500, el);
+    seal(452, 948, 176, true);
+    text(line1, 540, 1204, 56, { align: 'center', face: serif, weight: 700, max: 930 });
+    text(line2, 540, 1284, 64, { align: 'center', face: serif, weight: 700, color: C.gold, max: 930 });
+    text(sub, 540, 1352, 30, { align: 'center', color: C.dim, max: 900 });
+    const pillEdge = `rgba(232,198,112,${(0.45 + 0.35 * pulse).toFixed(2)})`;
+    box(200, 1378, 680, 56, C.cardAlt, 999, pillEdge, 2);
+    text(cl.cta || 'Bình luận tên trường bạn muốn khám phá!', 540, 1415, 25, { align: 'center', weight: 700, color: C.gold, max: 630 });
+  }
+}
+
+function renderScene(t, i) {
+  const s = scenes[i] || {};
+  const mode = s.mode || (i < 2 ? 'opener' : i < 5 ? 'spec' : i === scenes.length - 1 ? 'closing' : 'feature');
+  if (mode === 'opener') drawOpener(t, i);
+  else if (mode === 'spec') drawSpec(t, i);
+  else if (mode === 'split_photos') drawSplitPhotos(t, i);
+  else if (mode === 'split_cards') drawSplitCards(t, i);
+  else if (mode === 'bullets') drawBullets(t, i);
+  else if (mode === 'verdict_matrix') drawMatrix(t, i);
+  else if (mode === 'closing') drawClosing(t, i);
+  else drawFeature(t, i);
+}
+
+window.setFrameTime = (t) => {
+  let i = scenes.findIndex(s => t < s.end);
+  if (i < 0) i = scenes.length - 1;
+  g.drawImage(back, 0, 0);
+  head();
+  renderScene(t, i);
+  const el = t - scenes[i].start;
+  if (i && el < 0.32) {
+    g.save();
+    g.globalAlpha = 1 - el / 0.32;
+    g.beginPath();
+    if (IS_WIDE) g.rect(32, 138, 1856, 758);
+    else g.rect(32, 190, 1018, 1265);
+    g.clip();
+    g.drawImage(back, 0, 0);
+    renderScene(scenes[i].start - 0.002, i - 1);
+    g.restore();
+  }
+  const s = scenes[i] || {};
+  const act = s.act !== undefined ? s.act : (i < 2 ? 0 : i < 5 ? 1 : i < 9 ? 2 : i < 12 ? 3 : i < 14 ? 4 : 5);
+  captions(t, s);
+  bottom(act, (window.CREDITS && CREDITS[s.shot]) || '');
+};
+
+window.drawCover = () => {
+  const cv = CFG.cover || {};
+  const shotKey = cv.shot || 'cover';
+  const kicker = cv.kicker || (CFG.map && CFG.map.kicker) || 'TAIWAN UNIVERSITY';
+  const bigTitle = cv.big_title || CFG.acronym || 'TAIWAN';
+  const sub1 = cv.sub1 || CFG.vi_name || 'Khám phá Đại học Đài Loan';
+  const sub2 = cv.sub2 || '';
+  const tagline = cv.tagline || '';
+  const pills = cv.pills || [];
+  const zhFoot = CFG.zh_name || '';
+
+  g.drawImage(back, 0, 0);
+  head();
+
+  if (IS_WIDE) {
+    // 16:9 YouTube Thumbnail spread
+    photo(shotKey, 56, 166, 920, 840, 1.0, cv.fy ?? null);
+    seal(82, 192, 112);
+    box(1010, 166, 854, 840, '#193427', 22, '#899c7a', 2.5);
+    tracked(kicker, 1054, 240, 26, C.gold);
+    text(bigTitle, 1050, 404, 152, { face: serif, weight: 800, color: C.gold, max: 774 });
+    text(sub1, 1054, 504, 64, { face: serif, weight: 700, max: 774 });
+    if (sub2) text(sub2, 1054, 584, 64, { face: serif, weight: 700, max: 774 });
+    if (tagline) text(tagline, 1054, sub2 ? 660 : 588, 38, { face: serif, color: C.mint, max: 774 });
+    if (pills.length) {
+      const pw = Math.floor((774 - (pills.length - 1) * 16) / pills.length);
+      pills.forEach((p, idx) => {
+        const px = 1054 + idx * (pw + 16);
+        const pc = [C.gold, C.mint, C.blue][idx % 3];
+        box(px, 738, pw, 62, '#244635', 12, pc, 1.5);
+        text(p, px + pw / 2, 778, 23, { align: 'center', weight: 700, color: pc, max: pw - 20 });
+      });
+    }
+    line(1054, 858, 1820, 858, C.line);
+    if (zhFoot) text(zhFoot, 1054, 922, 42, { face: han, color: C.dim, max: 774 });
+    text((window.CREDITS && CREDITS[shotKey]) || '', 1054, 972, 22, { color: C.dim, max: 774 });
+  } else {
+    // 9:16 cover with critical elements inside 1:1 center crop (y = 420..1500)
+    photo(shotKey, 55, 220, 970, 775, 1.0, cv.fy ?? null);
+    box(55, 816, 970, 654, '#193427', 18, '#899c7a', 2.2);
+    seal(84, 844, 104);
+    tracked(kicker, 214, 910, 27, C.gold);
+    text(bigTitle, 83, 1094, 146, { face: serif, weight: 800, color: C.gold, max: 906 });
+    text(sub1, 85, 1196, 74, { face: serif, weight: 700, max: 906 });
+    if (sub2) text(sub2, 85, 1292, 78, { face: serif, weight: 700, max: 900 });
+    if (pills.length) {
+      const py = sub2 ? 1344 : 1272;
+      const pw = Math.floor((900 - (pills.length - 1) * 16) / pills.length);
+      pills.forEach((p, idx) => {
+        const px = 85 + idx * (pw + 16);
+        const pc = [C.gold, C.mint, C.coral][idx % 3];
+        box(px, py, pw, 64, '#244635', 12, pc, 1.5);
+        text(p, px + pw / 2, py + 41, 23, { align: 'center', weight: 700, color: pc, max: pw - 20 });
+      });
+    } else if (tagline) {
+      text(tagline, 88, sub2 ? 1388 : 1316, 40, { face: serif, color: C.mint, max: 890 });
+    }
+    line(76, 1574, 1004, 1574, C.line);
+    if (zhFoot) text(zhFoot, 76, 1656, 46, { face: han, color: C.dim, max: 924 });
+    else if (cv.footer) text(cv.footer, 76, 1656, 40, { face: serif, color: C.ink, max: 924 });
+    text((window.CREDITS && CREDITS[shotKey]) || '', 76, 1742, 24, { color: C.dim, max: 920 });
+  }
+};
+</script>
+</body>
+</html>

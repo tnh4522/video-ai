@@ -320,10 +320,11 @@ _EN_SPECIAL_OVERRIDES: Dict[str, str] = {
     "TOEIC": "<en>toeic</en>",
     "TOEFL": "<en>toefl</en>",
     "TOCFL": "<en>t o c f l</en>",
+    "STEM": "<en>stem</en>",
 }
 
 # Vowel-containing English initialisms that should be spelled with English letter names
-# (`<en>u r l</en>` -> /juː ɑːɹ ɛl/, never Vietnamese "u rờ lờ")
+# (`<en>u r l</en>` -> /juː ɑːɹ ɛl/, never Vietnamese "u rờ lờ" or merged words like "mo"/"emi")
 _EN_LETTER_INITIALISMS: Set[str] = {
     "AI", "AGI", "ASI", "API", "UI", "UX", "URL", "URI", "USB",
     "CPU", "GPU", "NPU", "TPU", "APU", "ALU", "ECU", "MCU",
@@ -333,9 +334,26 @@ _EN_LETTER_INITIALISMS: Set[str] = {
     "OTA", "OEM", "ODM", "EU", "UN", "US", "USA", "UK", "UAE", "ROC",
     "WTO", "WHO", "IMF", "GDP", "FDI", "ODA",
     "AAC", "AVC", "OLED", "HDMI", "VGA", "HTTP", "HTTPS", "UDP", "ISP", "VIP",
+    # Taiwan universities & study-abroad / academic initialisms
+    "NTU", "NTNU", "NCKU", "NTHU", "NYCU", "NCCU", "NTUST", "NTUT", "NSYSU",
+    "NCU", "NCHU", "CCU", "NDHU", "NTPU", "TMU", "CGU", "FJU", "CYCU", "FCU",
+    "TKU", "SCU", "YZU", "KMU", "MCU", "NTOU", "NUK", "NPTU", "NCUE", "NKUST",
+    "THE", "MOE", "MOFA", "ICDF", "EMI", "GPA", "ARC", "MOL", "OIA", "MBA", "EMBA",
+    "TA", "RA", "CV", "SOP", "CEFR", "FICHET",
 }
 
 _ASCII_VOWELS = set("AEIOUY")
+
+
+_MIXED_CASE_BRANDS: Tuple[Tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bYouBike\b"), "<en>you bike</en>"),
+    (re.compile(r"\bUBike\b"), "<en>u bike</en>"),
+)
+
+_RISKY_UNTAGGED_EN_RE = re.compile(
+    r"\b(chip|app|apps|code|file|files|slide|slides|quiz|line|wifi|hi|go|in|on|no|do|me|ban|mic)\b",
+    re.IGNORECASE,
+)
 
 
 def normalize_english_for_tts(text: str) -> str:
@@ -359,6 +377,8 @@ def normalize_english_for_tts(text: str) -> str:
             return f"\x00{idx}\x00"
 
         shielded = _ROMAN_CONTEXT_RE.sub(_stash_roman, seg)
+        for pat, repl in _MIXED_CASE_BRANDS:
+            shielded = pat.sub(repl, shielded)
 
         def _replace_upper(m: re.Match[str]) -> str:
             tok = m.group(1)
@@ -386,6 +406,48 @@ def normalize_english_for_tts(text: str) -> str:
         elif part:
             out_parts.append(_transform_plain_segment(part))
     return "".join(out_parts)
+
+
+def audit_tts_pronunciation(scenes: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Audit English/acronym normalization and sea-g2p IPA output across scenes."""
+    try:
+        from sea_g2p import SEAPipeline
+        pipeline = SEAPipeline(lang="vi")
+    except Exception:
+        pipeline = None
+
+    reports: List[Dict[str, Any]] = []
+    for sc in scenes:
+        texts = list(sc.get("vo_split") or [sc.get("vo", "")])
+        for idx, raw in enumerate(texts):
+            norm = normalize_english_for_tts(raw)
+            en_spans = re.findall(r"<en>(.*?)</en>", norm, flags=re.IGNORECASE | re.DOTALL)
+            warnings: List[str] = []
+            # Warn on un-tagged lowercase/mixed tokens that collide with Vietnamese syllables
+            plain_only = _PRESERVED_SPAN_RE.sub(" ", norm)
+            for m in _RISKY_UNTAGGED_EN_RE.finditer(plain_only):
+                tok = m.group(1)
+                if tok.lower() in {"in", "on", "do", "me", "no", "ban"}:
+                    continue  # common Vietnamese words ("in ấn", "do đó", "ban đầu", "mẹ", "no")
+                warnings.append(f"Untagged English loanword '{tok}' (wrap in <en>{tok.lower()}</en> if English)")
+
+            ipa_checks: Dict[str, str] = {}
+            if pipeline is not None:
+                for span in en_spans:
+                    tag = f"<en>{span}</en>"
+                    ipa_checks[tag] = pipeline.run(tag)
+
+            reports.append(
+                {
+                    "id": sc.get("id", f"s{idx + 1}"),
+                    "raw": raw,
+                    "normalized": norm,
+                    "en_spans": en_spans,
+                    "ipa_checks": ipa_checks,
+                    "warnings": warnings,
+                }
+            )
+    return reports
 
 
 def synth_voice(

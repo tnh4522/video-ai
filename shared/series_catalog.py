@@ -42,6 +42,7 @@ UNGROUPED_SERIES_SLUG = "_ungrouped"
 DEFAULT_SERIES_NAMES: Dict[str, str] = {
     "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan": "Bí kíp sống sót cho người mới sang Đài Loan",
     "dai-hoc-dai-loan": "Đại học Đài Loan",
+    "du-hoc-dai-loan": "Du học Đài Loan",
     "noi-nhu-nguoi-dai-loan": "Nói như người Đài Loan",
     "tieng-trung-de-nham": "Tiếng Trung dễ nhầm",
     "tieng-trung-giao-tiep-moi-ngay": "Tiếng Trung giao tiếp mỗi ngày",
