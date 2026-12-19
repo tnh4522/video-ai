@@ -338,7 +338,8 @@ _EN_LETTER_INITIALISMS: Set[str] = {
     "NTU", "NTNU", "NCKU", "NTHU", "NYCU", "NCCU", "NTUST", "NTUT", "NSYSU",
     "NCU", "NCHU", "CCU", "NDHU", "NTPU", "TMU", "CGU", "FJU", "CYCU", "FCU",
     "TKU", "SCU", "YZU", "KMU", "MCU", "NTOU", "NUK", "NPTU", "NCUE", "NKUST",
-    "THE", "MOE", "MOFA", "ICDF", "EMI", "GPA", "ARC", "MOL", "OIA", "MBA", "EMBA",
+    "SHU", "GIC", "LVS",
+    "THE", "MOE", "MOFA", "ICDF", "EMI", "MTC", "GPA", "ARC", "MOL", "OIA", "MBA", "EMBA",
     "TA", "RA", "CV", "SOP", "CEFR", "FICHET",
 }
 

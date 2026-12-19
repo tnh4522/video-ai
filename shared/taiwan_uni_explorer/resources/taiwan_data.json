@@ -231,6 +231,19 @@
       "lon": 120.646,
       "lat": 24.179,
       "founded": 1961
+    },
+    "SHU": {
+      "acronym": "SHU",
+      "vi_name": "Đại học Thế Tân",
+      "zh_name": "世新大學",
+      "en_name": "Shih Hsin University",
+      "city_vi": "Đài Bắc",
+      "city_zh": "臺北市",
+      "city_en": "Taipei",
+      "district": "Quận Văn Sơn · Gần ga MRT Cảnh Mỹ",
+      "lon": 121.544,
+      "lat": 24.988,
+      "founded": 1956
     }
   }
 }
