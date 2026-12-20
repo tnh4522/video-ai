@@ -1,0 +1,117 @@
+# Hồ sơ kênh đa nền tảng — Taiwan Chinese Lab
+# QUAN TRỌNG: KHÔNG lưu mật khẩu, cookie hay API token tại file này (file được theo dõi trong Git).
+# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md
+
+channel_id: taiwan-chinese-lab
+display_name: Taiwan Chinese Lab
+aliases:
+  - taiwan-chinese-lab
+  - taiwan chinese lab
+  - tcl
+  - 台灣中文研究室
+language: vi
+timezone: Asia/Ho_Chi_Minh
+niche: Tiếng Trung Phồn thể (台灣華語), giao tiếp thực tế tại Đài Loan, ôn thi TOCFL và khám phá đại học / du học Đài Loan cho người Việt
+audience: Học sinh, sinh viên, người đi làm Việt Nam học tiếng Trung Phồn thể hoặc chuẩn bị sang Đài Loan du học, làm việc
+brand_voice: Thân thiện như thầy/cô hoặc tiền bối đang sống ở Đài Loan, thực tế, dễ nhớ, 100% dùng chữ Phồn thể (繁體中文) và từ vựng Đài Loan chuẩn (台灣華語)
+
+branding:
+  logo_path: channel/taiwan-chinese-lab/Taiwan Chinese Lab Logo.png
+  banner_path: channel/taiwan-chinese-lab/Taiwan Chinese Learning Banner.png
+
+defaults:
+  mode: new                         # Mặc định luôn sản xuất video mới; chỉ dùng video có sẵn khi prompt yêu cầu rõ
+  aspect: "9:16"                    # YouTube Shorts + TikTok + Facebook Reels
+  resolution: "1080p"               # Luôn từ FullHD (1080×1920) trở lên
+  voice: "Hải Đăng"                 # Preset VieNeu-TTS mặc định
+  speed: 1.10
+  cta_neutral: "Theo dõi Taiwan Chinese Lab để học tiếng Trung Đài Loan chuẩn bản xứ mỗi ngày!"
+  schedule_fallback: draft_or_private
+
+series:
+  - slug: tieng-trung-giao-tiep-moi-ngay
+    name: Tiếng Trung giao tiếp mỗi ngày
+    template: learning/zh-tw-chalkboard-lesson
+    duration_sec: 75
+    weekdays: [monday]
+  - slug: dai-hoc-dai-loan
+    name: Đại học Đài Loan
+    template: creative/taiwan-uni-explorer
+    duration_sec: 75
+    weekdays: [tuesday, saturday]
+  - slug: noi-nhu-nguoi-dai-loan
+    name: Nói như người Đài Loan
+    template: learning/zh-tw-chalkboard-lesson
+    duration_sec: 60
+    weekdays: [wednesday]
+  - slug: bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan
+    name: Bí kíp sống sót cho người mới sang Đài Loan
+    template: learning/zh-tw-chalkboard-lesson
+    duration_sec: 75
+    weekdays: [thursday]
+  - slug: tieng-trung-de-nham
+    name: Tiếng Trung dễ nhầm
+    template: learning/zh-tw-chalkboard-lesson
+    duration_sec: 60
+    weekdays: [friday]
+  - slug: du-hoc-dai-loan
+    name: Du học Đài Loan
+    template: creative/taiwan-uni-explorer
+    duration_sec: 75
+    weekdays: [sunday]
+
+hashtag_pools:
+  brand:
+    - "#TaiwanChineseLab"
+    - "#台灣中文研究室"
+  language:
+    - "#TiengTrungPhonThe"
+    - "#HocTiengTrungDaiLoan"
+    - "#TiengTrungGiaoTiep"
+    - "#TOCFL"
+  study_abroad:
+    - "#DuHocDaiLoan"
+    - "#DaiHocDaiLoan"
+    - "#HocBongDaiLoan"
+    - "#CuocSongDaiLoan"
+
+# Điền handle / URL Studio chính xác để Agent nhận đúng kênh khi đăng nhập nhiều tài khoản.
+# Nếu để trống, Agent sẽ kiểm tra tên kênh khớp `channel_name_check` / `page_name_check`.
+platforms:
+  youtube:
+    enabled: true
+    format: shorts
+    studio_url: "https://studio.youtube.com"
+    channel_name_check: "Taiwan Chinese Lab"
+    handle: ""                      # VD: "@TaiwanChineseLab"
+    made_for_kids: false
+    altered_content_disclosure: false
+    playlist_map:
+      dai-hoc-dai-loan: "Đại học Đài Loan"
+      du-hoc-dai-loan: "Du học Đài Loan"
+      tieng-trung-giao-tiep-moi-ngay: "Tiếng Trung giao tiếp mỗi ngày"
+      noi-nhu-nguoi-dai-loan: "Nói như người Đài Loan"
+      bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: "Bí kíp sống sót tại Đài Loan"
+      tieng-trung-de-nham: "Tiếng Trung dễ nhầm"
+  tiktok:
+    enabled: true
+    upload_url: "https://www.tiktok.com/tiktokstudio/upload"
+    account_name_check: "Taiwan Chinese Lab"
+    handle: ""                      # VD: "@taiwanchineselab"
+    allow_comments: true
+    allow_duet: true
+    allow_stitch: true
+    ai_generated_label: false
+  facebook:
+    enabled: true
+    format: reels
+    studio_url: "https://business.facebook.com/latest/reels_composer"
+    page_name_check: "Taiwan Chinese Lab"
+    page_url: ""                    # VD: "https://www.facebook.com/TaiwanChineseLab"
+
+content_rules:
+  strict_traditional_chinese: true  # 100% Phồn thể, tuyệt đối không rò rỉ chữ Giản thể
+  forbidden_cross_platform_mentions: true
+  require_qa_pass: true
+  min_resolution: "1080p"
+  never_store_secrets_here: true

@@ -39,20 +39,24 @@ d:\video-ai\
 │   │   ├── auto-commit-push.md      # Rule tự động commit & push sau khi sửa code
 │   │   └── fullhd-video-resolution.md # Rule bắt buộc mọi video xuất ra từ FullHD (1080p) trở lên
 │   └── skills\
-│       └── gen-video\               # Skill chính /gen-video
-│           ├── SKILL.md             # Hướng dẫn quy trình thực thi end-to-end
-│           ├── README.md            # Tài liệu tóm tắt skill
-│           ├── templates\           # Các template dựng video tự hành
-│           └── examples\            # Ví dụ gọi lệnh
-├── channel\                         # Tài nguyên thương hiệu kênh (logo, banner, ...)
-│   └── taiwan-chinese-lab\
+│       ├── auto-publish-video\      # Skill tự động lên ý tưởng, sản xuất & lên lịch đăng đa nền tảng qua trình duyệt
+│       ├── gen-video\               # Skill chính /gen-video
+│       │   ├── SKILL.md             # Hướng dẫn quy trình thực thi end-to-end
+│       │   ├── README.md            # Tài liệu tóm tắt skill
+│       │   ├── templates\           # Các template dựng video tự hành
+│       │   └── examples\            # Ví dụ gọi lệnh
+│       └── taiwan-uni-explorer\     # Skill khám phá đại học & du học Đài Loan
+├── channel\                         # Hồ sơ kênh đa nền tảng, logo/banner & lịch sử đăng bài
+│   ├── _template\channel.yaml       # Mẫu cấu hình tạo kênh mới
+│   └── taiwan-chinese-lab\          # channel.yaml, publish-log.json/md, Logo, Banner
 ├── shared\                          # Module Python dùng chung cho tất cả dự án
 │   ├── __init__.py
 │   ├── README.md
 │   ├── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
 │   ├── taiwan_uni_explorer\         # Engine dùng chung cho creative/taiwan-uni-explorer (9:16 & 16:9)
 │   ├── zh_tw_chalkboard\            # Engine dùng chung cho learning/zh-tw-chalkboard-lesson (9:16 & 16:9 FullHD+)
-│   └── series_catalog.py            # Tự động cập nhật danh sách video theo series
+│   ├── series_catalog.py            # Tự động cập nhật danh sách video theo series
+│   └── channel_manager.py           # Quản lý hồ sơ kênh, kiểm tra trùng lặp, stage upload & log đăng bài
 ├── contents\                        # (Gitignored) Thư mục chứa từng dự án video được sinh ra
 │   ├── video-list.md                # Danh sách tổng hợp các video đã tạo theo series
 │   ├── video-list.json              # Dữ liệu JSON đồng bộ tự động với video-list.md
@@ -102,6 +106,24 @@ Mỗi template trong `.agents/skills/gen-video/templates/` đều tự hoàn ch�
 /gen-video --template creative/heritage-explainer --series "Giải mã lịch sử Việt" --duration 90 --speed 1.05 "Vì sao Nam quốc sơn hà được gọi là bản Tuyên ngôn độc lập đầu tiên?"
 /gen-video --template learning/zh-tw-vocab-quiz --series "Từ vựng TOCFL mỗi ngày" "5 từ vựng tiếng Trung phồn thể chủ đề Quản lý hợp đồng công sở"
 /gen-video --template learning/zh-tw-chalkboard-lesson --series "Tiếng Trung giao tiếp mỗi ngày" --duration 135 "5 cách nói cảm ơn tự nhiên ở Đài Loan ngoài 謝謝"
+```
+
+---
+
+## Tự động sản xuất & lên lịch đăng đa nền tảng (`/auto-publish-video`)
+
+Skill [`.agents/skills/auto-publish-video/SKILL.md`](.agents/skills/auto-publish-video/SKILL.md) kết hợp với hồ sơ kênh trong `channel/<ten-kenh>/channel.yaml` và [`shared/channel_manager.py`](shared/channel_manager.py) cho phép ra lệnh bằng ngôn ngữ tự nhiên:
+
+```text
+Sản xuất video và đăng lên kênh Taiwan Chinese Lab nền tảng Facebook, TikTok, YouTube vào 18h ngày 25/12/2026
+```
+
+AI Agent sẽ tự động rà soát video cũ (`contents/video-list.json` & `channel/<slug>/publish-log.json`), lên ý tưởng mới không trùng lặp, sản xuất video `9:16` FullHD+ đạt QA `PASS`, soạn Title/Caption/Hashtag riêng cho YouTube Shorts, TikTok và Facebook Reels (Meta Business Suite), mở trình duyệt tải lên & hẹn giờ (tự lưu Bản nháp/Riêng tư nếu nền tảng không hỗ trợ hẹn giờ), rồi cập nhật `publish-log.md`.
+
+Khởi tạo hồ sơ cho kênh mới:
+
+```powershell
+python d:\video-ai\shared\channel_manager.py init-channel --name "Kênh XYZ" --niche "Chủ đề chính của kênh"
 ```
 
 ---

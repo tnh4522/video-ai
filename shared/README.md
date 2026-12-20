@@ -98,3 +98,15 @@ python d:\video-ai\shared\series_catalog.py register --project "d:\video-ai\cont
 
 - **`shared/taiwan_uni_explorer/`**: Engine cho `creative/taiwan-uni-explorer` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, hỗ trợ `--university2` so sánh hai trường, preflight storyboard & kiểm định `qualify.py`).
 - **`shared/zh_tw_chalkboard/`**: Engine cho `learning/zh-tw-chalkboard-lesson` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, kiểm tra ~350+ chữ Giản thể, logo tròn `Taiwan Chinese Lab`, 21 doodle vẽ phấn, Dual-TTS `VieNeu-TTS` + `edge-tts zh-TW` có cache WAV, `render.py` song song & kiểm định `qualify.py`).
+
+---
+
+## Quản lý đa kênh & Nhật ký đăng bài (`d:\video-ai\shared\channel_manager.py`)
+
+Hỗ trợ trực tiếp cho skill [`auto-publish-video`](../.agents/skills/auto-publish-video/SKILL.md): quản lý hồ sơ kênh (`channel/<slug>/channel.yaml`), rà soát lịch sử chống trùng ý tưởng, kiểm tra khung giờ lên lịch của YouTube/TikTok/Facebook, đóng gói & xác thực QA `PASS` + FullHD+ trước khi stage file upload cho trình duyệt, và ghi nhận `publish-log.json` / `publish-log.md`.
+
+```powershell
+python d:\video-ai\shared\channel_manager.py list
+python d:\video-ai\shared\channel_manager.py init-channel --name "Kênh XYZ" --niche "Chủ đề kênh"
+python d:\video-ai\shared\channel_manager.py audit --channel "Taiwan Chinese Lab" --schedule-at "18h ngày 25/12/2026"
+```

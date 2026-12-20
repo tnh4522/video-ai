@@ -1,3 +1,9 @@
 contents/
 /.tools/
 /node_modules/
+.env
+.env.*
+*.token
+*.secret
+secrets/
+

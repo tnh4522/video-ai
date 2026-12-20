@@ -1,0 +1,67 @@
+# Mẫu cấu hình kênh mới — Copy hoặc khởi tạo bằng:
+#   python d:\video-ai\shared\channel_manager.py init-channel --name "Tên Kênh" --niche "Chủ đề kênh"
+# QUAN TRỌNG: KHÔNG lưu mật khẩu, cookie hay API token tại file này.
+
+channel_id: ten-kenh-moi
+display_name: "Tên Kênh Mới"
+aliases:
+  - ten-kenh-moi
+language: vi
+timezone: Asia/Ho_Chi_Minh
+niche: "Mô tả ngắn lĩnh vực / chủ đề chính của kênh"
+audience: "Đối tượng người xem mục tiêu"
+brand_voice: "Phong cách dẫn dắt và giọng điệu thương hiệu"
+
+defaults:
+  mode: new
+  aspect: "9:16"
+  resolution: "1080p"
+  voice: "Hải Đăng"
+  speed: 1.10
+  cta_neutral: "Theo dõi kênh để xem thêm video hữu ích mỗi ngày!"
+  schedule_fallback: draft_or_private
+
+series:
+  - slug: series-mac-dinh
+    name: "Series mặc định"
+    template: creative/free-style-sfx
+    duration_sec: 60
+    weekdays: [monday, wednesday, friday]
+
+hashtag_pools:
+  brand:
+    - "#TenKenh"
+  niche:
+    - "#KienThuc"
+
+platforms:
+  youtube:
+    enabled: true
+    format: shorts
+    studio_url: "https://studio.youtube.com"
+    channel_name_check: "Tên Kênh Mới"
+    handle: ""
+    made_for_kids: false
+    altered_content_disclosure: false
+    playlist_map: {}
+  tiktok:
+    enabled: true
+    upload_url: "https://www.tiktok.com/tiktokstudio/upload"
+    account_name_check: "Tên Kênh Mới"
+    handle: ""
+    allow_comments: true
+    allow_duet: true
+    allow_stitch: true
+    ai_generated_label: false
+  facebook:
+    enabled: true
+    format: reels
+    studio_url: "https://business.facebook.com/latest/reels_composer"
+    page_name_check: "Tên Kênh Mới"
+    page_url: ""
+
+content_rules:
+  forbidden_cross_platform_mentions: true
+  require_qa_pass: true
+  min_resolution: "1080p"
+  never_store_secrets_here: true
