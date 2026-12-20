@@ -10,6 +10,7 @@ Provides:
 """
 
 from .assets import (
+    audit_project_storyboard,
     audit_source_collection,
     build_brand_logo_uri,
     build_custom_crest_uri,
@@ -20,10 +21,11 @@ from .assets import (
 )
 from .audio import build_project_audio, synthesize_underscore
 from .qualify import qualify_export
-from .render import render_full, render_preview
+from .render import render_full, render_preview, resolve_dimensions
 from .scaffold import scaffold_project, slugify_vi
 
 __all__ = [
+    "audit_project_storyboard",
     "audit_source_collection",
     "build_brand_logo_uri",
     "build_custom_crest_uri",
@@ -34,6 +36,7 @@ __all__ = [
     "qualify_export",
     "render_full",
     "render_preview",
+    "resolve_dimensions",
     "resolve_university_preset",
     "scaffold_project",
     "slugify_vi",

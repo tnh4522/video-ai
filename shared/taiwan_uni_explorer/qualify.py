@@ -15,6 +15,8 @@ import numpy as np
 from PIL import Image
 from scipy.io import wavfile
 
+from .assets import audit_project_storyboard
+
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
 ASPECT_DIMS: Dict[str, Tuple[int, int]] = {
@@ -234,6 +236,8 @@ def qualify_export(
         if float(sc.get("speed", 1.1)) > 1.25
     ]
 
+    storyboard_audit = audit_project_storyboard(project_dir)
+
     issues: List[str] = []
     if not fullhd_or_higher:
         issues.append(f"Resolution {video_w}x{video_h} is below FullHD minimum ({min_w}x{min_h})")
@@ -256,6 +260,9 @@ def qualify_export(
         issues.append(f"TTS warnings: {len(tts_warnings)}")
     if fast_scenes:
         issues.append(f"Fast scenes (>1.25x): {[f['id'] for f in fast_scenes]}")
+    if scenes and (len(correlations) != len(scenes) or any(r < 0.90 for r in correlations)):
+        issues.append(f"Audio correlation missing or low (<0.90): {correlations}")
+    issues.extend(storyboard_audit["errors"])
 
     metrics = {
         "aspect": chosen_aspect,
@@ -285,6 +292,8 @@ def qualify_export(
         "srt_valid": srt_valid,
         "tts_warnings": tts_warnings,
         "fast_scenes": fast_scenes,
+        "unique_shots_used": storyboard_audit["unique_shots_used"],
+        "preflight_warnings": storyboard_audit["warnings"],
         "auto_checks_passed": not bool(issues),
         "issues": issues,
     }

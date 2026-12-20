@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 
+from .assets import audit_project_storyboard
 from shared.tts_vieneu import (
     DEFAULT_SPEED,
     DEFAULT_SR,
@@ -133,7 +134,13 @@ def build_project_audio(
     chosen_speed = cfg.get("speed") if voice is None and speed == DEFAULT_SPEED and "speed" in cfg else speed
     chosen_seed = int(seed if seed is not None else cfg.get("founded") or 2026)
 
-    # 1. Pre-synthesis English & acronym IPA audit
+    # 1. Pre-flight storyboard checks & English/acronym IPA audit
+    preflight = audit_project_storyboard(project_dir)
+    for w in preflight["warnings"]:
+        print(f"[PREFLIGHT WARNING] {w}")
+    for err in preflight["errors"]:
+        print(f"[PREFLIGHT ERROR] {err}")
+
     tts_audit = audit_tts_pronunciation(scenes)
     (edit_dir / "tts-audit.json").write_text(
         json.dumps(tts_audit, ensure_ascii=False, indent=2),
@@ -161,10 +168,13 @@ def build_project_audio(
     export_srt(records, project_dir / "captions.srt")
 
     # 3. Export timing JSON & JS
+    res_map = {"fullhd": 1.0, "fhd": 1.0, "1080p": 1.0, "2k": 4.0 / 3.0, "qhd": 4.0 / 3.0, "1440p": 4.0 / 3.0, "4k": 2.0, "uhd": 2.0, "2160p": 2.0}
+    res_scale = res_map.get(str(cfg.get("resolution") or "fullhd").strip().lower(), 1.0)
     merged_scenes = [{**sc, **rec} for sc, rec in zip(scenes, records)]
     timing_payload = {
         "duration": duration,
         "aspect": cfg.get("aspect", "9:16"),
+        "resolution_scale": res_scale,
         "scenes": merged_scenes,
     }
     encoded = json.dumps(timing_payload, ensure_ascii=False, indent=2)

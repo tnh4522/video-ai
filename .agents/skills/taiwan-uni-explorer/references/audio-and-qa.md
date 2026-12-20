@@ -5,7 +5,7 @@
 `shared/tts_vieneu.py` runs `normalize_english_for_tts()` automatically before synthesis and exposes `audit_tts_pronunciation(scenes)` (called automatically by `shared.taiwan_uni_explorer.build_project_audio`).
 
 - **Automatically Spelled Letter-by-Letter (`<en>...</en>`)**:
-  - **Universities**: `NTU`, `NTNU`, `NCKU`, `NTHU`, `NYCU`, `NCCU`, `NTUST`, `NTUT`, `NSYSU`, `NCU`, `NCHU`, `CCU`, `NDHU`, `NTPU`, `TMU`, `CGU`, `FJU`, `CYCU`, `FCU`, `TKU`, `SCU`, `YZU`, `KMU`, `MCU`, `NTOU`, `NUK`, `NPTU`, `NCUE`, `NKUST`, `NTUE`, `NTUA`, `TNUA`, `PCCU`, `THU`, `NUTC`, `NCUT`, `NYUST`, `NFU`, `NQU`, `NIU`, `NUU`, `NCNU`, `CGUST`, `KSU`, `STUST`, `CSU`, `CYUT`, `FJCU`, `CSMU`, `WZU`, `CJCU`, `SHU`.
+  - **Universities**: `NTU`, `NTNU`, `NCKU`, `NTHU`, `NYCU`, `NCCU`, `NTUST`, `NTUT`, `NSYSU`, `NCU`, `NCHU`, `CCU`, `NDHU`, `NTPU`, `TMU`, `CMU`, `CGU`, `FJU`, `CYCU`, `FCU`, `TKU`, `SCU`, `YZU`, `KMU`, `MCU`, `NTOU`, `NUK`, `NPTU`, `NCUE`, `NKUST`, `NTUE`, `NTUA`, `TNUA`, `PCCU`, `THU`, `NUTC`, `NCUT`, `NYUST`, `NFU`, `NQU`, `NIU`, `NUU`, `NCNU`, `CGUST`, `KSU`, `STUST`, `CSU`, `CYUT`, `FJCU`, `CSMU`, `WZU`, `CJCU`, `SHU`.
   - **Programs, Rankings, Scholarships & Tests**: `QS`, `THE`, `MOE`, `MOFA`, `ICDF`, `NSTC`, `MOST`, `EMI`, `MTC`, `GIC`, `LVS`, `GPA`, `ARC`, `MOL`, `OIA`, `MBA`, `EMBA`, `TA`, `RA`, `CV`, `SOP`, `CEFR`, `FICHET`, `MRT`, `NTD`, `TWD`, `VND`, `TOCFL` (`<en>t o c f l</en>`), `IELTS` (`<en>eye elts</en>`).
   - **Pronounced as Words**: `STEM`, `INTENSE`, `TOEIC`, `TOEFL`, `AI` (`<en>a i</en>`).
   - **Mixed-Case Brands**: `Taiwan Chinese Lab` (`<en>taiwan chinese lab</en>`), `Taipei Tech` (`<en>tai pay tech</en>`), `Taiwan Tech` (`<en>tai wan tech</en>`), `YouBike` (`<en>you bike</en>`), `UBike` (`<en>u bike</en>`).
@@ -32,6 +32,6 @@ Run `python edit/qualify.py` after `python edit/render.py full` (pass `--aspect 
    - Inspect `exports/<slug>-cover.jpg` and `edit/cover-grid.jpg`: confirm `1:1` center-crop contains title, school name, crest, tagline/pills, and focal campus photo without clipping (`cover_size_valid: true`).
 3. **Audio & Pronunciation Check**:
    - Inspect `edit/tts-audit.json` (`tts_warnings: []` and verified `sea-g2p` IPA strings for every `<en>...</en>` token).
-   - Inspect `edit/qa-metrics.json` (`auto_checks_passed: true`, `peak_dBFS < 0`, `voice_correlation_per_scene >= 0.98`, `srt_valid: true`, `fast_scenes: []`).
+   - Inspect `edit/qa-metrics.json` (`auto_checks_passed: true`, `fullhd_or_higher: true`, `aspect_valid: true`, `peak_dBFS < 0`, `voice_correlation_per_scene >= 0.90` across all scenes, `srt_valid: true`, `fast_scenes: []`, `unique_shots_used >= 8`, and review any `preflight_warnings`).
    - Listen to `edit/_qa_audio/*.wav` (opening, specs, middle details, closing) when audio playback/analysis is available; record **PASS** or **NEEDS REVIEW** honestly in `qa-report.md` per [export-qualification.md](../../gen-video/references/export-qualification.md).
 4. **Catalog Sync**: Always run `python d:\video-ai\shared\series_catalog.py sync` after updating `qa-report.md` so `contents/video-list.md` and `contents/video-list.json` reflect the final verified verdict.

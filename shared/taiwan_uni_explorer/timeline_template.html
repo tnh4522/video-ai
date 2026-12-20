@@ -312,17 +312,18 @@ function drawSinglePhoto(shotKey, x, y, w, h, el, motionIdx = 0, alpha = 1, fyOv
   const im = files[stem];
   if (!im) throw Error('Missing photograph for shot: ' + shotKey);
   const contain = Boolean(window.CONTAIN && CONTAIN[shotKey]);
+  const baseFx = (window.FOCUS_X && FOCUS_X[shotKey] !== undefined) ? FOCUS_X[shotKey] : 0.5;
   const fy = fyOverride !== null ? fyOverride : ((window.FOCUS && FOCUS[shotKey]) ?? 0.5);
   const prog = clamp(el / 6.0);
 
   let zoom = 1.0;
-  let fx = 0.5;
+  let fx = baseFx;
   if (!contain) {
     const mode = motionIdx % 4;
     if (mode === 0) { zoom = 1.0 + 0.055 * prog; }
     else if (mode === 1) { zoom = 1.055 - 0.05 * prog; }
-    else if (mode === 2) { zoom = 1.045; fx = 0.42 + 0.16 * prog; }
-    else { zoom = 1.045; fx = 0.58 - 0.16 * prog; }
+    else if (mode === 2) { zoom = 1.045; fx = clamp(baseFx - 0.08 + 0.16 * prog, 0, 1); }
+    else { zoom = 1.045; fx = clamp(baseFx + 0.08 - 0.16 * prog, 0, 1); }
   }
 
   g.save();
@@ -497,7 +498,7 @@ function title(kicker, headline, x = 69, yK = 244, yH = 354, maxW = 935, kickerM
   text(headline, x, yH, IS_WIDE ? 56 : 74, { face: serif, weight: 700, max: maxW });
 }
 
-function drawPinAt(mx, my, mw, mh, lon, lat, t, delay = 0, tagText = '', tagSide = 1) {
+function drawPinAt(mx, my, mw, mh, lon, lat, t, delay = 0, tagText = '', tagSide = 1, placedTagBoxes = null) {
   const [px, py] = mapProj(lon, lat);
   const x = mx + px * mw / 760;
   const y = my + py * mh / 520;
@@ -528,7 +529,20 @@ function drawPinAt(mx, my, mw, mh, lon, lat, t, delay = 0, tagText = '', tagSide
     const pw = Math.ceil(info.width + 18);
     const rawTx = tagSide < 0 ? x - pw - 14 : x + 14;
     const tx = clamp(rawTx, mx + 6, mx + mw - pw - 6);
-    const ty = clamp(y - 34, my + 8, my + mh - 36);
+    let ty = clamp(y - 34, my + 8, my + mh - 36);
+    if (Array.isArray(placedTagBoxes)) {
+      for (const offset of [0, -32, 32, -64, 64]) {
+        const candY = clamp(ty + offset, my + 8, my + mh - 36);
+        const overlaps = placedTagBoxes.some(b =>
+          tx < b.x + b.w + 4 && tx + pw + 4 > b.x && candY < b.y + b.h + 4 && candY + 28 + 4 > b.y
+        );
+        if (!overlaps) {
+          ty = candY;
+          break;
+        }
+      }
+      placedTagBoxes.push({ x: tx, y: ty, w: pw, h: 28 });
+    }
     box(tx, ty, pw, 28, 'rgba(16,36,29,0.92)', 7, 'rgba(232,198,112,0.55)', 1);
     text(tagText, tx + pw / 2, ty + 20, info.size, { align: 'center', weight: 700, color: C.gold, max: pw - 10 });
   }
@@ -540,10 +554,30 @@ function drawLocatorCard(x, y, w, h, t, shotLabel = '') {
   const mapX = x + w - mapW - 10;
   if (files.map) g.drawImage(files.map, mapX, y, mapW, h);
   const pins = getActivePins();
+  if (pins.length >= 2) {
+    g.save();
+    g.setLineDash([7, 6]);
+    g.strokeStyle = 'rgba(232,198,112,0.55)';
+    g.lineWidth = 2.2;
+    for (let k = 0; k < pins.length - 1; k++) {
+      const [px1, py1] = mapProj(pins[k].lon, pins[k].lat);
+      const [px2, py2] = mapProj(pins[k + 1].lon, pins[k + 1].lat);
+      const x1 = mapX + px1 * mapW / 760, y1 = y + py1 * h / 520;
+      const x2 = mapX + px2 * mapW / 760, y2 = y + py2 * h / 520;
+      if (Math.hypot(x2 - x1, y2 - y1) >= 22) {
+        g.beginPath();
+        g.moveTo(x1, y1);
+        g.quadraticCurveTo((x1 + x2) / 2 - 26, (y1 + y2) / 2, x2, y2);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+  const placedTagBoxes = [];
   pins.forEach((p, idx) => {
     const showTag = pins.length > 1 ? (p.short || p.label || '') : '';
     const tagSide = p.lon > 121.3 ? 1 : -1;
-    drawPinAt(mapX, y, mapW, h, p.lon, p.lat, t, idx * 0.3, showTag, tagSide);
+    drawPinAt(mapX, y, mapW, h, p.lon, p.lat, t, idx * 0.3, showTag, tagSide, placedTagBoxes);
   });
 
   const m = CFG.map || {};
@@ -620,23 +654,35 @@ function drawOpener(t, i) {
   return activeShot;
 }
 
-function resolveActiveFact(s, t, i) {
+function resolveActiveFactState(s, t, i) {
   if (Array.isArray(s.active_fact) && s.active_fact.length >= 2) {
     const mid = (s.start + s.end) * 0.5;
-    return t < mid ? s.active_fact[0] : s.active_fact[1];
+    if (t < mid) return { active: s.active_fact[0], prev: s.active_fact[0], blend: 1 };
+    return { active: s.active_fact[1], prev: s.active_fact[0], blend: clamp((t - mid) / 0.24) };
   }
-  if (s.active_fact_mid !== undefined && t >= (s.start + s.end) * 0.5) {
-    return s.active_fact_mid;
+  if (s.active_fact_mid !== undefined) {
+    const mid = (s.start + s.end) * 0.5;
+    const base = s.active_fact !== undefined ? s.active_fact : (i - 2);
+    if (t < mid) return { active: base, prev: base, blend: 1 };
+    return { active: s.active_fact_mid, prev: base, blend: clamp((t - mid) / 0.24) };
   }
-  return s.active_fact !== undefined ? s.active_fact : (i - 2);
+  const single = s.active_fact !== undefined ? s.active_fact : (i - 2);
+  return { active: single, prev: single, blend: 1 };
 }
 
-function drawSpecCardsOnly(t, s, active) {
+function resolveActiveFact(s, t, i) {
+  return resolveActiveFactState(s, t, i).active;
+}
+
+function drawSpecCardsOnly(t, s, active, factBlend = 1) {
   const facts = CFG.facts || [];
   const act2Start = (scenes.find(sc => sc.mode === 'spec' || sc.act === 1) || s).start;
   if (IS_WIDE) {
-    title(s.tag, s.title, 960, 196, 270, 780, 780);
+    const sealW16 = files.crest2 ? 182 : 82;
+    const titleMax16 = 896 - sealW16 - 24;
+    title(s.tag, s.title, 960, 196, 270, titleMax16, titleMax16);
     seal(1774, 168, 82);
+    if (files.crest2) seal(1678, 168, 82, false, true);
     for (let j = 0; j < Math.min(4, facts.length); j++) {
       const x = 960 + (j % 2) * 456;
       const y = 318 + Math.floor(j / 2) * 282;
@@ -645,7 +691,9 @@ function drawSpecCardsOnly(t, s, active) {
       g.save();
       g.globalAlpha = amt;
       g.translate(0, (1 - amt) * 14);
-      box(x, y, 438, 258, selected ? C.cardHi : C.cardAlt, 16, selected ? C.gold : '#64806b', selected ? 2.5 : 1.5);
+      const bgCol = selected && factBlend >= 0.45 ? C.cardHi : C.cardAlt;
+      const bdCol = selected ? C.gold : '#64806b';
+      box(x, y, 438, 258, bgCol, 16, bdCol, selected ? 2.5 : 1.5);
       const f = facts[j];
       tracked(f[0] || '', x + 22, y + 46, 20, selected ? C.gold : C.mint, 'left', 394);
       text(f[1] || '', x + 22, y + 124, j === 3 ? 42 : 52, { face: serif, weight: 700, max: 394 });
@@ -666,7 +714,8 @@ function drawSpecCardsOnly(t, s, active) {
       g.save();
       g.globalAlpha = amt;
       g.translate(0, (1 - amt) * 15);
-      box(x, y, 465, 222, selected ? C.cardHi : C.cardAlt, 14, selected ? C.gold : '#64806b', selected ? 2.5 : 1.5);
+      const bgCol = selected && factBlend >= 0.45 ? C.cardHi : C.cardAlt;
+      box(x, y, 465, 222, bgCol, 14, selected ? C.gold : '#64806b', selected ? 2.5 : 1.5);
       const f = facts[j];
       tracked(f[0] || '', x + 22, y + 43, 22, selected ? C.gold : C.mint, 'left', 419);
       text(f[1] || '', x + 22, y + 113, j === 3 ? 44 : 54, { face: serif, weight: 700, max: 419 });
@@ -692,6 +741,8 @@ function drawSpecBottom(t, i, photoAlpha = 1) {
     }
   } else {
     activeShot = drawScenePhoto(s, 65, 938, 950, 396, t - s.start, i);
+    const lbl = (window.LABELS && LABELS[activeShot]) || '';
+    if (lbl) drawDynamicBadge(lbl, 81, 1266, 910, C.ink, 22);
     if (note) {
       const nf = wrapFit(note, 28, 926, 2, 500, sans, 22);
       nf.lines.forEach((ln, k) => text(ln, 73, 1380 + k * 35, nf.size, { color: C.dim, max: 926 }));
@@ -703,8 +754,8 @@ function drawSpecBottom(t, i, photoAlpha = 1) {
 
 function drawSpec(t, i) {
   const s = scenes[i];
-  const active = resolveActiveFact(s, t, i);
-  drawSpecCardsOnly(t, s, active);
+  const st = resolveActiveFactState(s, t, i);
+  drawSpecCardsOnly(t, s, st.active, st.blend);
   return drawSpecBottom(t, i, 1);
 }
 
@@ -944,22 +995,24 @@ function drawCostChart(t, i) {
   const drawBars = (bx, by, bw, bh) => {
     const count = Math.max(1, items.length);
     const hasTotal = Boolean(ch.total_label || ch.total_value);
-    const listH = hasTotal ? bh - 76 : bh;
+    const listH = hasTotal ? bh - 74 : bh;
     const rowH = Math.floor(listH / count);
     items.forEach((it, idx) => {
       const y0 = by + idx * rowH;
       const barCol = it.color || palette[idx % palette.length];
       const frac = clamp(Number(it.value || 0) / maxVal);
       const anim = easeOut((el - idx * 0.08) / 0.50);
-      text(it.label || '', bx, y0 + 26, 25, { weight: 650, color: C.ink, max: bw * 0.56 });
-      text(it.display || '', bx + bw, y0 + 26, 26, { align: 'right', weight: 700, color: barCol, max: bw * 0.42 });
-      const trackY = y0 + 38;
-      const trackH = 18;
+      const showSubNote = Boolean(it.note && rowH >= 74);
+      const labelText = (it.note && !showSubNote) ? `${it.label || ''} · ${it.note}` : (it.label || '');
+      text(labelText, bx, y0 + (showSubNote ? 25 : 22), showSubNote ? 25 : 22, { weight: 650, color: C.ink, max: bw * 0.60 });
+      text(it.display || '', bx + bw, y0 + (showSubNote ? 25 : 22), showSubNote ? 26 : 23, { align: 'right', weight: 700, color: barCol, max: bw * 0.38 });
+      const trackY = y0 + (showSubNote ? 36 : 31);
+      const trackH = showSubNote ? 17 : 14;
       box(bx, trackY, bw, trackH, '#10241d', 9, 'rgba(220,229,220,0.16)', 1);
       const fillW = Math.max(16, Math.round(bw * frac * anim));
       box(bx, trackY, fillW, trackH, barCol, 9);
-      if (it.note && rowH >= 80) {
-        text(it.note, bx, y0 + 76, 20, { color: C.dim, max: bw });
+      if (showSubNote) {
+        text(it.note, bx, y0 + 73, 20, { color: C.dim, max: bw });
       }
     });
     if (hasTotal) {
@@ -1174,7 +1227,14 @@ window.setFrameTime = (t) => {
 
   const act = s.act !== undefined ? s.act : (i < 2 ? 0 : i < 5 ? 1 : i < 9 ? 2 : i < 12 ? 3 : i < 14 ? 4 : 5);
   captions(t, s);
-  bottom(act, (window.CREDITS && CREDITS[activeShot]) || '');
+  const creditParts = [];
+  const pushCredit = k => {
+    const c = k && window.CREDITS && CREDITS[k];
+    if (c && !creditParts.includes(c)) creditParts.push(c);
+  };
+  pushCredit(activeShot);
+  if ((s.mode === 'split_photos' || s.mode === 'opener') && s.shot2) pushCredit(s.shot2);
+  bottom(act, creditParts.join('  ·  '));
 };
 
 window.drawCover = () => {
@@ -1217,7 +1277,7 @@ window.drawCover = () => {
     photo(shotKey, 55, 220, 970, 775, 1.0, cv.fy ?? null, 0);
     box(55, 816, 970, 654, '#193427', 18, '#899c7a', 2.2);
     sealPair(84, 840, 100);
-    const kOffset = files.crest2 ? 316 : 210;
+    const kOffset = files.crest2 ? 316 : files.crest ? 210 : 85;
     tracked(kicker, kOffset, 902, 27, C.gold, 'left', 990 - kOffset);
     const compact = Boolean(sub2 && tagline && pills.length);
     text(bigTitle, 83, compact ? 1068 : 1090, compact ? 132 : 146, { face: serif, weight: 800, color: C.gold, max: 906 });

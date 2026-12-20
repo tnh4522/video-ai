@@ -43,19 +43,19 @@ Use this template when the user asks for:
 ## Mandatory Modules & 9 Scene Modes
 
 1. **Module 0 — Official University Crest(s) / Custom Vector Crest**:
-   - Displays the school's `logo.png`/`logo.svg` (trimmed & circle-clipped cleanly inside an ivory `#faf7e9` badge with `#e8c670` gold ring in Acts 1 & 2, supporting `logo2` / `university2` side-by-side for comparisons or auto-generated SVG `custom_crest` for thematic guides).
+   - Displays the school's `logo.png`/`logo.svg` (trimmed & circle-clipped cleanly inside an ivory `#faf7e9` badge with `#e8c670` gold ring in Acts 1 & 2 across both `9:16` and `16:9`, supporting `logo2` / `university2` side-by-side for comparisons or auto-generated SVG `custom_crest` for thematic guides).
 2. **Module 1 — Smart Taiwan Locator Map (`coastline.js` + `taiwan_data.json`)**:
-   - Renders the 61-point Natural Earth Taiwan coastline with coastal halo, automatic city label decluttering across 11 cities (`臺北`, `新北`, `基隆`, `桃園`, `新竹`, `臺中`, `彰化`, `嘉義`, `臺南`, `高雄`, `花蓮`), 28 pre-configured university coordinates, multi-pin callout badges, and animated gold pulse rings.
+   - Renders the 61-point Natural Earth Taiwan coastline with coastal halo, automatic city label decluttering across 11 cities (`臺北`, `新北`, `基隆`, `桃園`, `新竹`, `臺中`, `彰化`, `嘉義`, `臺南`, `高雄`, `花蓮`), **29 pre-configured university coordinates** (including `CMU`), multi-pin callout badges with **automatic tag-box collision avoidance + dashed gold inter-city connector arcs**, and animated gold pulse rings.
 3. **Module 2 — 4-Tile Quick-Fact Spec Sheet (`mode: "spec"`)**:
-   - **Xếp hạng**, **Học phí tham khảo**, **Học bổng**, **Ngành mũi nhọn** — sequential reveal (supporting `"active_fact": [2, 3]` or `"active_fact_mid"` to spotlight all 4 cards cleanly without transition ghosting).
+   - **Xếp hạng**, **Học phí tham khảo**, **Học bổng**, **Ngành mũi nhọn** — sequential reveal with smooth highlight transition (`active_fact: [a, b]` / `active_fact_mid`) and photo caption overlay in Act 2 across both `9:16` and `16:9`.
 4. **Module 3 — High-Variety Visual Storytelling & Multi-Photo Rotation (`shots: [...]`) Across Acts 3–5**:
-   Any photo-bearing mode supports either `shot: "key"` or **`shots: ["key1", "key2", ...]`** (rotating smoothly every `3–5s` with `0.35s` cross-dissolve, alternating Ken Burns zoom/pan, and live label/credit sync):
+   Any photo-bearing mode supports `fx` / `fy` focal framing (`0.0–1.0`), `contain: true`, `shot: "key"` or **`shots: ["key1", "key2", ...]`** (rotating smoothly every `3–5s` with `0.35s` cross-dissolve, alternating Ken Burns zoom/pan centered on `(fx, fy)`, and live merged credit sync including `shot + shot2` dual-photo splits):
    - `opener`: Hero photo (or 2-photo split hook) + crest(s) + title overlay + Taiwan Locator Map.
-   - `feature`: Hero photo(s) (`cover` with smart `fy`, or `contain` for charts/posters) + label + auto-wrapping gold serif callout + wrapped note.
-   - `split_photos`: Side-by-side dual photos (`shot` + `shot2`) with dynamic-width badge pills + dual photo labels + unified takeaway.
+   - `feature`: Hero photo(s) (`cover` with smart `fx`/`fy`, or `contain` for charts/posters) + label + auto-wrapping gold serif callout + wrapped note.
+   - `split_photos`: Side-by-side dual photos (`shot` + `shot2`) with dynamic-width badge pills + dual photo labels + deduplicated dual credits + unified takeaway.
    - `split_cards`: Context photo(s) + 2 side-by-side comparison cards (e.g., *MOE vs ICDF*, *EMI vs Mandarin*, *Dorm vs Off-campus*).
    - `bullets`: Context photo(s) + structured 3–4 row staggered breakdown card (auto-sized so multi-line details never clip).
-   - `cost_chart`: Context photo(s) + animated horizontal chalkboard bar chart (`TWD/tháng` or tuition comparison + total summary bar).
+   - `cost_chart`: Context photo(s) + animated horizontal chalkboard bar chart (`TWD/tháng` or tuition comparison + total summary bar, keeping item `note` sub-labels visible cleanly even on 4–5 row charts).
    - `verdict_matrix`: Compact photo(s) + auto-fit Mint `"PHÙ HỢP KHI"` vs Coral `"CẦN CÂN NHẮC"` 2-column matrix + wrapping Gold decision strip.
    - `closing`: Progressive Act 6 (`variant: "summary"` hero verdict card -> `variant: "cta"` centered `176×176` `Taiwan Chinese Lab` logo + pulsing CTA pill).
 
@@ -74,17 +74,18 @@ Before running `prepare_project_assets`, verify `D:\video-ai\sources\images\<UNI
 
 ```powershell
 # 1. Scaffold thin project inside contents/[<series-slug>/]<project-slug>/
-python -m shared.taiwan_uni_explorer.scaffold --project "<slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --duration 75 --majors "Ngành 1,Ngành 2,Ngành 3"
+# Add --university2 <ACRONYM2> for dual-university comparison videos; --resolution 1080p|2k|4k (FullHD minimum)
+python -m shared.taiwan_uni_explorer.scaffold --project "<slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --resolution 1080p --duration 75 --majors "Ngành 1,Ngành 2,Ngành 3"
 
 # 2. Write source-notes.md, script.md, storyboard.csv, edit/config.json, edit/shot-list.json, edit/scenes.json
-# 3. Bundle assets & synthesize 48 kHz audio + IPA pronunciation audit
+# 3. Bundle assets, run preflight storyboard audit & synthesize 48 kHz audio + IPA pronunciation audit
 python edit/prepare_assets.py
 python edit/build_audio.py
 
 # 4. Preview & inspect edit/_preview_checks/sheet.jpg + cover-grid.jpg before full render
-python edit/render.py preview            # add --aspect 16:9 or --aspect all for landscape
-python edit/render.py full               # renders MP4 + cover + registers in contents/video-list
-python edit/qualify.py                   # decodes MP4, generates export-frames.jpg, cover-grid.jpg, _qa_audio/*.wav & qa-metrics.json
+python edit/render.py preview            # add --aspect 16:9 or --aspect all, --resolution 1080p|2k|4k
+python edit/render.py full               # renders FullHD+ MP4 + cover + registers in contents/video-list
+python edit/qualify.py                   # decodes MP4, verifies FullHD+, generates export-frames.jpg, cover-grid.jpg, _qa_audio/*.wav & qa-metrics.json
 ```
 
 Finish by inspecting `edit/export-frames.jpg`, `edit/cover-grid.jpg`, `edit/tts-audit.json`, `edit/qa-metrics.json` (`auto_checks_passed: true`), and `edit/_qa_audio/*.wav`, writing `qa-report.md`, and running `python d:\video-ai\shared\series_catalog.py sync`.

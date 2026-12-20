@@ -26,12 +26,13 @@ Produces `48 kHz` `VieNeu-TTS` narration + `104 BPM` acoustic editorial undersco
 ### 1. Scaffold the Project
 
 ```powershell
-python -m shared.taiwan_uni_explorer.scaffold --project "<project-slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --duration 75 --majors "Bán dẫn,Cơ điện,Thiết kế"
+python -m shared.taiwan_uni_explorer.scaffold --project "<project-slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --resolution 1080p --duration 75 --majors "Bán dẫn,Cơ điện,Thiết kế"
+# For comparison videos, add: --university2 "<ACRONYM2>"
 ```
 
-- **28 University Presets** (`taiwan_data.json`): `NTU, NTNU, NCCU, NTUST, NTUT, NTHU, NYCU, NCKU, NSYSU, NCU, NCHU, CCU, NDHU, NTPU, TMU, FCU, SHU, MCU, SCU, FJU, TKU, CYCU, YZU, CGU, KMU, NKUST, NTOU, NCUE`.
-- For multi-school comparisons or thematic study-abroad topics (*Du học Thạc sĩ Đài Loan*, *So sánh NTU vs NCKU*), omit `--university` and set `"custom_crest"` (or `"university"` + `"university2"`) plus multi-pin `"map.pins"` in `edit/config.json`.
-- For `16:9` horizontal deep-dives, use `--aspect 16:9 --duration 150` (or render both `9:16` and `16:9` from one project using `--aspect all`).
+- **29 University Presets** (`taiwan_data.json`): `NTU, NTNU, NCCU, NTUST, NTUT, NTHU, NYCU, NCKU, NSYSU, NCU, NCHU, CCU, NDHU, NTPU, TMU, CMU, FCU, SHU, MCU, SCU, FJU, TKU, CYCU, YZU, CGU, KMU, NKUST, NTOU, NCUE`.
+- For dual-university comparisons (*So sánh NTU vs NCKU*, *TMU vs CMU*), pass `--university <U1> --university2 <U2>` to scaffold dual crests, combined `map.pins`, and dual source audits automatically. For thematic study-abroad guides (*Du học Thạc sĩ Đài Loan*), omit `--university` and set `"custom_crest"` + `"map.pins"` in `edit/config.json`.
+- For `16:9` horizontal deep-dives, use `--aspect 16:9 --duration 150` (or render both `9:16` and `16:9` from one project using `--aspect all`); pass `--resolution 1080p|2k|4k` (minimum FullHD enforced).
 
 ### 2. Research Facts & Audit `sources/images/<UNI>/`
 
@@ -44,7 +45,7 @@ python -m shared.taiwan_uni_explorer.scaffold --project "<project-slug>" --serie
 
 Write `script.md`, `storyboard.csv`, `sfx-cue-sheet.md`, plus the three declarative files in `edit/`:
 - `edit/config.json` — School/topic metadata, `map` coordinates/pins, 4-tile `facts`, `cover` layout, `closing` CTA.
-- `edit/shot-list.json` — Maps shot keys (`hook`, `gate`, `rank`, ...) to image files, Vietnamese captions, vertical crop `fy` (`0.0–1.0`), and optional `"contain": true`.
+- `edit/shot-list.json` — Maps shot keys (`hook`, `gate`, `rank`, ...) to image files, Vietnamese captions, focal crop (`fy` and optional `fx`, `0.0–1.0`), and optional `"contain": true`.
 - `edit/scenes.json` — Timed 6-Act array (`act` `0..5`, `mode`, `start`, `end`, `vo` / `vo_split`, `captions`, `tag`, `title`, `shot` or `shots`, plus mode-specific payloads `cards` / `card` / `chart` / `matrix` / `shot2`).
 
 See [Visual & Copy Specification](./references/visual-and-copy-spec.md) for exact JSON schemas, `9:16` vs `16:9` coordinate rules, and cover `1:1` crop rules.
@@ -56,9 +57,9 @@ python edit/prepare_assets.py
 python edit/build_audio.py
 ```
 
-- `prepare_assets.py` bundles `SourceSerif4.ttf`, circular-clipped `Taiwan Chinese Lab Logo.png`, auto-trimmed & circle-clipped school crest(s), Taiwan coastline + 11 cities + 28 university presets, and resized Base64 photos.
-- `build_audio.py` runs `audit_tts_pronunciation` (`sea-g2p` IPA check -> `edit/tts-audit.json`), synthesizes `VieNeu-TTS` (`"Hải Đăng"`, `speed=1.10`) + `104 BPM` acoustic underscore + map-pin pop, Act 2 card ticks & act-boundary chimes/sweeps -> `assets/audio_master.wav`, `captions.srt`, `edit/timing-data.js`.
-- **Gate**: Fix any `[TTS WARNINGS]` or `[TEMPO WARNING]` (`speed > 1.25x`) by wrapping ambiguous loanwords in `<en>...</en>` or trimming verbose lines, then re-run `build_audio.py`.
+- `prepare_assets.py` bundles `SourceSerif4.ttf`, circular-clipped `Taiwan Chinese Lab Logo.png`, auto-trimmed & circle-clipped school crest(s), Taiwan coastline + 11 cities + 29 university presets, resized FullHD+ Base64 photos, and runs `audit_project_storyboard()` preflight checks (shot existence, timeline continuity, photo variety, dense VO / fast captions warnings).
+- `build_audio.py` re-checks `audit_project_storyboard()`, runs `audit_tts_pronunciation` (`sea-g2p` IPA check -> `edit/tts-audit.json`), synthesizes `VieNeu-TTS` (`"Hải Đăng"`, `speed=1.10`) + `104 BPM` acoustic underscore + map-pin pop, Act 2 card ticks & act-boundary chimes/sweeps -> `assets/audio_master.wav`, `captions.srt`, `edit/timing-data.js`.
+- **Gate**: Fix any `[PREFLIGHT ERROR]`, `[TTS WARNINGS]`, or `[TEMPO WARNING]` (`speed > 1.25x`) before rendering full MP4.
 
 ### 5. Two-Pass Render & Final Qualification
 

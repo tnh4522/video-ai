@@ -415,6 +415,7 @@ def _parse_shot_entry(entry: Union[Sequence[Any], Dict[str, Any]]) -> Dict[str, 
             "file": entry["file"],
             "label": entry.get("label", ""),
             "fy": float(entry.get("fy", 0.5)),
+            "fx": float(entry.get("fx", 0.5)),
             "contain": bool(entry.get("contain", False)),
             "credit": entry.get("credit"),
         }
@@ -425,6 +426,132 @@ def _parse_shot_entry(entry: Union[Sequence[Any], Dict[str, Any]]) -> Dict[str, 
         "fy": float(items[2]) if len(items) > 2 else 0.5,
         "contain": bool(items[3]) if len(items) > 3 else False,
         "credit": str(items[4]) if len(items) > 4 and items[4] else None,
+        "fx": float(items[5]) if len(items) > 5 else 0.5,
+    }
+
+
+def audit_project_storyboard(project_dir: Union[str, Path]) -> Dict[str, Any]:
+    """Validate scenes, shot references, timing continuity, captions CPS & tempo budget before rendering."""
+    project_dir = Path(project_dir)
+    edit_dir = project_dir / "edit"
+    errors: List[str] = []
+    warnings: List[str] = []
+
+    cfg_path = edit_dir / "config.json"
+    shots_path = edit_dir / "shot-list.json"
+    scenes_path = edit_dir / "scenes.json"
+
+    cfg: Dict[str, Any] = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
+    raw_shots: Dict[str, Any] = json.loads(shots_path.read_text(encoding="utf-8")) if shots_path.is_file() else {}
+    scenes: List[Dict[str, Any]] = json.loads(scenes_path.read_text(encoding="utf-8")) if scenes_path.is_file() else []
+
+    if not scenes:
+        return {
+            "passed": True,
+            "scene_count": 0,
+            "unique_shots_used": 0,
+            "errors": [],
+            "warnings": ["scenes.json is empty"],
+        }
+
+    missing_shots: List[str] = []
+    cover_shot = (cfg.get("cover") or {}).get("shot") or "cover"
+    if cover_shot not in raw_shots:
+        missing_shots.append(f"cover:{cover_shot}")
+
+    used_shots: List[str] = []
+    prev_single_shot: Optional[str] = None
+    prev_end: Optional[float] = None
+    repeated_consecutive: List[str] = []
+    high_cps_captions: List[str] = []
+    dense_vo_scenes: List[str] = []
+
+    for idx, sc in enumerate(scenes):
+        sid = str(sc.get("id") or f"s{idx + 1:02d}")
+        s0 = sc.get("start")
+        s1 = sc.get("end")
+        if s0 is None or s1 is None or float(s1) <= float(s0):
+            errors.append(f"{sid}: invalid time slot [{s0}, {s1}]")
+        else:
+            f0, f1 = float(s0), float(s1)
+            if prev_end is not None and abs(f0 - prev_end) > 0.02:
+                errors.append(f"{sid}: gap/overlap with previous scene ({prev_end:.2f}s -> {f0:.2f}s)")
+            prev_end = f1
+            slot_dur = f1 - f0
+
+            vo_raw = sc.get("vo")
+            if not vo_raw and isinstance(sc.get("vo_split"), (list, tuple)):
+                vo_raw = " ".join(str(x) for x in sc["vo_split"])
+            if vo_raw:
+                clean_vo = re.sub(r"</?en>", " ", str(vo_raw))
+                word_count = len(re.findall(r"[A-Za-zÀ-ỹĐđ0-9]+", clean_vo))
+                est_wps = word_count / max(slot_dur - 0.30, 0.4)
+                if est_wps > 5.2:
+                    dense_vo_scenes.append(f"{sid} (~{est_wps:.1f} words/s)")
+
+            if sc.get("caption_mode") != "OFF":
+                for cap in sc.get("captions") or []:
+                    if isinstance(cap, dict) and cap.get("on_screen", True) is not False:
+                        txt = str(cap.get("text") or "")
+                        cs, ce = cap.get("start"), cap.get("end")
+                        if cs is not None and ce is not None and float(ce) > float(cs):
+                            cps = len(txt) / (float(ce) - float(cs))
+                            if cps > 28.0:
+                                high_cps_captions.append(f"{sid} ({cps:.1f} chars/s)")
+                        if len(txt) > 95:
+                            warnings.append(f"{sid}: long on-screen caption ({len(txt)} chars)")
+
+        ref_keys: List[str] = []
+        if isinstance(sc.get("shots"), list) and sc["shots"]:
+            ref_keys.extend(str(k) for k in sc["shots"])
+        elif sc.get("shot"):
+            ref_keys.append(str(sc["shot"]))
+        if sc.get("shot2"):
+            ref_keys.append(str(sc["shot2"]))
+            if sc.get("shot") and sc["shot2"] == sc["shot"]:
+                warnings.append(f"{sid}: split photo uses identical shot and shot2 ({sc['shot']})")
+
+        for rk in ref_keys:
+            used_shots.append(rk)
+            if rk not in raw_shots:
+                missing_shots.append(f"{sid}:{rk}")
+
+        if not sc.get("shots") and not sc.get("shot2") and sc.get("shot"):
+            cur = str(sc["shot"])
+            if prev_single_shot == cur:
+                repeated_consecutive.append(f"{sid} ({cur})")
+            prev_single_shot = cur
+        else:
+            prev_single_shot = None
+
+    if missing_shots:
+        errors.append("Missing shot-list entries: " + ", ".join(missing_shots))
+    cfg_dur = cfg.get("duration")
+    if cfg_dur is not None and prev_end is not None and abs(prev_end - float(cfg_dur)) > 0.05:
+        errors.append(f"Total scene duration {prev_end:.2f}s != config duration {float(cfg_dur):.2f}s")
+
+    unique_used = len(set(used_shots))
+    if unique_used < 8 and len(scenes) >= 8:
+        warnings.append(f"Low photo variety: only {unique_used} unique shots used across {len(scenes)} scenes")
+    if repeated_consecutive:
+        warnings.append("Consecutive identical single-photo scenes: " + ", ".join(repeated_consecutive))
+    if dense_vo_scenes:
+        warnings.append("Dense narration budget (>5.2 words/s, check speed <=1.25x): " + ", ".join(dense_vo_scenes))
+    if high_cps_captions:
+        warnings.append("Fast-reading captions (>28 chars/s): " + ", ".join(high_cps_captions))
+
+    facts = cfg.get("facts") or []
+    if len(facts) >= 2 and isinstance(facts[1], (list, tuple)):
+        tuition_txt = " ".join(str(x) for x in facts[1])
+        if re.search(r"\d", tuition_txt) and not re.search(r"TWD|NTD|VND|Đài tệ|triệu|USD", tuition_txt, re.I):
+            warnings.append("facts[1] tuition tile has numbers without clear currency unit (TWD / VND)")
+
+    return {
+        "passed": not errors,
+        "scene_count": len(scenes),
+        "unique_shots_used": unique_used,
+        "errors": errors,
+        "warnings": warnings,
     }
 
 
@@ -493,6 +620,7 @@ def prepare_project_assets(
     shot_keys: Dict[str, str] = {}
     labels: Dict[str, str] = {}
     focal: Dict[str, float] = {}
+    focal_x: Dict[str, float] = {}
     contain_map: Dict[str, bool] = {}
     credits: Dict[str, str] = {}
 
@@ -523,6 +651,8 @@ def prepare_project_assets(
         shot_keys[key] = safe_stem
         labels[key] = parsed["label"]
         focal[key] = parsed["fy"]
+        if abs(parsed["fx"] - 0.5) > 1e-4:
+            focal_x[key] = parsed["fx"]
         if parsed["contain"]:
             contain_map[key] = True
 
@@ -552,6 +682,7 @@ def prepare_project_assets(
         "SHOT": shot_keys,
         "LABELS": labels,
         "FOCUS": focal,
+        "FOCUS_X": focal_x,
         "CONTAIN": contain_map,
         "UNI_LOGO_URI": uni_logo_uri,
         "UNI_LOGO2_URI": uni_logo2_uri,
@@ -586,10 +717,17 @@ def prepare_project_assets(
             encoding="utf-8",
         )
 
+    preflight = audit_project_storyboard(project_dir)
+    for w in preflight["warnings"]:
+        print(f"[PREFLIGHT WARNING] {w}")
+    for err in preflight["errors"]:
+        print(f"[PREFLIGHT ERROR] {err}")
+
     return {
         "photos_embedded": len(photo_data),
         "shots_mapped": len(shot_keys),
         "has_custom_crest": has_custom_crest,
         "has_second_crest": bool(uni_logo2_uri),
+        "preflight": preflight,
         "edit_dir": str(edit_dir),
     }

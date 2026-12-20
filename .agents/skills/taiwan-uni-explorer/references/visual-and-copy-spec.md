@@ -90,12 +90,12 @@
 }
 ```
 
-- **Multi-campus / multi-city maps**: Add `"pins": [{"label": "...", "short": "Tân Trúc", "lon": 120.997, "lat": 24.787}, ...]` inside `"map"`. When `pins.length > 1`, mini callout badges render cleanly beside each pin and colliding city labels declutter automatically.
-- **Comparison episodes**: Set `"university"` + `"university2"` (or `"logo"` + `"logo2"`) to display both university crests side by side in `opener`, `spec`, `closing` summary, and `cover`.
+- **Multi-campus / multi-city maps**: Add `"pins": [{"label": "...", "short": "Tân Trúc", "lon": 120.997, "lat": 24.787}, ...]` inside `"map"` (generated automatically when `--university2` is passed to `scaffold`). When `pins.length > 1`, mini callout badges with anti-overlap tag placement + dashed gold route arcs connect pins and colliding city labels declutter automatically.
+- **Comparison episodes**: Pass `--university <U1> --university2 <U2>` (or set `"university"` + `"university2"` / `"logo"` + `"logo2"`) to display both university crests side by side in `opener`, `spec` (`9:16` & `16:9`), `closing` summary, and `cover`, with merged photo credits across `shot` & `shot2`.
 - **Thematic guides without a single school logo**: Omit `"university"` / `"logo"` and set `"custom_crest": {"hanzi": "碩士", "subtitle": "TAIWAN MASTER"}`.
 
 ### `edit/shot-list.json`
-Maps each shot key to `[filename, caption_label, focal_y]` (or `{"file": "...", "label": "...", "fy": 0.45, "contain": false, "credit": "..."}`). Paths resolve under `sources/images/<UNI>/` or `sources/images/` (e.g. `"NYCU/nano-cleanroom.jpg"`). Use `"contain": true` for infographics, posters, or charts that must not be cropped.
+Maps each shot key to `[filename, caption_label, focal_y]` (or `{"file": "...", "label": "...", "fy": 0.45, "fx": 0.5, "contain": false, "credit": "..."}`). Paths resolve under `sources/images/<UNI>/` or `sources/images/` (e.g. `"NYCU/nano-cleanroom.jpg"`). Use `"contain": true` for infographics, posters, or charts that must not be cropped, and `"fx"` to frame wide landscape photos cleanly inside vertical split slots.
 
 ### `edit/scenes.json` — Supported Scene Modes (9 Modes)
 

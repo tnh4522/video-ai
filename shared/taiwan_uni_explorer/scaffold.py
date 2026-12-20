@@ -30,6 +30,7 @@ def scaffold_project(
     project_slug: str,
     series_name: Optional[str] = "Đại học Đài Loan",
     university: Optional[str] = None,
+    university2: Optional[str] = None,
     aspect: str = "9:16",
     duration: float = 75.0,
     base_dir: Optional[Path] = None,
@@ -54,25 +55,57 @@ def scaffold_project(
         d.mkdir(parents=True, exist_ok=True)
 
     preset = resolve_university_preset(university) if university else None
+    preset2 = resolve_university_preset(university2) if university2 else None
     acronym = preset["acronym"] if preset else (university.upper() if university else "")
+    acronym2 = preset2["acronym"] if preset2 else (university2.upper() if university2 else "")
+    is_compare = bool(acronym and acronym2)
     cfg_aspect = "9:16" if aspect == "all" else aspect
     resolve_dimensions(cfg_aspect, resolution)
-    cfg: Dict[str, Any] = {
-        "title": f"Khám phá {preset['vi_name']} ({acronym})" if preset else project_slug,
-        "series_name": series_name or "",
-        "aspect": cfg_aspect,
-        "resolution": resolution,
-        "duration": duration,
-        "voice": "Hải Đăng",
-        "speed": 1.10,
-        "university": acronym,
-        "vi_name": preset["vi_name"] if preset else "",
-        "zh_name": preset["zh_name"] if preset else "",
-        "en_name": preset["en_name"] if preset else "",
-        "acronym": acronym,
-        "founded": preset.get("founded", 2026) if preset else 2026,
-        "header_sub": "Khám phá Đại học Đài Loan",
-        "map": {
+
+    if is_compare:
+        u1_name = preset["vi_name"] if preset else acronym
+        u2_name = preset2["vi_name"] if preset2 else acronym2
+        same_city = preset and preset2 and preset["city_vi"] == preset2["city_vi"]
+        c1_pin = {
+            "label": f"{acronym} · {preset['city_vi']}" if preset else acronym,
+            "short": acronym if same_city else (preset["city_vi"] if preset else acronym),
+            "lon": preset["lon"] if preset else 121.535,
+            "lat": preset["lat"] if preset else 25.015,
+        }
+        c2_pin = {
+            "label": f"{acronym2} · {preset2['city_vi']}" if preset2 else acronym2,
+            "short": acronym2 if same_city else (preset2["city_vi"] if preset2 else acronym2),
+            "lon": preset2["lon"] if preset2 else 120.663,
+            "lat": preset2["lat"] if preset2 else 24.185,
+        }
+        cfg_title = f"Khám phá & So sánh {u1_name} ({acronym}) và {u2_name} ({acronym2})"
+        cfg_vi_name = f"{acronym} vs {acronym2}"
+        cfg_zh_name = f"{preset['zh_name'] if preset else acronym} · {preset2['zh_name'] if preset2 else acronym2}"
+        cfg_en_name = f"{preset['en_name'] if preset else acronym} vs {preset2['en_name'] if preset2 else acronym2}"
+        map_cfg: Dict[str, Any] = {
+            "kicker": "ĐỐI SÁNH HAI CƠ SỞ",
+            "city_vi": preset["city_vi"] if same_city else f"{preset['city_vi'] if preset else ''} & {preset2['city_vi'] if preset2 else ''}".strip(" &"),
+            "city_sub": f"{preset['city_zh'] if preset else ''} · {preset2['city_zh'] if preset2 else ''}".strip(" ·"),
+            "district": f"{acronym} ({preset['city_vi'] if preset else ''}) vs {acronym2} ({preset2['city_vi'] if preset2 else ''})",
+            "lon": c1_pin["lon"],
+            "lat": c1_pin["lat"],
+            "pins": [c1_pin, c2_pin],
+        }
+        cover_cfg: Dict[str, Any] = {
+            "shot": "cover",
+            "kicker": f"{acronym} vs {acronym2}  /  ĐÀI LOAN",
+            "big_title": f"{acronym} vs {acronym2}",
+            "sub1": u1_name,
+            "sub2": u2_name,
+            "tagline": "So sánh xếp hạng, học phí & cơ hội học bổng",
+            "pills": [],
+        }
+    else:
+        cfg_title = f"Khám phá {preset['vi_name']} ({acronym})" if preset else project_slug
+        cfg_vi_name = preset["vi_name"] if preset else ""
+        cfg_zh_name = preset["zh_name"] if preset else ""
+        cfg_en_name = preset["en_name"] if preset else ""
+        map_cfg = {
             "kicker": "CƠ SỞ CHÍNH",
             "city_vi": preset["city_vi"] if preset else "Đài Bắc",
             "city_sub": f"{preset['city_zh']}  /  {preset['city_en']}" if preset else "臺北市  /  Taipei",
@@ -80,7 +113,33 @@ def scaffold_project(
             "lon": preset["lon"] if preset else 121.535,
             "lat": preset["lat"] if preset else 25.015,
             "pins": preset.get("pins") if preset else None,
-        },
+        }
+        cover_cfg = {
+            "shot": "cover",
+            "kicker": f"{(preset['city_vi'] if preset else 'ĐÀI LOAN').upper()}  /  {preset.get('founded', '') if preset else ''}".strip(" /"),
+            "big_title": acronym or "ĐÀI LOAN",
+            "sub1": cfg_vi_name,
+            "sub2": "",
+            "tagline": "",
+            "pills": [],
+        }
+
+    cfg: Dict[str, Any] = {
+        "title": cfg_title,
+        "series_name": series_name or "",
+        "aspect": cfg_aspect,
+        "resolution": resolution,
+        "duration": duration,
+        "voice": "Hải Đăng",
+        "speed": 1.10,
+        "university": acronym,
+        "vi_name": cfg_vi_name,
+        "zh_name": cfg_zh_name,
+        "en_name": cfg_en_name,
+        "acronym": f"{acronym} & {acronym2}" if is_compare else acronym,
+        "founded": preset.get("founded", 2026) if preset else 2026,
+        "header_sub": f"So sánh Đại học Đài Loan · {acronym} vs {acronym2}" if is_compare else "Khám phá Đại học Đài Loan",
+        "map": map_cfg,
         "facts": [
             ["XẾP HẠNG", "TBD", "QS / THE", ""],
             ["HỌC PHÍ THAM KHẢO", "TBD", "TWD/kỳ", "≈ VND"],
@@ -88,21 +147,15 @@ def scaffold_project(
             ["NGÀNH MŨI NHỌN", "Ngành 1 · Ngành 2", "Ngành 3", ""],
         ],
         "spec_note": "Thông tin bậc học & học phí tham khảo theo công bố chính thức.",
-        "cover": {
-            "shot": "cover",
-            "kicker": f"{(preset['city_vi'] if preset else 'ĐÀI LOAN').upper()}  /  {preset.get('founded', '') if preset else ''}".strip(" /"),
-            "big_title": acronym or "ĐÀI LOAN",
-            "sub1": preset["vi_name"] if preset else "",
-            "sub2": "",
-            "tagline": "",
-            "pills": [],
-        },
+        "cover": cover_cfg,
         "closing": {
             "line1": "Ngôi trường phù hợp",
             "line2": "cho hành trình Đài Loan",
-            "cta": "Bình luận tên trường bạn muốn khám phá!",
+            "cta": f"Bạn chọn {acronym} hay {acronym2}? Bình luận bên dưới!" if is_compare else "Bình luận tên trường bạn muốn khám phá!",
         },
     }
+    if acronym2:
+        cfg["university2"] = acronym2
     if not cfg["map"].get("pins"):
         cfg["map"].pop("pins", None)
 
@@ -170,6 +223,9 @@ def scaffold_project(
         audit = audit_source_collection(SOURCES_IMAGES_ROOT / acronym, required_majors=majors)
         print(f"[scaffold] Project: {project_dir}")
         print(f"[scaffold] Source audit ({acronym}): {json.dumps({k: v for k, v in audit.items() if k != 'suitable_photos'}, ensure_ascii=False)}")
+        if acronym2:
+            audit2 = audit_source_collection(SOURCES_IMAGES_ROOT / acronym2, required_majors=majors)
+            print(f"[scaffold] Source audit ({acronym2}): {json.dumps({k: v for k, v in audit2.items() if k != 'suitable_photos'}, ensure_ascii=False)}")
     else:
         print(f"[scaffold] Project: {project_dir} (custom/thematic topic)")
 
@@ -181,6 +237,7 @@ def main() -> None:
     parser.add_argument("--project", required=True, help="Project slug or Vietnamese title")
     parser.add_argument("--series", default="Đại học Đài Loan", help="Series display name (empty string for ungrouped)")
     parser.add_argument("--university", default=None, help="University acronym or name (e.g., NTU, NCKU, NTNU)")
+    parser.add_argument("--university2", default=None, help="Optional second university for comparison videos")
     parser.add_argument("--aspect", choices=["9:16", "16:9", "all"], default="9:16")
     parser.add_argument("--resolution", default="1080p", help="FullHD+ output tier: 1080p/fullhd (default), 1440p/2k, 2160p/4k")
     parser.add_argument("--duration", type=float, default=None, help="Target seconds (default: 75 for 9:16, 150 for 16:9)")
@@ -193,6 +250,7 @@ def main() -> None:
         project_slug=args.project,
         series_name=args.series or None,
         university=args.university,
+        university2=args.university2,
         aspect=args.aspect,
         duration=dur,
         majors=majors_list,
