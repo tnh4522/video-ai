@@ -91,3 +91,10 @@ python d:\video-ai\shared\series_catalog.py sync
 # Ghi nhận / làm mới một dự án cụ thể (chạy sau khi cập nhật qa-report.md)
 python d:\video-ai\shared\series_catalog.py register --project "d:\video-ai\contents\<series>\<slug>"
 ```
+
+---
+
+## Engine dùng chung `shared/taiwan_uni_explorer/` & `shared/zh_tw_chalkboard/`
+
+- **`shared/taiwan_uni_explorer/`**: Engine cho `creative/taiwan-uni-explorer` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, hỗ trợ `--university2` so sánh hai trường, preflight storyboard & kiểm định `qualify.py`).
+- **`shared/zh_tw_chalkboard/`**: Engine cho `learning/zh-tw-chalkboard-lesson` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, kiểm tra ~350+ chữ Giản thể, logo tròn `Taiwan Chinese Lab`, 21 doodle vẽ phấn, Dual-TTS `VieNeu-TTS` + `edge-tts zh-TW` có cache WAV, `render.py` song song & kiểm định `qualify.py`).

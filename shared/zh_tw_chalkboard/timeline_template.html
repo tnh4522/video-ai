@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Taiwan Chinese Lab · Chalkboard Lesson</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0F1913;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      width: auto;
+      height: auto;
+    }
+  </style>
+  <script src="./brand-logo.js"></script>
+  <script src="./stroke-data.js"></script>
+  <script src="./lesson-config.js"></script>
+  <script src="./timing-data.js"></script>
+</head>
+<body>
+  <canvas id="board" width="1080" height="1920"></canvas>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const LESSON = window.LESSON_CONFIG || {};
+    const TDATA = window.TIMING_DATA || { scenes: {}, events: [], subtitles: [] };
+
+    const ASPECT = params.get('aspect') || TDATA.aspect || LESSON.aspect || '9:16';
+    const IS_WIDE = ASPECT === '16:9';
+    const RES_SCALE = Math.max(1, parseFloat(params.get('scale') || TDATA.resolution_scale || '1') || 1);
+    const W = IS_WIDE ? 1920 : 1080;
+    const H = IS_WIDE ? 1080 : 1920;
+    const OUT_W = Math.round(W * RES_SCALE);
+    const OUT_H = Math.round(H * RES_SCALE);
+
+    const canvas = document.getElementById('board');
+    canvas.width = OUT_W;
+    canvas.height = OUT_H;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.setTransform(RES_SCALE, 0, 0, RES_SCALE, 0, 0);
+
+    const bgCanvas = document.createElement('canvas');
+    bgCanvas.width = OUT_W;
+    bgCanvas.height = OUT_H;
+    const bgCtx = bgCanvas.getContext('2d');
+    bgCtx.setTransform(RES_SCALE, 0, 0, RES_SCALE, 0, 0);
+
+    const sceneBuf = document.createElement('canvas');
+    sceneBuf.width = OUT_W;
+    sceneBuf.height = OUT_H;
+    const sCtx = sceneBuf.getContext('2d');
+    sCtx.setTransform(RES_SCALE, 0, 0, RES_SCALE, 0, 0);
+
+    // Five-Color Dusty Chalk Palette
+    const COL = {
+      white: '#DCE5DC',
+      softWhite: '#BAC8BE',
+      muted: '#A9B8AD',
+      gold: '#D4B951',
+      coral: '#DF7370',
+      blue: '#6FA4C4',
+      mint: '#82BD92',
+      wood: '#6B4726',
+      woodHi: '#8A5E36',
+      woodDark: '#3D2612'
+    };
+    const resolveCol = name => COL[name] || name || COL.white;
+
+    const FONT_UI = "'Segoe UI', 'Microsoft JhengHei', -apple-system, sans-serif";
+    const FONT_ZH = "'DFKai-SB', 'BiauKai', 'Microsoft JhengHei', serif";
+
+    const brandImg = new Image();
+    let brandReady = false;
+    if (window.BRAND_LOGO_URI) {
+      brandImg.onload = () => { brandReady = true; };
+      brandImg.src = window.BRAND_LOGO_URI;
+    }
+
+    const HANZI_CACHE = {};
+    if (window.STROKE_DATA) {
+      for (const [ch, data] of Object.entries(window.STROKE_DATA)) {
+        if (!data || !Array.isArray(data.strokes) || !data.strokes.length) continue;
+        const paths = data.strokes.map(d => new Path2D(d));
+        const medians = (data.medians || []).map(pts => {
+          let total = 0;
+          const segs = [];
+          for (let i = 1; i < pts.length; i++) {
+            const dx = pts[i][0] - pts[i - 1][0];
+            const dy = pts[i][1] - pts[i - 1][1];
+            const len = Math.hypot(dx, dy);
+            segs.push({ x0: pts[i - 1][0], y0: pts[i - 1][1], x1: pts[i][0], y1: pts[i][1], len, acc: total });
+            total += len;
+          }
+          return { pts, segs, total: Math.max(1, total) };
+        });
+        HANZI_CACHE[ch] = { paths, medians, count: paths.length };
+      }
+    }
+
+    function buildStaticChalkboard() {
+      const grad = bgCtx.createRadialGradient(W * 0.5, H * 0.42, 60, W * 0.5, H * 0.48, Math.max(W, H) * 0.65);
+      grad.addColorStop(0.0, '#263D2E');
+      grad.addColorStop(0.60, '#192B20');
+      grad.addColorStop(1.0, '#0F1913');
+      bgCtx.fillStyle = grad;
+      bgCtx.fillRect(0, 0, W, H);
+
+      const smudges = [
+        { x: W * 0.20, y: H * 0.22, w: W * 0.62, h: H * 0.09, ang: -0.18, al: 0.022 },
+        { x: W * 0.16, y: H * 0.48, w: W * 0.68, h: H * 0.10, ang: 0.14, al: 0.018 },
+        { x: W * 0.22, y: H * 0.72, w: W * 0.58, h: H * 0.08, ang: -0.16, al: 0.020 }
+      ];
+      for (const sm of smudges) {
+        bgCtx.save();
+        bgCtx.translate(sm.x + sm.w / 2, sm.y + sm.h / 2);
+        bgCtx.rotate(sm.ang);
+        const sg = bgCtx.createRadialGradient(0, 0, 20, 0, 0, sm.w * 0.55);
+        sg.addColorStop(0, `rgba(216, 228, 218, ${sm.al})`);
+        sg.addColorStop(1, 'rgba(216, 228, 218, 0)');
+        bgCtx.fillStyle = sg;
+        bgCtx.fillRect(-sm.w / 2, -sm.h / 2, sm.w, sm.h);
+        bgCtx.restore();
+      }
+
+      let seed = 6213;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+      for (let i = 0; i < 9500; i++) {
+        const x = 20 + rand() * (W - 40);
+        const y = 20 + rand() * (H - 40);
+        const a = 0.012 + rand() * 0.032;
+        bgCtx.fillStyle = rand() > 0.3 ? `rgba(225,235,226,${a.toFixed(3)})` : `rgba(8,14,10,${(a * 1.3).toFixed(3)})`;
+        bgCtx.fillRect(x, y, 1.6, 1.6);
+      }
+
+      bgCtx.save();
+      bgCtx.strokeStyle = 'rgba(0, 0, 0, 0.52)';
+      bgCtx.lineWidth = 26;
+      bgCtx.strokeRect(18, 18, W - 36, H - 36);
+      bgCtx.restore();
+
+      bgCtx.fillStyle = COL.wood;
+      bgCtx.fillRect(0, 0, W, 20);
+      bgCtx.fillRect(0, H - 24, W, 24);
+      bgCtx.fillRect(0, 0, 20, H);
+      bgCtx.fillRect(W - 20, 0, 20, H);
+
+      bgCtx.strokeStyle = COL.woodHi;
+      bgCtx.lineWidth = 2.5;
+      bgCtx.strokeRect(20, 20, W - 40, H - 44);
+
+      bgCtx.strokeStyle = COL.woodDark;
+      bgCtx.lineWidth = 2;
+      bgCtx.strokeRect(1, 1, W - 2, H - 2);
+
+      const chalks = [
+        { x: W * 0.13, w: 68, c: '#DCE5DC' },
+        { x: W * 0.21, w: 56, c: '#D4B951' },
+        { x: W * 0.77, w: 62, c: '#DF7370' },
+        { x: W * 0.85, w: 50, c: '#82BD92' }
+      ];
+      for (const ck of chalks) {
+        bgCtx.fillStyle = 'rgba(0,0,0,0.35)';
+        bgCtx.fillRect(ck.x + 2, H - 15, ck.w, 8);
+        bgCtx.fillStyle = ck.c;
+        bgCtx.beginPath();
+        bgCtx.roundRect(ck.x, H - 18, ck.w, 9, 3);
+        bgCtx.fill();
+      }
+    }
+    buildStaticChalkboard();
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function easeOut(x) { const u = clamp(x, 0, 1); return 1 - Math.pow(1 - u, 3); }
+
+    function fitChalkSize(c, text, size, maxW, weight = '600', font = FONT_UI, minSize = 18) {
+      let sz = size;
+      c.save();
+      c.font = `${weight} ${sz}px ${font}`;
+      while (maxW && c.measureText(text).width > maxW && sz > minSize) {
+        sz--;
+        c.font = `${weight} ${sz}px ${font}`;
+      }
+      const w = c.measureText(text).width;
+      c.restore();
+      return { size: sz, width: w };
+    }
+
+    function drawChalkText(c, text, x, y, size, color, weight = '600', align = 'center', font = FONT_UI, alpha = 1.0, maxW = null) {
+      if (!text || alpha <= 0.005) return 0;
+      const fitted = maxW ? fitChalkSize(c, String(text), size, maxW, weight, font) : { size, width: 0 };
+      c.save();
+      c.globalAlpha = clamp(alpha, 0, 1);
+      c.font = `${weight} ${fitted.size}px ${font}`;
+      c.textAlign = align;
+      c.textBaseline = 'middle';
+      c.shadowColor = 'rgba(255, 255, 255, 0.16)';
+      c.shadowBlur = 2.5;
+      c.fillStyle = color;
+      if (maxW) c.fillText(String(text), x, y, maxW);
+      else c.fillText(String(text), x, y);
+      const w = maxW ? Math.min(maxW, c.measureText(String(text)).width) : c.measureText(String(text)).width;
+      c.restore();
+      return w;
+    }
+
+    function drawTypewriterText(c, text, x, y, size, color, progress, weight = '600', align = 'center', maxW = 940) {
+      if (!text || progress <= 0) return;
+      const str = String(text);
+      const fitted = fitChalkSize(c, str, size, maxW, weight, FONT_UI);
+      const p = clamp(progress, 0, 1);
+      const nChars = Math.ceil(p * str.length);
+      const shown = str.slice(0, nChars);
+      drawChalkText(c, shown, x, y, fitted.size, color, weight, align, FONT_UI, 1.0);
+
+      if (p > 0.02 && p < 0.99) {
+        c.save();
+        c.font = `${weight} ${fitted.size}px ${FONT_UI}`;
+        const fullW = c.measureText(str).width;
+        const partW = c.measureText(shown).width;
+        let tipX = x;
+        if (align === 'center') tipX = x - fullW / 2 + partW + 8;
+        else if (align === 'left') tipX = x + partW + 8;
+        c.fillStyle = '#FFFFFF';
+        c.globalAlpha = 0.85;
+        c.beginPath();
+        c.arc(tipX, y, 4.5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+    }
+
+    function wrapChalkLines(c, text, maxW, size, weight = '600', font = FONT_UI) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let cur = '';
+      c.save();
+      c.font = `${weight} ${size}px ${font}`;
+      for (const wd of words) {
+        const cand = cur ? `${cur} ${wd}` : wd;
+        if (c.measureText(cand).width <= maxW || !cur) cur = cand;
+        else { lines.push(cur); cur = wd; }
+      }
+      if (cur) lines.push(cur);
+      c.restore();
+      return lines.length ? lines : [''];
+    }
+
+    function drawWavyUnderline(c, cx, y, width, color, progress = 1.0) {
+      const p = clamp(progress, 0, 1);
+      if (p <= 0) return;
+      const x0 = cx - width / 2;
+      const drawW = width * p;
+      c.save();
+      c.strokeStyle = color;
+      c.lineWidth = 4.2;
+      c.lineCap = 'round';
+      c.shadowColor = 'rgba(255,255,255,0.14)';
+      c.shadowBlur = 2;
+      c.beginPath();
+      for (let dx = 0; dx <= drawW; dx += 6) {
+        const wy = y + Math.sin(dx * 0.11) * 3.4;
+        if (dx === 0) c.moveTo(x0 + dx, wy);
+        else c.lineTo(x0 + dx, wy);
+      }
+      c.stroke();
+      c.restore();
+    }
+
+    function drawChalkOval(c, cx, cy, rx, ry, color, progress = 1.0, lineW = 5.0) {
+      const p = clamp(progress, 0, 1);
+      if (p <= 0) return;
+      c.save();
+      c.strokeStyle = color;
+      c.lineWidth = lineW;
+      c.lineCap = 'round';
+      c.shadowColor = 'rgba(255,255,255,0.16)';
+      c.shadowBlur = 2.5;
+      c.beginPath();
+      const maxAng = p * Math.PI * 2.08;
+      const steps = Math.max(8, Math.ceil(64 * p));
+      for (let i = 0; i <= steps; i++) {
+        const a = -0.35 + (i / steps) * maxAng;
+        const wob = 1.0 + 0.025 * Math.sin(a * 3.0);
+        const px = cx + Math.cos(a) * rx * wob;
+        const py = cy + Math.sin(a) * ry * (2.0 - wob);
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.stroke();
+      c.restore();
+    }
+
+    function drawChalkArrow(c, x0, y0, x1, y1, color, progress = 1.0, lineW = 4.5) {
+      const p = clamp(progress, 0, 1);
+      if (p <= 0) return;
+      const ex = x0 + (x1 - x0) * p;
+      const ey = y0 + (y1 - y0) * p;
+      c.save();
+      c.strokeStyle = color;
+      c.lineWidth = lineW;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(ex, ey);
+      c.stroke();
+      if (p > 0.75) {
+        const ang = Math.atan2(y1 - y0, x1 - x0);
+        const head = 15 * clamp((p - 0.75) / 0.25, 0, 1);
+        c.beginPath();
+        c.moveTo(ex - head * Math.cos(ang - 0.48), ey - head * Math.sin(ang - 0.48));
+        c.lineTo(ex, ey);
+        c.lineTo(ex - head * Math.cos(ang + 0.48), ey - head * Math.sin(ang + 0.48));
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawCircularBrandBadge(c, cx, cy, diameter, alpha = 1.0) {
+      if (!brandReady || alpha <= 0.01) return;
+      const r = diameter / 2;
+      c.save();
+      c.globalAlpha = clamp(alpha, 0, 1);
+      c.shadowColor = 'rgba(0, 0, 0, 0.48)';
+      c.shadowBlur = 14;
+      c.shadowOffsetY = 4;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.closePath();
+      c.clip();
+      c.drawImage(brandImg, cx - r, cy - r, diameter, diameter);
+      c.restore();
+
+      c.save();
+      c.globalAlpha = clamp(alpha, 0, 1);
+      c.strokeStyle = 'rgba(212, 185, 81, 0.42)';
+      c.lineWidth = 2.0;
+      c.beginPath();
+      c.arc(cx, cy, r + 0.5, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+
+    function drawBoardHeader(c, badgeText) {
+      if (IS_WIDE) {
+        drawCircularBrandBadge(c, 88, 76, 68, 1.0);
+        drawChalkText(c, 'Taiwan Chinese Lab', 138, 63, 25, COL.white, '700', 'left', FONT_UI, 0.96);
+        drawChalkText(c, '台灣中文研究室  ·  繁體華語', 138, 93, 19, COL.muted, '600', 'left', FONT_ZH, 0.90);
+        if (badgeText) drawChalkText(c, badgeText, W - 64, 78, 24, COL.gold, '700', 'right', FONT_UI, 0.92, 620);
+        c.save();
+        c.strokeStyle = 'rgba(220, 229, 220, 0.13)';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(56, 126);
+        c.lineTo(W - 56, 126);
+        c.stroke();
+        c.restore();
+      } else {
+        drawCircularBrandBadge(c, 104, 102, 80, 1.0);
+        drawChalkText(c, 'Taiwan Chinese Lab', 160, 88, 28, COL.white, '700', 'left', FONT_UI, 0.96);
+        drawChalkText(c, '台灣中文研究室  ·  繁體華語', 160, 122, 22, COL.muted, '600', 'left', FONT_ZH, 0.90);
+        if (badgeText) drawChalkText(c, badgeText, W - 64, 104, 24, COL.gold, '700', 'right', FONT_UI, 0.92, 340);
+        c.save();
+        c.strokeStyle = 'rgba(220, 229, 220, 0.13)';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(62, 160);
+        c.lineTo(W - 62, 160);
+        c.stroke();
+        c.restore();
+      }
+    }
+
+    function drawHanziPhrase(c, phrase, cx, cy, charSize, color, progress = 1.0, gap = 12) {
+      const chars = Array.from(String(phrase || ''));
+      if (!chars.length) return;
+      const maxPhraseW = IS_WIDE ? 780 : 920;
+      let curSize = charSize;
+      const estW = chars.reduce((acc, ch) => acc + curSize * ('，、！？…～?!'.includes(ch) ? 0.54 : 1.0), 0) + (chars.length - 1) * gap;
+      if (estW > maxPhraseW) {
+        curSize = Math.floor(curSize * (maxPhraseW / estW));
+      }
+
+      let totalStrokes = 0;
+      const charInfos = chars.map(ch => {
+        const isPunct = '，、！？…～?!'.includes(ch);
+        const info = HANZI_CACHE[ch] || null;
+        const stCount = info ? info.count : (isPunct ? 1 : 4);
+        const widthFactor = isPunct ? 0.54 : 1.0;
+        totalStrokes += stCount;
+        return { ch, info, stCount, isPunct, widthFactor };
+      });
+
+      const p = clamp(progress, 0, 1);
+      if (p <= 0) return;
+
+      const totalW = charInfos.reduce((acc, it) => acc + curSize * it.widthFactor, 0) + (chars.length - 1) * gap;
+      let curX = cx - totalW / 2;
+      const targetStrokeFloat = p * totalStrokes;
+
+      let strokeCursor = 0;
+      let nibPos = null;
+
+      for (let idx = 0; idx < charInfos.length; idx++) {
+        const { ch, info, stCount, isPunct, widthFactor } = charInfos[idx];
+        const cellW = curSize * widthFactor;
+        const x0 = curX;
+        const y0 = cy - curSize / 2;
+        curX += cellW + gap;
+
+        if (!info) {
+          // Smooth diagonal chalk-mask write fallback (100% offline-safe DFKai-SB calligraphy)
+          const localP = clamp((targetStrokeFloat - strokeCursor) / stCount, 0, 1);
+          if (localP > 0) {
+            c.save();
+            if (localP < 0.99 && !isPunct) {
+              c.beginPath();
+              c.rect(x0 - 8, y0 - 8, (cellW + 16) * localP, curSize + 16);
+              c.clip();
+              nibPos = { x: x0 + cellW * localP, y: cy + Math.sin(localP * Math.PI * 3) * (curSize * 0.22) };
+            }
+            drawChalkText(c, ch, x0 + cellW * 0.5, cy, curSize * (isPunct ? 0.78 : 0.90), color, '700', 'center', FONT_ZH, isPunct ? localP : 1.0);
+            c.restore();
+          }
+          strokeCursor += stCount;
+          continue;
+        }
+
+        const scale = curSize / 1024.0;
+        const localTarget = targetStrokeFloat - strokeCursor;
+
+        if (localTarget > 0) {
+          for (let s = 0; s < info.count; s++) {
+            if (localTarget <= s) break;
+            const subP = clamp(localTarget - s, 0, 1);
+
+            c.save();
+            c.translate(x0, y0 + curSize * (900.0 / 1024.0));
+            c.scale(scale, -scale);
+
+            if (subP >= 0.999) {
+              c.fillStyle = color;
+              c.shadowColor = 'rgba(255,255,255,0.18)';
+              c.shadowBlur = 2;
+              c.fill(info.paths[s]);
+            } else {
+              c.clip(info.paths[s]);
+              const med = info.medians[s];
+              const targetLen = subP * med.total;
+              c.strokeStyle = color;
+              c.lineWidth = 155;
+              c.lineCap = 'round';
+              c.lineJoin = 'round';
+              c.beginPath();
+              let tipDataX = med.pts[0][0];
+              let tipDataY = med.pts[0][1];
+              c.moveTo(tipDataX, tipDataY);
+              for (const seg of med.segs) {
+                if (targetLen >= seg.acc + seg.len) {
+                  c.lineTo(seg.x1, seg.y1);
+                  tipDataX = seg.x1;
+                  tipDataY = seg.y1;
+                } else if (targetLen > seg.acc) {
+                  const frac = (targetLen - seg.acc) / seg.len;
+                  tipDataX = seg.x0 + (seg.x1 - seg.x0) * frac;
+                  tipDataY = seg.y0 + (seg.y1 - seg.y0) * frac;
+                  c.lineTo(tipDataX, tipDataY);
+                  break;
+                } else break;
+              }
+              c.stroke();
+              nibPos = { x: x0 + tipDataX * scale, y: y0 + curSize * (900.0 / 1024.0) - tipDataY * scale };
+            }
+            c.restore();
+          }
+        }
+        strokeCursor += stCount;
+      }
+
+      if (nibPos && p < 0.995) {
+        c.save();
+        c.fillStyle = '#FFFFFF';
+        c.shadowColor = '#FFFFFF';
+        c.shadowBlur = 10;
+        c.beginPath();
+        c.arc(nibPos.x, nibPos.y, 6.5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+    }
+
+    // --- Built-in 20-Doodle Hand-Drawn Chalk Library ---
+    function drawChalkDoodle(c, name, cx, cy, p, opts = {}) {
+      if (!name || p <= 0) return;
+      c.save();
+      c.globalAlpha *= clamp(p * 1.25, 0, 1);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      const label = opts.label || '';
+      const quiz = Boolean(opts.quiz);
+
+      if (name === 'stick_pair') {
+        const lx = cx - 120, ly = cy + 6, rx = cx + 125, ry = cy + 6;
+        c.strokeStyle = COL.white;
+        c.lineWidth = 4.4;
+        for (const [fx, armR] of [[lx, 26], [rx, -26]]) {
+          c.beginPath(); c.arc(fx, ly - 44, 21, 0, Math.PI * 2); c.stroke();
+          c.beginPath();
+          c.moveTo(fx, ly - 23); c.lineTo(fx, ly + 36);
+          c.moveTo(fx - 20, ly - 2); c.lineTo(fx + armR, ly - 8);
+          c.moveTo(fx, ly + 36); c.lineTo(fx - 17, ly + 72);
+          c.moveTo(fx, ly + 36); c.lineTo(fx + 17, ly + 72);
+          c.stroke();
+        }
+        c.strokeStyle = COL.gold;
+        c.lineWidth = 3.4;
+        c.beginPath(); c.roundRect(cx - 108, cy - 112, 216, 48, 16); c.stroke();
+        drawChalkText(c, label || '你好嗎？', cx, cy - 87, 25, COL.gold, '700', 'center', FONT_ZH);
+        drawChalkText(c, opts.tag || '?!', rx + 36, ry - 66, 34, COL.coral, '800', 'center', FONT_UI);
+      } else if (name === 'tone_compare') {
+        c.strokeStyle = COL.blue;
+        c.lineWidth = 4.6;
+        c.beginPath(); c.moveTo(cx - 95, cy - 14); c.lineTo(cx - 52, cy + 28); c.lineTo(cx - 10, cy - 20); c.stroke();
+        drawChalkText(c, '+', cx + 14, cy + 4, 34, COL.white, '700');
+        c.beginPath(); c.moveTo(cx + 38, cy - 14); c.lineTo(cx + 76, cy + 28); c.lineTo(cx + 114, cy - 20); c.stroke();
+        if (label) drawChalkText(c, label, cx, cy + 62, 26, COL.mint, '700', 'center', FONT_UI);
+      } else if (name === 'thumbs_up' || name === 'speech_bubble') {
+        c.strokeStyle = COL.blue;
+        c.lineWidth = 4.4;
+        c.beginPath(); c.roundRect(cx - 128, cy - 46, 256, 92, 26); c.stroke();
+        drawChalkText(c, label || (name === 'thumbs_up' ? '👍  超讚!' : '「你好！」'), cx, cy, 40, COL.gold, '800', 'center', FONT_UI);
+        c.strokeStyle = COL.mint;
+        c.lineWidth = 3.5;
+        for (const [dx, dy] of [[-154, -30], [154, -30], [-150, 30], [150, 30]]) {
+          c.beginPath(); c.arc(cx + dx, cy + dy, 4.5, 0, Math.PI * 2); c.stroke();
+        }
+      } else if (name === 'star_burst' || name === 'lightbulb') {
+        c.strokeStyle = COL.gold;
+        c.lineWidth = 4.4;
+        if (name === 'star_burst') {
+          c.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const ang = -Math.PI / 2 + i * (Math.PI / 5);
+            const rad = i % 2 === 0 ? 52 : 22;
+            const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+            if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath(); c.stroke();
+        } else {
+          c.beginPath(); c.arc(cx, cy - 12, 34, Math.PI * 0.72, Math.PI * 2.28); c.stroke();
+          c.strokeRect(cx - 16, cy + 20, 32, 20);
+          c.beginPath(); c.moveTo(cx - 12, cy + 48); c.lineTo(cx + 12, cy + 48); c.stroke();
+        }
+        c.strokeStyle = COL.mint;
+        c.lineWidth = 3.6;
+        for (const [x0, y0, x1, y1] of [[-86, -34, -64, -22], [86, -34, 64, -22], [-78, 34, -56, 22], [78, 34, 56, 22]]) {
+          c.beginPath(); c.moveTo(cx + x0, cy + y0); c.lineTo(cx + x1, cy + y1); c.stroke();
+        }
+      } else if (name === 'tea_cup') {
+        c.strokeStyle = COL.white;
+        c.lineWidth = 4.4;
+        c.beginPath();
+        c.moveTo(cx - 38, cy - 36); c.lineTo(cx - 28, cy + 50); c.lineTo(cx + 28, cy + 50); c.lineTo(cx + 38, cy - 36);
+        c.closePath(); c.stroke();
+        c.strokeStyle = COL.gold;
+        c.beginPath(); c.moveTo(cx - 42, cy - 36); c.lineTo(cx + 42, cy - 36);
+        c.moveTo(cx + 8, cy - 36); c.lineTo(cx + 22, cy - 72); c.stroke();
+        c.fillStyle = COL.white;
+        for (const [bx, by] of [[-14, 34], [0, 38], [14, 34], [-7, 22], [9, 22]]) {
+          c.beginPath(); c.arc(cx + bx, cy + by, 5.5, 0, Math.PI * 2); c.fill();
+        }
+      } else if (name === 'noodle_bowl' || name === 'coffee_cup') {
+        c.strokeStyle = COL.white;
+        c.lineWidth = 4.4;
+        c.beginPath(); c.arc(cx, cy + 10, 54, 0, Math.PI); c.closePath(); c.stroke();
+        c.beginPath(); c.moveTo(cx - 24, cy + 64); c.lineTo(cx + 24, cy + 64); c.stroke();
+        if (name === 'noodle_bowl') {
+          c.strokeStyle = COL.gold;
+          c.beginPath(); c.moveTo(cx - 12, cy + 4); c.lineTo(cx + 56, cy - 36); c.moveTo(cx + 4, cy + 6); c.lineTo(cx + 66, cy - 22); c.stroke();
+        } else {
+          c.beginPath(); c.arc(cx + 54, cy + 26, 16, -Math.PI * 0.5, Math.PI * 0.5); c.stroke();
+        }
+        c.strokeStyle = COL.softWhite;
+        c.lineWidth = 3.2;
+        for (const sx of [-24, 0, 24]) {
+          c.beginPath(); c.moveTo(cx + sx, cy - 8); c.quadraticCurveTo(cx + sx - 10, cy - 26, cx + sx, cy - 44); c.stroke();
+        }
+      } else if (name === 'umbrella_heart') {
+        c.strokeStyle = COL.blue;
+        c.lineWidth = 3.4;
+        for (const [rx, ry] of [[-96, -40], [-74, 4], [84, -36], [96, 8]]) {
+          c.beginPath(); c.moveTo(cx + rx, cy + ry); c.lineTo(cx + rx - 8, cy + ry + 18); c.stroke();
+        }
+        c.strokeStyle = COL.white;
+        c.lineWidth = 4.4;
+        c.beginPath(); c.arc(cx, cy - 4, 52, Math.PI, 0); c.closePath(); c.stroke();
+        c.beginPath(); c.moveTo(cx, cy - 4); c.lineTo(cx, cy + 48); c.arc(cx + 10, cy + 48, 10, Math.PI, 0, true); c.stroke();
+        if (quiz) {
+          c.strokeStyle = COL.coral; c.lineWidth = 3.6;
+          c.beginPath(); c.roundRect(cx + 68, cy - 28, 128, 48, 14); c.stroke();
+          drawChalkText(c, label || 'Nói gì?!', cx + 132, cy - 3, 25, COL.coral, '800', 'center', FONT_UI);
+        } else {
+          c.strokeStyle = COL.coral; c.lineWidth = 4.2;
+          c.beginPath(); c.moveTo(cx + 95, cy + 28);
+          c.bezierCurveTo(cx + 62, cy + 6, cx + 65, cy - 22, cx + 95, cy - 4);
+          c.bezierCurveTo(cx + 125, cy - 22, cx + 128, cy + 6, cx + 95, cy + 28);
+          c.stroke();
+        }
+      } else if (name === 'outfit_shirt') {
+        c.strokeStyle = COL.white; c.lineWidth = 4.4;
+        c.beginPath();
+        c.moveTo(cx - 26, cy - 42); c.lineTo(cx - 58, cy - 26); c.lineTo(cx - 46, cy + 4);
+        c.lineTo(cx - 28, cy - 6); c.lineTo(cx - 28, cy + 48); c.lineTo(cx + 28, cy + 48);
+        c.lineTo(cx + 28, cy - 6); c.lineTo(cx + 46, cy + 4); c.lineTo(cx + 58, cy - 26);
+        c.lineTo(cx + 26, cy - 42); c.quadraticCurveTo(cx, cy - 28, cx - 26, cy - 42); c.stroke();
+        c.strokeStyle = COL.gold; c.lineWidth = 3.5;
+        for (const sx of [cx - 95, cx + 95]) {
+          c.beginPath(); c.moveTo(sx, cy - 20); c.lineTo(sx, cy + 16); c.moveTo(sx - 18, cy - 2); c.lineTo(sx + 18, cy - 2); c.stroke();
+        }
+      } else if (name === 'line_chat' || name === 'phone_call') {
+        c.strokeStyle = COL.white; c.lineWidth = 4.2;
+        c.beginPath(); c.roundRect(cx - 44, cy - 60, 88, 120, 14); c.stroke();
+        c.strokeStyle = COL.mint; c.lineWidth = 3.5;
+        c.beginPath(); c.roundRect(cx - 28, cy - 32, 62, 30, 10); c.stroke();
+        drawChalkText(c, label || (name === 'line_chat' ? 'LINE' : 'Alo?'), cx + 3, cy - 17, 20, COL.mint, '800', 'center', FONT_UI);
+      } else if (name === 'clock_watch') {
+        c.strokeStyle = COL.gold; c.lineWidth = 4.4;
+        c.beginPath(); c.arc(cx, cy, 48, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = COL.white;
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 26); c.moveTo(cx, cy); c.lineTo(cx + 22, cy + 10); c.stroke();
+      } else if (name === 'office_desk') {
+        c.strokeStyle = COL.white; c.lineWidth = 4.2;
+        c.strokeRect(cx - 48, cy - 42, 96, 56);
+        c.beginPath(); c.moveTo(cx - 72, cy + 32); c.lineTo(cx + 72, cy + 32); c.stroke();
+        if (label) drawChalkText(c, label, cx, cy - 14, 24, COL.gold, '700', 'center', FONT_ZH);
+      } else if (name === 'wallet_coins') {
+        c.strokeStyle = COL.gold; c.lineWidth = 4.2;
+        c.beginPath(); c.roundRect(cx - 56, cy - 32, 112, 68, 12); c.stroke();
+        c.beginPath(); c.arc(cx + 28, cy + 2, 12, 0, Math.PI * 2); c.stroke();
+        drawChalkText(c, label || 'NT$', cx - 18, cy + 2, 26, COL.mint, '800', 'center', FONT_UI);
+      } else if (name === 'bow_apology' || name === 'hand_wave') {
+        c.strokeStyle = COL.white; c.lineWidth = 4.4;
+        c.beginPath(); c.arc(cx - 18, cy - 36, 20, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.moveTo(cx - 18, cy - 16); c.lineTo(cx + 8, cy + 32); c.lineTo(cx - 12, cy + 70);
+        c.moveTo(cx + 8, cy + 32); c.lineTo(cx + 24, cy + 70); c.stroke();
+        c.strokeStyle = COL.gold;
+        c.beginPath(); c.arc(cx + 38, cy - 32, 18, -0.8, 0.8); c.stroke();
+      } else if (name === 'check_cross') {
+        c.strokeStyle = COL.mint; c.lineWidth = 5.5;
+        c.beginPath(); c.moveTo(cx - 95, cy + 4); c.lineTo(cx - 70, cy + 28); c.lineTo(cx - 32, cy - 22); c.stroke();
+        c.strokeStyle = COL.coral;
+        c.beginPath(); c.moveTo(cx + 40, cy - 22); c.lineTo(cx + 88, cy + 26); c.moveTo(cx + 88, cy - 22); c.lineTo(cx + 40, cy + 26); c.stroke();
+      } else if (name === 'gift_box') {
+        c.strokeStyle = COL.coral; c.lineWidth = 4.2;
+        c.strokeRect(cx - 44, cy - 22, 88, 66);
+        c.beginPath(); c.moveTo(cx, cy - 22); c.lineTo(cx, cy + 44); c.moveTo(cx - 44, cy + 10); c.lineTo(cx + 44, cy + 10); c.stroke();
+        c.strokeStyle = COL.gold;
+        c.beginPath(); c.arc(cx - 14, cy - 32, 12, 0, Math.PI * 2); c.arc(cx + 14, cy - 32, 12, 0, Math.PI * 2); c.stroke();
+      } else {
+        // 'confused_face' default
+        c.strokeStyle = COL.coral; c.lineWidth = 4.4;
+        c.beginPath(); c.arc(cx - 16, cy, 38, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(cx - 30, cy - 8, 4, 0, Math.PI * 2); c.arc(cx - 2, cy - 8, 4, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(cx - 16, cy + 16, 12, 0, Math.PI * 2); c.stroke();
+        drawChalkText(c, label || '?!', cx + 56, cy - 4, 52, COL.gold, '800', 'center', FONT_UI);
+      }
+      c.restore();
+    }
+
+    function drawConfettiBurst(c, cx, cy, elapsed) {
+      if (elapsed <= 0 || elapsed > 1.8) return;
+      const p = clamp(elapsed / 1.4, 0, 1);
+      const fade = 1.0 - clamp((elapsed - 0.85) / 0.85, 0, 1);
+      const colors = [COL.gold, COL.coral, COL.blue, COL.mint, COL.white];
+      c.save();
+      c.globalAlpha = fade;
+      for (let i = 0; i < 32; i++) {
+        const ang = (i / 32) * Math.PI * 2 + (i % 3) * 0.19;
+        const speed = 130 + (i * 37) % 210;
+        const dist = easeOut(p) * speed;
+        const gravity = 85 * p * p;
+        const px = cx + Math.cos(ang) * dist;
+        const py = cy + Math.sin(ang) * dist * 0.72 + gravity;
+        c.fillStyle = colors[i % colors.length];
+        c.beginPath();
+        c.arc(px, py, 5 + (i % 4), 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    function drawWoodenEraserProp(c, x, y, angleRad = -0.24) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(angleRad);
+      c.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      c.beginPath(); c.roundRect(-96, -46, 198, 108, 14); c.fill();
+      c.fillStyle = '#E8E6DF';
+      c.beginPath(); c.roundRect(-95, 16, 190, 38, 10); c.fill();
+      c.fillStyle = '#7E5229';
+      c.beginPath(); c.roundRect(-95, -24, 190, 46, 10); c.fill();
+      c.fillStyle = '#A67442';
+      c.beginPath(); c.roundRect(-95, -50, 190, 56, 12); c.fill();
+      c.strokeStyle = '#6B431E'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-72, -22); c.lineTo(72, -22); c.stroke();
+      c.restore();
+    }
+
+    const EV_BY_ID = {};
+    for (const ev of TDATA.events || []) {
+      if (ev.id) EV_BY_ID[ev.id] = ev;
+    }
+
+    function evProgress(id, t, durOverride = null) {
+      const ev = EV_BY_ID[id];
+      if (!ev) return 1.0;
+      const s = ev.start;
+      const d = durOverride !== null ? durOverride : Math.max(0.42, (ev.speech_end || ev.end) - s);
+      return clamp((t - s) / d, 0, 1);
+    }
+
+    function sinceEv(id, t) {
+      const ev = EV_BY_ID[id];
+      if (!ev) return 999;
+      return t - ev.start;
+    }
+
+    function renderSceneContent(c, sceneName, t) {
+      const sc = (LESSON.scenes && LESSON.scenes[sceneName]) || {};
+      const bounds = (TDATA.scenes && TDATA.scenes[sceneName]) || { start: 0, end: 8 };
+      const tScene = Math.max(0, t - bounds.start);
+      const mode = sc.mode || 'phrase';
+      const cx = W / 2;
+      const headY = IS_WIDE ? 186 : 232;
+      const waveY = headY + 42;
+      const maxLineW = IS_WIDE ? 1740 : 940;
+
+      drawBoardHeader(c, sc.badge || '');
+
+      if (mode === 'hook' || mode === 'phrase' || mode === 'bonus') {
+        drawTypewriterText(c, sc.headline || '', cx, headY, IS_WIDE ? 44 : 47, COL.gold, clamp(tScene / 0.80, 0, 1), '700', 'center', maxLineW);
+        drawWavyUnderline(c, cx, waveY, Math.min(maxLineW * 0.78, Math.max(420, (sc.headline || '').length * 22)), COL.gold, clamp((tScene - 0.35) / 0.45, 0, 1));
+
+        const zhX = IS_WIDE ? 520 : 540;
+        const zhY = IS_WIDE ? 520 : 715;
+        const dX = IS_WIDE ? 520 : 540;
+        const dY = IS_WIDE ? 315 : 445;
+
+        if (sc.doodle) drawChalkDoodle(c, sc.doodle, dX, dY, clamp((tScene - 0.15) / 0.70, 0, 1), sc.doodle_opts || {});
+
+        const pZh = sc.zh_id ? evProgress(sc.zh_id, t, 0.90) : clamp((tScene - 0.3) / 0.8, 0, 1);
+        if (pZh > 0 && sc.hanzi) {
+          drawHanziPhrase(c, sc.hanzi, zhX, zhY, sc.hanzi_size || (IS_WIDE ? 142 : 152), COL.white, pZh, 16);
+          drawChalkText(c, sc.pinyin_gloss || '', zhX, zhY + (IS_WIDE ? 132 : 150), IS_WIDE ? 38 : 44, COL.gold, '700', 'center', FONT_UI, clamp((pZh - 0.35) / 0.4, 0, 1), IS_WIDE ? 860 : 940);
+        }
+
+        const pNote = sc.note_event ? clamp(sinceEv(sc.note_event, t) / 0.70, 0, 1) : clamp((tScene - 1.2) / 0.65, 0, 1);
+        const noteX = IS_WIDE ? 1380 : 540;
+        const n1Y = IS_WIDE ? 430 : 1000;
+        const n2Y = IS_WIDE ? 590 : 1105;
+        const nMaxW = IS_WIDE ? 780 : 930;
+
+        if (pNote > 0) {
+          const n1 = sc.ok_note || sc.note1 || '';
+          const n1Col = resolveCol(sc.note1_color || (sc.ok_note ? 'mint' : 'mint'));
+          if (n1) drawChalkText(c, n1, noteX, n1Y, IS_WIDE ? 34 : 36, n1Col, '700', 'center', FONT_UI, pNote, nMaxW);
+
+          const n2 = sc.warn_note || sc.note2 || '';
+          const n2Col = resolveCol(sc.note2_color || (sc.warn_note ? 'coral' : 'softWhite'));
+          const pN2 = sc.warn_event ? clamp(sinceEv(sc.warn_event, t) / 0.55, 0, 1) : pNote;
+          if (n2 && pN2 > 0) {
+            const w2 = drawChalkText(c, n2, noteX, n2Y, IS_WIDE ? 36 : 38, n2Col, mode === 'hook' ? '800' : '700', 'center', FONT_UI, pN2, nMaxW);
+            if (sc.warn_oval || sc.oval_note === 2) {
+              const rx = Math.min(nMaxW * 0.52, Math.max(280, w2 * 0.56));
+              const ovP = clamp((pN2 - 0.3) / 0.5, 0, 1);
+              drawChalkOval(c, noteX, n2Y, rx, 52, n2Col, ovP, 4.5);
+            }
+          }
+          if (sc.oval_note === 1 && n1) {
+            drawChalkOval(c, noteX, n1Y, Math.min(nMaxW * 0.52, 420), 50, n1Col, clamp((pNote - 0.3) / 0.5, 0, 1), 4.5);
+          }
+        }
+      } else if (mode === 'compare_roadmap' || mode === 'roadmap') {
+        drawTypewriterText(c, sc.headline || '', cx, headY, IS_WIDE ? 44 : 46, COL.gold, clamp(tScene / 0.75, 0, 1), '700', 'center', maxLineW);
+        drawWavyUnderline(c, cx, waveY, Math.min(maxLineW * 0.78, 680), COL.gold, clamp((tScene - 0.35) / 0.4, 0, 1));
+
+        const left = sc.left || {};
+        const right = sc.right || {};
+        const pComp = clamp((tScene - 0.20) / 0.65, 0, 1);
+        const lx = IS_WIDE ? 440 : 300;
+        const rx = IS_WIDE ? 880 : 780;
+        const cardY = IS_WIDE ? 390 : 420;
+
+        if (left.zh || right.zh) {
+          drawChalkText(c, left.zh || '', lx, cardY, IS_WIDE ? 78 : 88, resolveCol(left.color || 'mint'), '700', 'center', FONT_ZH, pComp, 400);
+          drawChalkText(c, left.sub || '', lx, cardY + 110, 29, resolveCol(left.color || 'mint'), '700', 'center', FONT_UI, pComp, 410);
+          if (sc.arrow) drawChalkArrow(c, lx + 145, cardY, rx - 145, cardY, COL.blue, clamp((tScene - 0.45) / 0.4, 0, 1), 4.5);
+          const rightW = drawChalkText(c, right.zh || '', rx, cardY, IS_WIDE ? 78 : 88, resolveCol(right.color || 'blue'), '700', 'center', FONT_ZH, pComp, 400);
+          drawChalkText(c, right.sub || '', rx, cardY + 110, 29, resolveCol(right.color || 'blue'), '700', 'center', FONT_UI, pComp, 410);
+          if (right.oval) {
+            const rOvalRx = Math.min(205, Math.max(120, rightW * 0.54 + 24));
+            drawChalkOval(c, rx, cardY, rOvalRx, 62, resolveCol(right.oval_color || 'mint'), clamp((tScene - 0.55) / 0.4, 0, 1), 4.4);
+          }
+        }
+
+        const heroX = IS_WIDE ? 1420 : 540;
+        const heroY = IS_WIDE ? 460 : 770;
+        const pHero = sc.teaser_event ? clamp((tScene - 0.85) / 0.55, 0, 1) : clamp((tScene - 1.25) / 0.55, 0, 1);
+        if (pHero > 0) {
+          const scPop = 0.86 + 0.14 * easeOut(pHero);
+          c.save(); c.translate(heroX, heroY); c.scale(scPop, scPop);
+          drawChalkText(c, sc.hero_title || '', 0, 0, IS_WIDE ? 78 : 92, COL.gold, '800', 'center', FONT_UI, pHero, IS_WIDE ? 760 : 940);
+          c.restore();
+          drawChalkText(c, sc.hero_sub || '', heroX, heroY + 110, IS_WIDE ? 34 : 40, COL.white, '600', 'center', FONT_UI, pHero, IS_WIDE ? 780 : 940);
+          if (sc.teaser) {
+            drawChalkOval(c, heroX, heroY + 255, IS_WIDE ? 375 : 445, 72, COL.coral, clamp((pHero - 0.25) / 0.55, 0, 1), 4.5);
+            drawChalkText(c, sc.teaser, heroX, heroY + 255, IS_WIDE ? 32 : 36, COL.coral, '700', 'center', FONT_UI, pHero, IS_WIDE ? 690 : 840);
+          }
+        }
+      } else if (mode === 'shadow_list') {
+        const fastEv = sc.fast_intro_id ? EV_BY_ID[sc.fast_intro_id] : null;
+        const inFast = Boolean(fastEv && t >= fastEv.start);
+        const hTxt = inFast && sc.headline_fast ? sc.headline_fast : (sc.headline || '');
+        const hCol = inFast ? COL.coral : resolveCol(sc.headline_color || 'gold');
+        drawChalkText(c, hTxt, cx, headY, IS_WIDE ? 44 : 46, hCol, '800', 'center', FONT_UI, 1.0, maxLineW);
+        drawWavyUnderline(c, cx, waveY, Math.min(maxLineW * 0.78, 760), hCol, 1.0);
+
+        const rows = sc.rows || [];
+        const nRows = Math.max(1, rows.length);
+        const startY = IS_WIDE ? 330 : 415;
+        const availH = IS_WIDE ? 520 : 960;
+        const stepY = Math.min(208, Math.floor(availH / nRows));
+
+        for (let i = 0; i < nRows; i++) {
+          const rw = rows[i];
+          const ry = startY + i * stepY;
+          const sEv = rw.slow_id ? EV_BY_ID[rw.slow_id] : null;
+          const fEv = rw.fast_id ? EV_BY_ID[rw.fast_id] : null;
+          const rowAlpha = sEv ? clamp((t - (sEv.start - 0.10)) / 0.25, 0, 1) : clamp((tScene - i * 0.08) / 0.25, 0, 1);
+          if (rowAlpha <= 0.01) continue;
+
+          const baseX = IS_WIDE ? 220 : 76;
+          const zhX = IS_WIDE ? 315 : 168;
+          const zhSize = nRows >= 5 ? 68 : 74;
+          const pyX = IS_WIDE ? 860 : 598;
+          const pyMax = IS_WIDE ? 820 : 405;
+
+          drawChalkText(c, `${rw.r || i + 1}.`, baseX, ry, 42, COL.blue, '800', 'left', FONT_UI, rowAlpha);
+          const zhW = drawChalkText(c, rw.zh, zhX, ry, zhSize, COL.white, '700', 'left', FONT_ZH, rowAlpha, IS_WIDE ? 520 : 400);
+          drawChalkText(c, rw.py || '', pyX, ry - 18, 35, COL.gold, '700', 'left', FONT_UI, rowAlpha, pyMax);
+          drawChalkText(c, rw.vi || '', pyX, ry + 24, 30, COL.softWhite, '500', 'left', FONT_UI, rowAlpha * 0.92, pyMax);
+
+          // Highlight oval on active fast OR slow beat
+          const nextFast = i + 1 < nRows && rows[i + 1].fast_id ? EV_BY_ID[rows[i + 1].fast_id] : null;
+          const fastEnd = nextFast ? (nextFast.start - 0.03) : (fEv ? fEv.end : 0);
+          const activeFast = Boolean(fEv && t >= fEv.start - 0.03 && t < fastEnd);
+          const activeSlow = Boolean(!inFast && sEv && t >= sEv.start - 0.03 && t < (sEv.speech_end || sEv.end));
+          if (activeFast || activeSlow) {
+            const ovStart = activeFast ? fEv.start : sEv.start;
+            const hopP = clamp((t - (ovStart - 0.03)) / 0.16, 0, 1);
+            const ovalRx = Math.max(112, zhW * 0.52 + 18);
+            drawChalkOval(c, zhX + zhW * 0.5, ry, ovalRx, 49, activeFast ? COL.coral : COL.gold, hopP, 5.0);
+          }
+        }
+      } else if (mode === 'quiz') {
+        const cdEv = sc.cd_id ? EV_BY_ID[sc.cd_id] : null;
+        const ansEv = sc.ans_id ? EV_BY_ID[sc.ans_id] : null;
+
+        drawChalkText(c, sc.headline || 'Câu đố thực chiến', cx, headY, IS_WIDE ? 46 : 52, COL.gold, '800', 'center', FONT_UI, 1.0, maxLineW);
+        drawWavyUnderline(c, cx, waveY, 440, COL.gold, 1.0);
+
+        const qX = IS_WIDE ? 520 : 540;
+        if (sc.doodle) drawChalkDoodle(c, sc.doodle, qX, IS_WIDE ? 340 : 410, clamp(tScene / 0.45, 0, 1), { ...(sc.doodle_opts || {}), quiz: true });
+
+        const pLines = sc.prompt_lines || [];
+        let py = IS_WIDE ? 520 : 560;
+        for (const pl of pLines) {
+          drawChalkText(c, pl, qX, py, IS_WIDE ? 36 : 41, COL.white, '600', 'center', FONT_UI, 1.0, IS_WIDE ? 820 : 940);
+          py += 58;
+        }
+        drawChalkText(c, sc.question || '→ Bạn nói câu gì?', qX, py + 24, IS_WIDE ? 40 : 45, COL.coral, '800', 'center', FONT_UI, clamp((tScene - 0.3) / 0.45, 0, 1), IS_WIDE ? 820 : 940);
+
+        const ansX = IS_WIDE ? 1400 : 540;
+        const ansY = IS_WIDE ? 540 : 955;
+        if (cdEv && t >= cdEv.start && t < cdEv.end) {
+          for (const b of cdEv.beats || []) {
+            if (t >= b.start && t < b.end) {
+              const bp = (t - b.start) / Math.max(0.1, b.end - b.start);
+              const scNum = 1.24 - 0.24 * easeOut(bp / 0.35);
+              c.save(); c.translate(ansX, ansY); c.scale(scNum, scNum);
+              drawChalkText(c, String(b.num), 0, 0, 172, COL.gold, '800', 'center', FONT_UI);
+              c.restore();
+            }
+          }
+        }
+        if (ansEv && t >= ansEv.start - 0.04) {
+          const revEl = t - ansEv.start;
+          const pop = 0.90 + 0.10 * easeOut(revEl / 0.20);
+          drawConfettiBurst(c, ansX, ansY - 10, revEl + 0.04);
+          c.save(); c.translate(ansX, ansY - 15); c.scale(pop, pop);
+          drawChalkText(c, sc.answer_hanzi || '', 0, 0, IS_WIDE ? 112 : 126, COL.gold, '800', 'center', FONT_ZH, 1.0, IS_WIDE ? 820 : 940);
+          c.restore();
+          drawChalkText(c, sc.answer_sub || '', ansX, ansY + 135, IS_WIDE ? 36 : 40, COL.mint, '700', 'center', FONT_UI, clamp(revEl / 0.22, 0, 1), IS_WIDE ? 820 : 940);
+        }
+      } else if (mode === 'cta') {
+        const pLogo = clamp(tScene / 0.50, 0, 1);
+        const logoX = IS_WIDE ? 440 : 540;
+        const logoY = IS_WIDE ? 420 : 305;
+        const textX = IS_WIDE ? 1280 : 540;
+        drawCircularBrandBadge(c, logoX, logoY, IS_WIDE ? 220 : 168, pLogo);
+        if (sc.series_badge) {
+          drawChalkOval(c, IS_WIDE ? 440 : 880, IS_WIDE ? 610 : 245, 118, 42, COL.gold, clamp((tScene - 0.2) / 0.4, 0, 1), 3.6);
+          drawChalkText(c, sc.series_badge, IS_WIDE ? 440 : 880, IS_WIDE ? 610 : 245, 25, COL.gold, '800', 'center', FONT_UI, pLogo);
+        }
+
+        drawTypewriterText(c, sc.question || 'Bạn thích câu nào nhất?', textX, IS_WIDE ? 290 : 465, IS_WIDE ? 46 : 50, COL.gold, clamp((tScene - 0.15) / 0.60, 0, 1), '800', 'center', IS_WIDE ? 980 : 920);
+        drawChalkText(c, sc.summary_line || '', textX, IS_WIDE ? 385 : 565, IS_WIDE ? 32 : 35, COL.white, '700', 'center', FONT_ZH, clamp((tScene - 0.25) / 0.5, 0, 1), IS_WIDE ? 980 : 940);
+
+        const pCta = clamp((tScene - 0.45) / 0.50, 0, 1);
+        const ctaY = IS_WIDE ? 525 : 735;
+        const ctaPulse = 0.5 + 0.5 * Math.sin(tScene * 3.4);
+        const rxBase = IS_WIDE ? 420 : 458;
+        // Subtle floating chalkboard dust motes so Act 7 feels warm & alive
+        for (let d = 0; d < 18; d++) {
+          const dx = textX + Math.sin(d * 2.1 + tScene * 0.9) * (rxBase * 0.95);
+          const dy = ctaY - 220 + ((d * 47 + tScene * 28) % 440);
+          c.save();
+          c.globalAlpha = 0.06 + 0.09 * (0.5 + 0.5 * Math.sin(tScene * 2.4 + d));
+          c.fillStyle = d % 2 ? COL.gold : COL.mint;
+          c.beginPath(); c.arc(dx, dy, 2.5 + (d % 3), 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
+        if (pCta > 0.3) {
+          c.save();
+          c.globalAlpha = pCta;
+          c.fillStyle = `rgba(130, 189, 146, ${(0.05 + 0.09 * ctaPulse).toFixed(3)})`;
+          c.beginPath();
+          c.ellipse(textX, ctaY, rxBase, 78, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+        if (pCta > 0.8) {
+          c.save();
+          c.globalAlpha = 0.16 + 0.24 * ctaPulse;
+          c.strokeStyle = COL.gold;
+          c.lineWidth = 3.0;
+          c.beginPath();
+          c.ellipse(textX, ctaY, rxBase + 10 + 4 * ctaPulse, 82 + 4 * ctaPulse, 0, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+        drawChalkOval(c, textX, ctaY, rxBase, 78, COL.mint, pCta, 4.8 + 0.8 * ctaPulse);
+        drawChalkText(c, sc.cta_pill || '💬 Comment câu bạn thích nhất nha!', textX, ctaY, IS_WIDE ? 34 : 38, COL.mint, '700', 'center', FONT_UI, pCta, IS_WIDE ? 780 : 840);
+
+        const pFollow = clamp((tScene - 0.90) / 0.55, 0, 1);
+        if (pFollow > 0) {
+          drawChalkText(c, sc.follow_line || 'Follow Taiwan Chinese Lab · 台灣中文研究室', textX, IS_WIDE ? 690 : 945, 36, COL.coral, '800', 'center', FONT_UI, pFollow, IS_WIDE ? 960 : 940);
+          drawChalkText(c, sc.sub_line || 'Learn Chinese. Live Taiwan. — Giao tiếp chuẩn người Đài!', textX, IS_WIDE ? 755 : 1020, 31, COL.softWhite, '600', 'center', FONT_UI, pFollow, IS_WIDE ? 960 : 940);
+          if (sc.next_teaser) {
+            drawChalkText(c, sc.next_teaser, textX, IS_WIDE ? 825 : 1125, 31, COL.gold, '700', 'center', FONT_UI, pFollow, IS_WIDE ? 960 : 920);
+          }
+        }
+      }
+    }
+
+    function drawSynchronizedSubtitle(c, t) {
+      let activeSub = null;
+      for (const sb of TDATA.subtitles || []) {
+        if (t >= sb.start && t <= sb.end) { activeSub = sb; break; }
+      }
+      if (!activeSub) return;
+      const fadeIn = clamp((t - activeSub.start) / 0.08, 0, 1);
+      const fadeOut = clamp((activeSub.end - t) / 0.10, 0, 1);
+      const alpha = Math.min(fadeIn, fadeOut);
+      if (alpha <= 0.02) return;
+
+      const maxBoxW = IS_WIDE ? 1320 : 864;
+      const boxX = IS_WIDE ? (W - maxBoxW) / 2 : 58; // Keeps TikTok/Reels right-rail x=924..1080 clear
+      const cxSub = boxX + maxBoxW / 2;
+      const rawLines = String(activeSub.text || '').split('\n');
+      const lines = [];
+      for (const rl of rawLines) lines.push(...wrapChalkLines(c, rl, maxBoxW - 60, 34, '600', FONT_UI));
+
+      const boxH = lines.length > 1 ? 70 + lines.length * 44 : 84;
+      const cySub = IS_WIDE ? 960 : 1655;
+      const boxY = cySub - boxH / 2;
+
+      c.save();
+      c.globalAlpha = alpha;
+      c.fillStyle = 'rgba(10, 19, 14, 0.80)';
+      c.strokeStyle = 'rgba(220, 229, 220, 0.16)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.roundRect(boxX, boxY, maxBoxW, boxH, 22);
+      c.fill();
+      c.stroke();
+
+      for (let i = 0; i < lines.length; i++) {
+        const ly = lines.length === 1 ? cySub : (boxY + 42 + i * 44);
+        drawChalkText(c, lines[i], cxSub, ly, 34, COL.white, '600', 'center', FONT_UI, 1.0, maxBoxW - 44);
+      }
+      c.restore();
+    }
+
+    // Cover Poster keeping critical elements inside 9:16 1:1 center crop (y = 420..1500)
+    window.renderCoverPoster = function() {
+      const cv = LESSON.cover || {};
+      ctx.drawImage(bgCanvas, 0, 0, W, H);
+      drawBoardHeader(ctx, cv.badge || '台灣華語 · Giao tiếp chuẩn Đài');
+
+      const pills = (cv.pills || []).slice(0, 5);
+      if (IS_WIDE) {
+        ctx.fillStyle = 'rgba(223, 115, 112, 0.16)';
+        ctx.strokeStyle = COL.coral; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(110, 210, 760, 68, 34); ctx.fill(); ctx.stroke();
+        drawChalkText(ctx, cv.top_pill || 'ĐỪNG CHỈ NÓI SÁCH VỞ!', 490, 244, 32, COL.coral, '800', 'center', FONT_UI, 1.0, 710);
+
+        drawChalkText(ctx, cv.title_gold || LESSON.title || '', 110, 390, 76, COL.gold, '900', 'left', FONT_UI, 1.0, 860);
+        if (cv.title_white) drawChalkText(ctx, cv.title_white, 110, 480, 68, COL.white, '900', 'left', FONT_UI, 1.0, 860);
+        drawWavyUnderline(ctx, 410, 545, 580, COL.gold, 1.0);
+
+        drawHanziPhrase(ctx, cv.hero_hanzi || '', 1410, 390, 176, COL.white, 1.0, 14);
+        drawChalkText(ctx, cv.hero_sub || '', 1410, 525, 36, COL.gold, '700', 'center', FONT_UI, 1.0, 820);
+
+        const pw = pills.length ? Math.floor((1700 - (pills.length - 1) * 20) / pills.length) : 300;
+        pills.forEach((pl, idx) => {
+          const px = 110 + idx * (pw + 20) + pw / 2;
+          const col = resolveCol(pl.color || ['gold', 'blue', 'mint', 'white', 'coral'][idx % 5]);
+          ctx.fillStyle = 'rgba(15, 25, 19, 0.58)'; ctx.strokeStyle = col; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.roundRect(px - pw / 2, 660, pw, 108, 20); ctx.fill(); ctx.stroke();
+          drawChalkText(ctx, pl.zh || '', px, 696, 34, col, '700', 'center', FONT_ZH, 1.0, pw - 20);
+          drawChalkText(ctx, pl.vi || '', px, 740, 24, COL.softWhite, '600', 'center', FONT_UI, 1.0, pw - 20);
+        });
+
+        drawCircularBrandBadge(ctx, 160, 910, 96, 0.96);
+        drawChalkText(ctx, 'Taiwan Chinese Lab', 230, 892, 34, COL.white, '800', 'left', FONT_UI);
+        drawChalkText(ctx, cv.footer_tag || 'Learn Chinese. Live Taiwan.', 230, 932, 26, COL.gold, '600', 'left', FONT_UI);
+      } else {
+        ctx.save();
+        ctx.fillStyle = 'rgba(223, 115, 112, 0.16)';
+        ctx.strokeStyle = COL.coral; ctx.lineWidth = 4.0;
+        ctx.beginPath(); ctx.roundRect(145, 445, 790, 76, 38); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        drawChalkText(ctx, cv.top_pill || 'ĐỪNG CHỈ NÓI SÁCH VỞ!', 540, 484, 36, COL.coral, '800', 'center', FONT_UI, 1.0, 740);
+
+        drawChalkText(ctx, cv.title_gold || LESSON.title || '', 540, 650, 80, COL.gold, '900', 'center', FONT_UI, 1.0, 930);
+        if (cv.title_white) drawChalkText(ctx, cv.title_white, 540, 748, 72, COL.white, '900', 'center', FONT_UI, 1.0, 930);
+        drawWavyUnderline(ctx, 540, cv.title_white ? 816 : 720, 560, COL.gold, 1.0);
+
+        drawHanziPhrase(ctx, cv.hero_hanzi || '', 540, 975, 158, COL.white, 1.0, 14);
+        drawChalkText(ctx, cv.hero_sub || '', 540, 1105, 36, COL.gold, '700', 'center', FONT_UI, 1.0, 920);
+
+        if (pills.length) {
+          const topRow = pills.slice(0, Math.min(3, pills.length));
+          const botRow = pills.slice(3);
+          const renderPillRow = (arr, ry) => {
+            const gap = 22;
+            const pw = Math.floor((900 - gap * (arr.length - 1)) / arr.length);
+            const totalW = arr.length * pw + (arr.length - 1) * gap;
+            arr.forEach((pl, idx) => {
+              const px = 540 - totalW / 2 + idx * (pw + gap) + pw / 2;
+              const col = resolveCol(pl.color || ['gold', 'blue', 'mint', 'white', 'coral'][idx % 5]);
+              ctx.save();
+              ctx.fillStyle = 'rgba(15, 25, 19, 0.56)'; ctx.strokeStyle = col; ctx.lineWidth = 3.5;
+              ctx.beginPath(); ctx.roundRect(px - pw / 2, ry - 44, pw, 88, 20); ctx.fill(); ctx.stroke();
+              ctx.restore();
+              drawChalkText(ctx, pl.zh || '', px, ry - 14, 33, col, '700', 'center', FONT_ZH, 1.0, pw - 20);
+              drawChalkText(ctx, pl.vi || '', px, ry + 23, 23, COL.softWhite, '600', 'center', FONT_UI, 1.0, pw - 20);
+            });
+          };
+          renderPillRow(topRow, botRow.length ? 1265 : 1320);
+          if (botRow.length) renderPillRow(botRow, 1388);
+        }
+
+        drawCircularBrandBadge(ctx, 290, 1650, 92, 0.96);
+        drawChalkText(ctx, 'Taiwan Chinese Lab', 360, 1632, 32, COL.white, '800', 'left', FONT_UI);
+        drawChalkText(ctx, cv.footer_tag || 'Learn Chinese. Live Taiwan.', 360, 1672, 25, COL.gold, '600', 'left', FONT_UI, 1.0, 620);
+      }
+    };
+
+    function findActiveState(t) {
+      for (const ev of TDATA.events || []) {
+        if (ev.type === 'wipe' && t >= ev.start && t <= ev.end) {
+          return { mode: 'wipe', wipe: ev, progress: clamp((t - ev.start) / (ev.end - ev.start), 0, 1) };
+        }
+      }
+      const entries = Object.entries(TDATA.scenes || {});
+      for (const [scName, b] of entries) {
+        if (t >= b.start - 0.001 && t <= b.end + 0.005) {
+          return { mode: 'scene', scene: scName };
+        }
+      }
+      return { mode: 'scene', scene: entries.length ? entries[entries.length - 1][0] : 's01_hook' };
+    }
+
+    window.waitAssetsReady = async function() {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      if (window.BRAND_LOGO_URI && !brandReady) {
+        try { await brandImg.decode(); brandReady = true; } catch (e) {}
+      }
+      return true;
+    };
+
+    window.setFrameTime = function(tSec) {
+      const t = clamp(tSec, 0, (TDATA.duration || 90) - 0.001);
+      ctx.drawImage(bgCanvas, 0, 0, W, H);
+
+      const st = findActiveState(t);
+      if (st.mode === 'scene') {
+        renderSceneContent(ctx, st.scene, t);
+        drawSynchronizedSubtitle(ctx, t);
+      } else {
+        const wp = st.wipe;
+        const p = st.progress;
+        const topClip = IS_WIDE ? 136 : 172;
+
+        sCtx.save();
+        sCtx.setTransform(1, 0, 0, 1, 0, 0);
+        sCtx.clearRect(0, 0, OUT_W, OUT_H);
+        sCtx.restore();
+        renderSceneContent(sCtx, wp.from_scene, wp.start - 0.02);
+
+        const pts = IS_WIDE
+          ? [[220, 210], [1700, 440], [220, 680], [1700, 920]]
+          : [[130, 255], [950, 560], [130, 910], [950, 1290]];
+        const totalSegs = pts.length - 1;
+        const segFloat = p * totalSegs;
+
+        sCtx.save();
+        sCtx.globalCompositeOperation = 'destination-out';
+        sCtx.strokeStyle = 'rgba(0,0,0,1)';
+        sCtx.lineWidth = 460;
+        sCtx.lineCap = 'round';
+        sCtx.lineJoin = 'round';
+        sCtx.beginPath();
+        sCtx.moveTo(pts[0][0], pts[0][1]);
+
+        let ex = pts[0][0], ey = pts[0][1];
+        for (let i = 0; i < totalSegs; i++) {
+          if (segFloat >= i + 1) {
+            sCtx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+            ex = pts[i + 1][0]; ey = pts[i + 1][1];
+          } else if (segFloat > i) {
+            const f = segFloat - i;
+            ex = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f;
+            ey = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f;
+            sCtx.lineTo(ex, ey);
+            break;
+          }
+        }
+        sCtx.stroke();
+        sCtx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(20, topClip, W - 40, H - topClip - 26);
+        ctx.clip();
+        ctx.globalAlpha = p > 0.84 ? 1.0 - (p - 0.84) / 0.16 : 1.0;
+        ctx.drawImage(sceneBuf, 0, 0, W, H);
+        ctx.restore();
+
+        drawBoardHeader(ctx, '');
+        drawWoodenEraserProp(ctx, ex, ey, -0.24 + 0.08 * Math.sin(p * Math.PI * 3));
+      }
+    };
+  </script>
+</body>
+</html>

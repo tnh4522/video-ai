@@ -13,16 +13,16 @@ Use this template when the user asks for:
 
 ## Default settings
 
-- **Duration**: `90–150 seconds` (`120–150s` for a full 5-phrase lesson + Bonus + 2-speed shadowing + 2 quizzes; `75–95s` for a compact 3-phrase lesson + shadowing + 1 quiz).
-- **Aspect ratio**: `9:16`.
-- **Resolution**: `1080×1920`.
+- **Duration**: `90–150 seconds` (`120–150s` for a full 5-phrase lesson + Bonus + 2-speed shadowing + 2 quizzes; `60–90s` for a compact 3–4 phrase lesson + shadowing + 1 quiz).
+- **Aspect ratio & Resolution (`--aspect`, `--resolution`)**: Supports **`9:16`** (default, Shorts/Reels/TikTok — minimum **`1080×1920`**) AND **`16:9`** (YouTube/Facebook two-column chalkboard spread — minimum **`1920×1080`**), plus `2k`/`1440p` and `4k`/`2160p` via `shared/zh_tw_chalkboard/` (`fullhd`/`1080p` minimum enforced; sub-FullHD exports fail QA).
 - **Frame rate**: `30 fps`.
+- **Export**: MP4, H.264 (`libx264`, CRF 18, `bt709`, `yuv420p`) + AAC stereo audio (`48 kHz`, `192 kbps`, `+faststart`) + dedicated cover (`exports/<slug>-cover.jpg`, `1:1` safe-zone `y = 420..1500` on `9:16`).
 - **Script & Cultural Standard**: **100% Traditional Chinese (`繁體中文`)** + **Taiwan daily-life framing (`台灣華語`)**.
 - **Dual-Voice Pedagogical Cast**:
   - **Host / Teacher (Vietnamese)**: Local **VieNeu-TTS** (`shared.tts_vieneu`, `48 kHz`, default `"Hải Đăng"` Nam tự nhiên, `--speed 1.10`) — warm, witty, approachable older-sibling tone (`"Nghe nè:"`, `"Đoán nghĩa nha!"`, `"Tốc độ thật nè!"`).
   - **Native Model Speaker (Taiwan Mandarin `zh-TW`)**: Contrasting gender voice via `edge-tts` — default **`zh-TW-HsiaoChenNeural`** (Female, bright & clear Taiwan Mandarin; or `"zh-TW-YunJheNeural"` Male if the Vietnamese host uses female preset `"Trúc Ly"` / `"Ngọc Linh"`). Keeping Host and Model voices in contrasting timbres lets the learner's ear instantly separate *Vietnamese explanation* from *Chinese pronunciation*!
 - **Captions**: **Synchronized Vietnamese bottom subtitles ON** during Vietnamese host speech; automatically hidden during standalone `zh-TW` pronunciation moments so viewers focus on the Hanzi strokes & Pinyin.
-- **Export**: MP4, H.264 (`yuv420p`, CRF 18) + AAC stereo audio (`48 kHz`, `192 kbps`).
+- **Export & Cover**: Rendered MP4 + cover thumbnail at matching FullHD+ resolution via `shared/zh_tw_chalkboard/render.py`.
 
 ---
 
@@ -172,24 +172,43 @@ Before finalizing `script.md`, verify:
 
 ---
 
-## Autonomous Production, Audio & Rendering Pipeline
+## Autonomous Production, Audio & Rendering Pipeline (`shared/zh_tw_chalkboard/`)
 
-This template requires **zero external AI image generation or stock audio** — always create the project directory inside **`d:\video-ai\contents\<project-slug>\`** (or **`d:\video-ai\contents\<series-slug>\<project-slug>\`** when `--series` is supplied; never directly in the workspace root) and produce the entire `1080×1920` classroom chalkboard lesson autonomously from a 1-line topic:
+This template is powered by the reusable engine at **`d:\video-ai\shared\zh_tw_chalkboard\`** (zero per-project boilerplate, requiring zero external AI image generation or stock audio). Always scaffold and produce projects inside **`d:\video-ai\contents\[<series-slug>/]<project-slug>\`**:
 
-1. **Autonomous Curriculum & Traditional-Character Gate (`source-notes.md` & `script.md`)**:
-   - Design a complete 7-act Taiwan Mandarin (`台灣華語`) lesson from the user's topic (textbook trap hook -> tone/usage micro-tip -> open-loop roadmap -> 3–5 situational expressions + optional polite bonus -> 2-speed shadowing -> 1–2 roleplay quizzes -> comment/series CTA).
-   - Validate programmatically in Python that 100% of Chinese characters across all board headers, strokes, and subtitles are authentic Taiwan MOE Traditional (`繁體字`) with zero Simplified character leakage.
-2. **Self-Contained Brand Logo & Stroke Data Pre-Fetcher (`edit/fetch_strokes.py` -> `edit/brand-logo.js`, `edit/stroke-data.js`)**:
-   - **Canvas-Safe Brand Logo Embedding**: Load `D:\video-ai\channel\taiwan-chinese-lab\Taiwan Chinese Lab Logo.png` via `PIL.Image`, apply a smooth anti-aliased circular alpha mask (`r = 0.47 * width` to strip the outer square `#FCF7EA` corners), resize to `320×320` RGBA (`LANCZOS`), and export as a Base64 PNG Data URI in `edit/brand-logo.js` (`window.BRAND_LOGO_URI = "data:image/png;base64,..."`). Wait for `brandImg.decode()` inside `window.waitAssetsReady()` — embedding as a Data URI guarantees `<canvas>.toDataURL()` in headless Chromium never hits cross-file tainting errors!
-   - **Stroke JSON Pre-Fetch**: Automatically download `https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/<char>.json` for each unique Traditional character into `<project_dir>/assets/strokes/` and bundle them into `edit/stroke-data.js` (`window.STROKE_DATA = {...}`).
-   - **Offline resilience**: If any character JSON cannot be fetched offline, automatically render that character in Windows built-in **`'DFKai-SB'` (`標楷體`, `kaiu.ttf`)** using a smooth progressive diagonal chalk-mask wipe + leading chalk-dust nib dot so rendering never fails!
-3. **Self-Contained Dual-Voice & Procedural Classroom Audio (`edit/build_audio.py` -> `assets/audio_master.wav`, `edit/timing-data.js`)**:
-   - Synthesize conversational Vietnamese teacher segments locally at `48,000 Hz` via `shared.tts_vieneu` (`"Hải Đăng"`, `speed=1.10`) and Taiwan Mandarin model phrases via `edge-tts` (`zh-TW-HsiaoChenNeural` resampled to `48,000 Hz`: `-4%` teaching/quiz, `-14%` slow shadowing with `1.2s` repeat gap, `+6%` real-speed drill).
-   - Synthesize a cheerful `108 BPM` plucked acoustic/ukulele + soft shaker loop (`-19 dBFS`) and timecoded chalkboard foley (band-passed dry chalk-writing scratch, 3-pass felt-eraser swish, chalk-circle zip, woodblock `3-2-1` ticks, and quiz chime + confetti pop) directly in `numpy`/`scipy`.
-4. **Deterministic Chalkboard Renderer & Two-Pass Self-QA (`edit/timeline.html` + `edit/render.py`)**:
-   - Drive every Hanzi stroke progress (`0..1`), chalk-nib typewriter cursor, stick-figure/bowl/bubble SVG doodle `stroke-dashoffset`, 3-pass wooden eraser clip-mask, jumping coral speed-drill oval, confetti particles, and Vietnamese bottom subtitle purely from `window.setFrameTime(t)` and `window.TIMING_DATA`.
-   - Run `python edit/render.py preview` to inspect 6–8 keyframe JPEGs (`read_file`) across Hook, Expression Board, Eraser Wipe, Shadowing List, Quiz Reveal, and CTA; fix any overlap or margin issue, then run `python edit/render.py full` (6 Chrome workers -> `imageio_ffmpeg` H.264 CRF 18 + AAC 192k -> `exports/<project-slug>.mp4` + chalkboard poster cover `exports/<project-slug>-cover.jpg`), call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
+```powershell
+# 1. Scaffold thin project with starter `edit/lesson.json` & wrappers
+python -m shared.zh_tw_chalkboard.scaffold --project "<slug>" --series "<series-name>" --aspect 9:16 --resolution 1080p --duration 120
+
+# 2. Populate edit/lesson.json (scenes + sequence + cover), plus source-notes.md, script.md, storyboard.csv
+#    Supported scene modes: hook, compare_roadmap, roadmap, phrase, bonus, shadow_list, quiz, cta
+#    21 built-in hand-drawn chalk doodles: stick_pair, speech_bubble, tone_compare, thumbs_up, star_burst,
+#    tea_cup, noodle_bowl, coffee_cup, umbrella_heart, outfit_shirt, line_chat, clock_watch, phone_call,
+#    office_desk, wallet_coins, bow_apology, lightbulb, hand_wave, confused_face, check_cross, gift_box.
+python edit/prepare_assets.py   # Strict Simplified-char gate, circular brand-logo.js, stroke-data.js + DFKai-SB offline fallback
+python edit/build_audio.py      # 48 kHz VieNeu-TTS + cached edge-tts zh-TW + 108 BPM groove + chalk foley + preflight tempo gate (<=1.25x)
+
+# 3. Preview, FullHD+ Parallel Render & Automated Phase 7 QA
+python edit/render.py preview   # add --aspect 16:9 or --aspect all, --resolution 1080p|2k|4k
+python edit/render.py full      # 3-worker parallel Chrome -> MP4 + cover + auto-registers contents/video-list
+python edit/qualify.py          # FFmpeg -xerror decode, FullHD+ check, export-frames.jpg, cover-grid.jpg, _qa_audio/*.wav, SRT & audio corr
+```
+
+### Declarative `edit/lesson.json` Schema
+- **Top-level**: `title`, `series_name`, `aspect` (`"9:16"` / `"16:9"`), `resolution` (`"1080p"` / `"2k"` / `"4k"`), `duration`, `voice` (`"Hải Đăng"`), `zh_voice` (`"zh-TW-HsiaoChenNeural"`), `cover` (`badge`, `top_pill`, `title_gold`, `title_white`, `hero_hanzi`, `hero_sub`, `pills`: `[{zh, vi, color}]`, `footer_tag`), `scenes`, `sequence`.
+- **`scenes` modes**:
+  - `hook` / `phrase` / `bonus`: `badge`, `headline`, `doodle`, `doodle_opts`, `zh_id`, `hanzi`, `pinyin_gloss`, `ok_note`/`note1`, `warn_note`/`note2`, `note1_color`, `note2_color`, `note_event`, `warn_event`, `warn_oval`/`oval_note`.
+  - `compare_roadmap` / `roadmap`: `badge`, `headline`, `left`/`right` (`{zh, sub, color, oval}`), `arrow`, `hero_title`, `hero_sub`, `teaser`.
+  - `shadow_list`: `badge`, `headline`, `headline_fast`, `fast_intro_id`, `rows: [{r, zh, py, vi, slow_id, fast_id}]`.
+  - `quiz`: `badge`, `headline`, `doodle`, `prompt_lines`, `question`, `cd_id`, `ans_id`, `answer_hanzi`, `answer_sub`.
+  - `cta`: `badge`, `question`, `summary_line`, `cta_pill`, `follow_line`, `sub_line`, `series_badge`, `next_teaser`.
+- **`sequence` items**: `{"type": "pause", "scene", "dur"}`, `{"type": "vi", "id", "scene", "text", "sub", "mark", "post_gap"}`, `{"type": "zh", "id", "scene", "text", "hanzi", "rate", "write_strokes", "pass", "row", "quiz_reveal", "post_gap"}`, `{"type": "wipe", "id", "from_scene", "to_scene"}`, `{"type": "countdown", "id", "scene", "beat_dur"}`.
+
+1. **Strict Traditional-Character & Preflight Gate (`audit_lesson_preflight`)**: Validates `edit/lesson.json` (`~350+` unambiguous Simplified-only characters forbidden, `audit_tts_pronunciation()` on every Vietnamese line, `< FullHD` resolution rejected, scene references & `w/s` tempo budget checked BEFORE synthesis).
+2. **Self-Contained Brand Logo & Stroke Cache (`prepare_assets.py`)**: Embeds circular-clipped `Taiwan Chinese Lab Logo.png` (`r = 0.47 * width`) via `edit/brand-logo.js`, caches `hanzi-writer-data@2.0` stroke JSONs in `assets/strokes/`, and falls back smoothly to progressive diagonal `'DFKai-SB'` (`標楷體`) chalk-mask strokes offline.
+3. **Dual-Voice & Classroom Audio (`build_audio.py`)**: Pairs `"Hải Đăng"` (`VieNeu-TTS`) with cached `zh-TW-HsiaoChenNeural` / `zh-TW-YunJheNeural` (`edge-tts` resampled to `48 kHz`, `-4%` teach/quiz, `-14%` slow shadowing with `1.1–1.3s` repeat gap, `+6%` fast hop), keeps VI tempo `<= 1.25x` (`[TEMPO WARNING]` if exceeded), ducks `108 BPM` acoustic groove, and synthesizes tactile chalk/eraser/woodblock/chime foley.
+4. **Preview, Multi-Aspect Render & Full Qualification**: Inspect `edit/_preview_checks/sheet.jpg` and `cover-grid.jpg` via `read_file`, render FullHD+ MP4 & cover, run `edit/qualify.py`, listen to `edit/_qa_audio/*.wav`, inspect `edit/export-frames.jpg` + `edit/qa-metrics.json` (`auto_checks_passed: true`, `fullhd_or_higher: true`), write `qa-report.md`, and run `python d:\video-ai\shared\series_catalog.py sync`.
 
 ## Deliverables
 
-At minimum: `source-notes.md` (verified Traditional Chinese phrases, Pinyin + tone-sandhi notes, Taiwan cultural context), `creative-brief.md`, `script.md` (full interleaved VI Host + `zh-TW` Model script with shadowing & quiz timings), `storyboard.csv`, `sfx-cue-sheet.md`, `captions.srt`, and `edit/` timeline/audio/render scripts. When workspace tools (`Playwright` + `FFmpeg` + `VieNeu-TTS` + `edge-tts`) are available, render and QA the complete `1080×1920` MP4.
+`source-notes.md`, `creative-brief.md`, `script.md`, `storyboard.csv`, `sfx-cue-sheet.md`, `captions.srt`, `edit/` (`lesson.json`, `prepare_assets.py`, `build_audio.py`, `timeline.html`, `render.py`, `qualify.py`, `audio-timing.json`, `timing-data.js`, `tts-audit.json`, `qa-metrics.json`), `exports/<project-slug>.mp4`, `exports/<project-slug>-cover.jpg`, and `qa-report.md`.

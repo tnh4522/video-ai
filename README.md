@@ -51,6 +51,7 @@ d:\video-ai\
 │   ├── README.md
 │   ├── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
 │   ├── taiwan_uni_explorer\         # Engine dùng chung cho creative/taiwan-uni-explorer (9:16 & 16:9)
+│   ├── zh_tw_chalkboard\            # Engine dùng chung cho learning/zh-tw-chalkboard-lesson (9:16 & 16:9 FullHD+)
 │   └── series_catalog.py            # Tự động cập nhật danh sách video theo series
 ├── contents\                        # (Gitignored) Thư mục chứa từng dự án video được sinh ra
 │   ├── video-list.md                # Danh sách tổng hợp các video đã tạo theo series
@@ -84,7 +85,7 @@ Mỗi template trong `.agents/skills/gen-video/templates/` đều tự hoàn ch�
 | `creative/map-anthem-30s` | Showcase bản đồ 3D điêu khắc trắng (`~32–40s`) theo nhạc pop-folk (`lyria-3.5` hoặc fallback `122 BPM`), icon lục giác, ghim vị trí, lá cờ 3D, lời bài hát đồng bộ nhịp. | Giới thiệu địa danh / quốc gia trong 30 giây. |
 | `creative/taiwan-uni-explorer` | Bảng phấn tạp chí du học Đài Loan đa khung hình (`9:16` & `16:9`) dùng engine `shared/taiwan_uni_explorer`, bản đồ định vị Đài Loan thông minh, bảng 4 thông số, 9 bố cục & biểu đồ chi phí, ảnh thực tế từng ngành. | Khám phá, so sánh đại học & du học Đài Loan. |
 | `learning/zh-tw-vocab-quiz` | Flashcard đố vui 3 giây (`~37.5s` / 5 từ) cho **Tiếng Trung Phồn thể (`繁體中文` / TOCFL)**, gợi ý chữ, Pinyin, âm Hán Việt, ví dụ song ngữ, phát âm `VieNeu-TTS` + 2× `zh-TW`. | Học từ vựng tiếng Trung Phồn thể. |
-| `learning/zh-tw-chalkboard-lesson` | Bảng xanh lớp học (`90–150s`) **100% ngữ cảnh Đài Loan (`台灣華語`)**, phấn 5 màu, viết chữ Hán từng nét (`DFKai-SB` + `hanzi-writer-data`), shadowing 2 tốc độ, hội thoại tình huống. | Học giao tiếp tiếng Trung Đài Loan. |
+| `learning/zh-tw-chalkboard-lesson` | Bảng xanh lớp học đa khung hình (`9:16` & `16:9` FullHD+) dùng engine `shared/zh_tw_chalkboard`, **100% ngữ cảnh Đài Loan (`台灣華語`)**, phấn 5 màu, 21 doodle vẽ phấn, viết chữ Hán từng nét (`hanzi-writer` + `DFKai-SB`), shadowing 2 tốc độ, hội thoại tình huống. | Học giao tiếp tiếng Trung Đài Loan. |
 
 ---
 
