@@ -1,33 +1,42 @@
-# Quản Lý Kênh Đa Nền Tảng (`d:\video-ai\channel\`)
+# Quản Lý Hồ Sơ Kênh (`channel/`)
 
-Mỗi thư mục con trong `channel/<channel-slug>/` là hồ sơ độc lập của một kênh thương hiệu (ví dụ `taiwan-chinese-lab/`), được dùng trực tiếp bởi skill **`auto-publish-video`** và module [`shared/channel_manager.py`](../shared/channel_manager.py).
-
-## Cấu trúc mỗi kênh
+Mỗi kênh nội dung có một thư mục con riêng theo định dạng `channel/<channel-slug>/`:
 
 ```text
-channel/<channel-slug>/
-├── channel.yaml        # Định hướng nội dung, series, giọng điệu, tên/handle kênh trên YT/TT/FB
-├── publish-log.json    # Lịch sử đăng & lên lịch (máy đọc, chống đăng trùng)
-├── publish-log.md      # Bảng Markdown theo dõi lịch sử đăng bài
-└── (Logo / Banner...)  # Tài nguyên thương hiệu kênh
+channel/
+├── README.md
+├── _template/
+│   └── channel.yaml             # Mẫu chuẩn khi tạo kênh mới
+└── taiwan-chinese-lab/
+    ├── channel.yaml             # Cấu hình thương hiệu, Chrome profile (agent-browser), series & nền tảng
+    ├── publish-log.json         # Lịch sử đăng / lên lịch tự động (JSON)
+    ├── publish-log.md           # Bảng lịch sử đăng bài dễ đọc (Markdown)
+    ├── Taiwan Chinese Lab Logo.png
+    └── Taiwan Chinese Learning Banner.png
 ```
 
-> **Lưu ý bảo mật:** Tuyệt đối **không** ghi mật khẩu, cookie phiên trình duyệt hay API token vào `channel.yaml`. Phiên đăng nhập được giữ trực tiếp trên trình duyệt khi chạy `browser` subagent.
-
-## Khởi tạo kênh mới nhanh
+## Tạo kênh mới
 
 ```powershell
-python d:\video-ai\shared\channel_manager.py init-channel --name "Kênh XYZ" --niche "Giải thích công nghệ & AI" --platforms youtube,tiktok,facebook
+python d:\video-ai\shared\channel_manager.py init-channel `
+  --name "Tên Kênh Mới" `
+  --niche "Mô tả chủ đề chính" `
+  --platforms "tiktok,youtube,facebook" `
+  --chrome-gaia-name "Tên Profile Chrome"
 ```
 
-Sau khi tạo xong, mở `channel/kenh-xyz/channel.yaml` để bổ sung `handle`, `page_name_check`, `series` và `hashtag_pools`.
+## Thiết lập Chrome 1 lần duy nhất cho `agent-browser --auto-connect`
 
-## Các lệnh tra cứu hữu ích
+Để AI Agent sử dụng trực tiếp phiên đăng nhập có sẵn trên trình duyệt Google Chrome thật của máy tính (không cần đăng nhập lại TikTok / YouTube / Facebook):
 
-```powershell
-# Liệt kê toàn bộ kênh đã cấu hình
-python d:\video-ai\shared\channel_manager.py list
+1. Mở trang cấu hình Remote Debugging trong đúng profile Chrome của kênh bằng lệnh:
+   ```powershell
+   python d:\video-ai\shared\channel_manager.py setup-chrome --channel "Taiwan Chinese Lab"
+   ```
+2. Trên trang `chrome://inspect/#remote-debugging`, tích bật **Allow remote debugging for this browser instance** (chỉ cần bật 1 lần).
+3. Kiểm tra lại trạng thái sẵn sàng:
+   ```powershell
+   python d:\video-ai\shared\channel_manager.py browser-status --channel "Taiwan Chinese Lab"
+   ```
 
-# Kiểm tra lịch sử video cũ, gợi ý series và kiểm tra khung giờ lên lịch
-python d:\video-ai\shared\channel_manager.py audit --channel "Taiwan Chinese Lab" --schedule-at "2026-12-25 18:00"
-```
+> **Bảo mật:** Tuyệt đối **không** lưu mật khẩu, cookie, session token hay API key trong `channel.yaml` hoặc bất kỳ file nào trong `channel/`.

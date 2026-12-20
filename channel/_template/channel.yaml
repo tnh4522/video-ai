@@ -1,63 +1,79 @@
-# Mẫu cấu hình kênh mới — Copy hoặc khởi tạo bằng:
-#   python d:\video-ai\shared\channel_manager.py init-channel --name "Tên Kênh" --niche "Chủ đề kênh"
-# QUAN TRỌNG: KHÔNG lưu mật khẩu, cookie hay API token tại file này.
+# Mẫu cấu hình hồ sơ kênh đa nền tảng (KHÔNG lưu mật khẩu, cookie hay API token tại đây)
+# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md (agent-browser + Chrome)
 
-channel_id: ten-kenh-moi
-display_name: "Tên Kênh Mới"
+channel_id: your-channel-slug
+display_name: Tên Hiển Thị Kênh
 aliases:
-  - ten-kenh-moi
+  - your-channel-slug
+  - ten hien thi kenh
 language: vi
 timezone: Asia/Ho_Chi_Minh
-niche: "Mô tả ngắn lĩnh vực / chủ đề chính của kênh"
-audience: "Đối tượng người xem mục tiêu"
-brand_voice: "Phong cách dẫn dắt và giọng điệu thương hiệu"
+niche: Chủ đề chính của kênh
+audience: Đối tượng khán giả mục tiêu
+brand_voice: Phong cách truyền đạt, giọng điệu và nguyên tắc biên tập của kênh
+
+branding:
+  logo_path: ""
+  banner_path: ""
+
+# Cấu hình kết nối Chrome thật bằng vercel-labs/agent-browser (--auto-connect)
+browser:
+  engine: agent-browser
+  connection_mode: auto-connect
+  session_name: publish-your-channel-slug
+  chrome_profile_directory: ""     # VD: "Profile 4" (tự dò qua chrome_gaia_name / chrome_profile_name nếu để trống)
+  chrome_profile_name: ""          # VD: "Henry 1"
+  chrome_gaia_name: ""             # VD: "Taiwan Chinese Lab"
 
 defaults:
-  mode: new
+  mode: new                        # Mặc định tạo video mới; chỉ dùng video có sẵn nếu prompt yêu cầu
+  history_source: local            # Đọc lịch sử cục bộ (contents/video-list.json + publish-log.json)
+  autonomy: full-auto              # Tự chạy trọn gói A-Z từ ý tưởng -> sản xuất -> tải lên hẹn lịch
   aspect: "9:16"
-  resolution: "1080p"
+  resolution: "1080p"              # Bắt buộc từ FullHD trở lên
   voice: "Hải Đăng"
   speed: 1.10
-  cta_neutral: "Theo dõi kênh để xem thêm video hữu ích mỗi ngày!"
+  cta_neutral: "Theo dõi kênh để không bỏ lỡ video hữu ích mỗi ngày!"
   schedule_fallback: draft_or_private
 
 series:
-  - slug: series-mac-dinh
-    name: "Series mặc định"
+  - slug: series-chinh
+    name: Series Chính
     template: creative/free-style-sfx
     duration_sec: 60
     weekdays: [monday, wednesday, friday]
 
 hashtag_pools:
   brand:
-    - "#TenKenh"
+    - "#YourChannel"
   niche:
     - "#KienThuc"
+    - "#Shorts"
 
 platforms:
-  youtube:
-    enabled: true
-    format: shorts
-    studio_url: "https://studio.youtube.com"
-    channel_name_check: "Tên Kênh Mới"
-    handle: ""
-    made_for_kids: false
-    altered_content_disclosure: false
-    playlist_map: {}
   tiktok:
     enabled: true
     upload_url: "https://www.tiktok.com/tiktokstudio/upload"
-    account_name_check: "Tên Kênh Mới"
+    account_name_check: "Tên Hiển Thị Kênh"
     handle: ""
     allow_comments: true
     allow_duet: true
     allow_stitch: true
     ai_generated_label: false
+  youtube:
+    enabled: false
+    format: shorts
+    studio_url: "https://studio.youtube.com"
+    channel_name_check: "Tên Hiển Thị Kênh"
+    handle: ""
+    made_for_kids: false
+    altered_content_disclosure: false
+    playlist_map: {}
   facebook:
-    enabled: true
+    enabled: false
     format: reels
     studio_url: "https://business.facebook.com/latest/reels_composer"
-    page_name_check: "Tên Kênh Mới"
+    page_name_check: "Tên Hiển Thị Kênh"
     page_url: ""
 
 content_rules:

@@ -1,146 +1,205 @@
 ---
 name: auto-publish-video
 description: >-
-  End-to-end autonomous channel video producer and multi-platform browser publisher/scheduler.
-  Use when the user asks to produce a video and upload/schedule it to a channel across Facebook,
-  TikTok, and/or YouTube (e.g., "Sản xuất video và đăng lên kênh XYZ nền tảng Facebook, TikTok,
-  YouTube vào 18h ngày ...", "/auto-publish-video ...", or uploading/scheduling an existing PASS
-  video from contents/). Handles history tracking, anti-duplicate ideation, FullHD+ video creation
-  and QA via gen-video, platform-specific titles/captions/hashtags, isolated browser uploads, and
-  per-channel publish logging.
+  End-to-end autonomous channel video producer and real-Chrome uploader powered by
+  vercel-labs/agent-browser (--auto-connect). Use when the user asks in Vietnamese
+  or English to create/pick a video and publish or schedule it to a channel such as
+  Taiwan Chinese Lab on TikTok, YouTube Shorts, or Facebook Reels (e.g., "Hãy đăng
+  video lên kênh Taiwan Chinese Lab vào 18h ngày mai", "Tạo video và lên lịch đăng
+  TikTok, Facebook, YouTube...", or /auto-publish-video).
 ---
 
-# auto-publish-video
+# Auto Publish Video (`auto-publish-video`)
 
-Autonomous end-to-end runbook: **Channel History Audit → Anti-Duplicate Ideation → FullHD+ Video Production & QA (`PASS`) → Multi-Platform Packaging → Browser Upload & Scheduling → Publish Log Sync**.
+Fully autonomous A–Z pipeline for any channel configured under `d:\video-ai\channel\<channel-slug>\`:
+1. Audits **local** channel history (`contents/video-list.json` + `channel/<slug>/publish-log.json`) — fast, zero pre-production browser startup.
+2. Chooses a fresh, non-duplicate series & topic aligned with the channel's niche and schedule cadence.
+3. Produces a **FullHD+ (`>= 1080×1920`)** video + dedicated cover image and passes Phase 7 QA (`PASS`).
+4. Packages native metadata per platform (`exports/publish-pack.json`).
+5. Opens the target platform studio inside the channel's **real desktop Google Chrome profile** (e.g., `Profile 4` / `Taiwan Chinese Lab`) and drives upload + scheduling via **`vercel-labs/agent-browser` CLI (`--auto-connect`)**.
+6. Verifies the confirmation visually via screenshot, logs the outcome to `publish-log.json` / `publish-log.md`, and syncs `contents/video-list.md`.
 
-Operate autonomously from start to finish without pausing for confirmation between stages **unless**:
-1. The target channel has no profile yet and key identity details cannot be inferred.
-2. The produced video still fails Phase 7 QA after 3 bounded repair attempts (**never** upload a `FAIL` or `<1080p` video).
-3. A platform requires human login, 2FA, or CAPTCHA verification in the browser tab.
+> **CRITICAL BROWSER ENGINE RULE**:
+> Always execute channel uploads through the installed local **`agent-browser` CLI** (`run_command`) attached to the user's real Chrome via `--auto-connect`. **DO NOT** delegate channel publishing to the built-in sandboxed `browser` subagent, because the user's authenticated TikTok, YouTube, and Facebook sessions live in their local Windows Chrome profile (`Profile 4` for `Taiwan Chinese Lab`).
 
 ---
 
-## Phase 1 — Parse Prompt & Resolve Channel
+## Core Guardrails
+
+1. **Full Auto A–Z (Pause Only on Hard Blocks)**:
+   - Run the entire flow autonomously without asking for topic or render approval unless the user explicitly asks to review first.
+   - Pause **only** when encountering: missing Chrome Remote Debugging (`chrome://inspect/#remote-debugging` not yet enabled), expired login / 2FA / CAPTCHA / anti-bot puzzle, wrong logged-in channel/page that cannot be switched, or an unrecoverable error.
+2. **Never Fabricate or Bypass Auth / Security**:
+   - Never guess passwords, never store cookies/tokens in tracked Git files, and never attempt to solve or bypass CAPTCHAs.
+3. **FullHD+ & QA `PASS` Gate**:
+   - Never upload any video with `qa_status != PASS` or resolution below FullHD (`min(width, height) < 1080`). Always run `channel_manager.py prepare-upload` before opening Chrome.
+4. **Zero Accidental Immediate Publish**:
+   - When the user specifies a future publish date/time (e.g., *"vào 18h ngày mai"*), ALWAYS configure **Schedule** in `Asia/Ho_Chi_Minh` (`UTC+7`).
+   - If scheduling is unavailable, disabled, or outside the platform's allowed window:
+     - **TikTok** → **Save draft** (`draft_fallback`).
+     - **YouTube** → **Private** (`private_fallback`).
+     - **Facebook Reels** → **Save as draft** (`draft_fallback`).
+   - Never click **Post now / Publish now** when a scheduled time was requested.
+5. **Channel Brand & Language Integrity**:
+   - Follow all `content_rules` in `channel/<slug>/channel.yaml` (for `taiwan-chinese-lab`: **100% Traditional Chinese `繁體中文`**, zero Simplified Chinese leaks, and neutral cross-platform CTA inside the video itself).
+
+---
+
+## Phase 1 — Parse Request & Local Channel Audit
 
 Extract from the user prompt:
-- **Channel (`XYZ`)**: Match against `d:\video-ai\channel\<slug>\channel.yaml` via:
-  ```powershell
-  python d:\video-ai\shared\channel_manager.py resolve --query "<channel-name>"
-  ```
-  - If `found: false`:
-    - If the user already specified enough context (or asks to create a new channel), scaffold it with `python d:\video-ai\shared\channel_manager.py init-channel --name "<XYZ>" --niche "<niche>"` and fill in `channel/<slug>/channel.yaml`.
-    - Otherwise ask the user once for the channel's niche/topic focus and target page/account names so the agent does not upload to the wrong account.
-- **Platforms**: Parse requested platforms (`facebook`, `tiktok`, `youtube`; normalize `fb`/`reels` -> `facebook`, `tt` -> `tiktok`, `yt`/`shorts` -> `youtube`). If omitted, use all `enabled: true` platforms in `channel.yaml`.
-- **Target Schedule Date & Time**: Parse the date and time (e.g. `18h ngày 25/12/2026`, `18:00 ngày mai`) in the channel timezone (`Asia/Ho_Chi_Minh`, `UTC+7`) into ISO-8601 (`YYYY-MM-DDTHH:MM:00+07:00`).
-- **Production Mode**:
-  - Default = **`new`** (always produce a fresh video, never duplicating existing videos).
-  - Switch to **`existing`** ONLY when the user explicitly requests an existing video (e.g. *"lấy video có sẵn"*, *"đăng video `<slug>`"*, `--existing`).
-- **Format & Overrides**:
-  - Default = **`9:16` vertical FullHD+ (`>= 1080×1920`)** for **YouTube Shorts + TikTok + Facebook Reels (via Meta Business Suite)**.
-  - Honor explicit `--topic`, `--series`, `--template`, `--duration`, `--aspect` if supplied.
+- **Channel**: e.g., `"Taiwan Chinese Lab"` (resolve via `channel_manager.py`). If the channel folder does not exist yet, initialize it with `init-channel` or ask only for the missing niche/Chrome profile details.
+- **Target schedule date/time**: e.g., `"18h ngày mai"`, `"20h hôm nay"`, `"18h ngày 25/12/2026"`, or ISO-8601 (`Asia/Ho_Chi_Minh`, `UTC+7`).
+- **Platforms**:
+  - If the user explicitly names platforms (e.g., *"TikTok, Facebook, YouTube"*), pass `--platforms tiktok,facebook,youtube` (overrides `enabled: false` defaults).
+  - If the user does NOT name platforms (e.g., *"Hãy đăng video lên kênh Taiwan Chinese Lab vào 18h ngày mai"*), omit `--platforms` so `channel_manager.py` uses the channel's default `enabled: true` platforms (`tiktok` by default for `taiwan-chinese-lab`).
+- **Mode**:
+  - Default **`new`**: create a brand-new video.
+  - **`existing`**: only if the user explicitly asks to upload an already-produced video.
+- **Optional topic/series override**: honor if given; otherwise select automatically in Phase 2.
 
----
-
-## Phase 2 — History Audit & Anti-Duplicate Ideation
-
-Run the channel audit before inventing a topic:
+Run the fast local audit (no browser launched yet):
 
 ```powershell
-python d:\video-ai\shared\channel_manager.py audit --channel "<channel-slug>" --schedule-at "<YYYY-MM-DD HH:MM>" --platforms "<comma-list>"
+python d:\video-ai\shared\channel_manager.py audit `
+  --channel "<channel-name>" `
+  --schedule-at "<raw-schedule-string-or-ISO>" `
+  [--platforms "<comma-separated-platforms>"]
 ```
 
-Inspect the JSON output:
-1. **`produced_slugs`, `produced_titles`, `recent_publish_log`**: Hard anti-duplicate blocklist. Never pitch a topic already covered or overly similar.
-2. **`schedule_validation`**: Pre-checks whether the requested timestamp fits each platform's web-studio scheduling window (`YouTube >= 15m`, `TikTok 15m–10d`, `Facebook Reels 20m–29d`). Note any platform requiring `draft_fallback` / `private_fallback` upfront.
-3. **If mode is `existing`**:
-   - Pick the explicitly named video (or the oldest unpublished `PASS` video in `ready_unpublished_pass_videos`). Verify it is `PASS` and `>= 1080p`, then skip directly to Phase 4.
-4. **If mode is `new`**:
-   - If the user did not supply a topic, select **one fresh, high-value idea** aligned with `channel.yaml` (`niche`, `audience`, `brand_voice`, and `recommended_series` for the target weekday):
-     - For `taiwan-chinese-lab` + `dai-hoc-dai-loan`: prefer an uncovered university from `uncovered_taiwan_universities` (prioritizing entries with `has_local_image_pack: true` or major flagship schools) or a fresh comparison pair.
-     - For `taiwan-chinese-lab` + language series (`tieng-trung-giao-tiep-moi-ngay`, `noi-nhu-nguoi-dai-loan`, `bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan`, `tieng-trung-de-nham`): choose a high-frequency real Taiwan daily-life expression/contrast not present in `produced_titles`.
-     - For any other channel: match its configured `series` template and `niche`, researching up-to-date facts when needed.
-   - Choose the best matching `/gen-video` template (`series.template` in `channel.yaml`).
+Inspect the returned JSON:
+- `produced_slugs`, `produced_titles`, `recent_publish_log` → anti-duplicate reference.
+- `recommended_series` + `stats.series_counts` + `uncovered_taiwan_universities` → ideal next series/topic.
+- `schedule_validation` → exact `target_iso`, `target_date`, `target_time_24h`, `target_time_12h`, and per-platform schedule window check (`can_schedule`).
+- `browser_readiness` → note early whether Chrome remote debugging is already enabled (do NOT block video production on it; check again right before Phase 5!).
 
 ---
 
-## Phase 3 — Produce Video & Enforce FullHD+ `PASS` Gate
+## Phase 2 — Topic & Series Selection (Anti-Duplicate)
 
-Produce the video end-to-end inside `d:\video-ai\contents\<series-slug>\<project-slug>\` by reading and following:
-- [`../gen-video/SKILL.md`](../gen-video/SKILL.md)
-- [`../taiwan-uni-explorer/SKILL.md`](../taiwan-uni-explorer/SKILL.md) (whenever template is `creative/taiwan-uni-explorer`)
-
-Mandatory production constraints for multi-platform publishing:
-1. **FullHD+ Rule**: Minimum `1080×1920` for `9:16` (`>= 1920×1080` for `16:9`), matching cover `exports/<project-slug>-cover.jpg`.
-2. **Platform-Neutral CTA**: Never mention a specific platform name (e.g., *"Follow TikTok"*, *"Subscribe YouTube"*) in narration or on-screen text when the same video is scheduled across multiple platforms. Use `defaults.cta_neutral` from `channel.yaml`.
-3. **Safe Margins**: Keep captions and key graphics clear of bottom caption overlays and right-hand engagement buttons across Shorts, TikTok, and Reels.
-4. **Channel Content Rules**: Enforce all rules in `channel.yaml` (e.g. `strict_traditional_chinese: true` = zero Simplified characters for `taiwan-chinese-lab`).
-5. **Phase 7 QA & Bounded Auto-Repair**:
-   - Run full qualification (`edit/qualify.py`, visual inspection of `export-frames.jpg` & `cover-grid.jpg`, audio/TTS check, write `qa-report.md`, run `python d:\video-ai\shared\series_catalog.py sync`).
-   - If verdict is `FAIL` or `NEEDS REVIEW`, repair the root cause and re-qualify (maximum **3** repair loops).
-   - **Hard Stop Gate**: If the video still does not achieve **`PASS`** after 3 repair attempts, **STOP** — do NOT open the browser or upload. Report the exact defect evidence and `qa-report.md` path to the user.
+- **If `mode = new` (default)**:
+  1. Use the user's requested series/topic if provided; otherwise pick `recommended_series` from the audit output.
+  2. Choose a high-value, concrete topic matching `channel.yaml` (`niche`, `audience`, `brand_voice`) that does **not** repeat any title/slug in `produced_titles`, `produced_slugs`, or `recent_publish_log`.
+  3. For `creative/taiwan-uni-explorer`, prioritize an uncovered university in `uncovered_taiwan_universities` (especially one with `has_local_image_pack: true` if available, or collect verified `.edu.tw`/Wikimedia photos per `taiwan-uni-explorer` skill rules).
+  4. For `learning/zh-tw-chalkboard-lesson`, choose a practical Taiwan Mandarin (`台灣華語`) phrase, scenario, or common confusion pair tailored to Vietnamese learners.
+- **If `mode = existing`**:
+  - Pick the requested video (or the best `PASS` unpublished candidate from `ready_unpublished_pass_videos`).
 
 ---
 
-## Phase 4 — Multi-Platform Packaging (`exports/publish-pack.json`)
+## Phase 3 — Autonomous Video Production & QA `PASS` Gate
 
-Read [Platform Packaging Guide](./references/platform-packaging.md) and write `exports/publish-pack.json` inside the project directory containing tailored copy for each requested platform:
-- **`youtube`**: SEO title (`<= 70` chars preferred, hard max `100`), concise description + key takeaways + `#Shorts` + 3–5 hashtags, `playlist` from `channel.yaml`, `made_for_kids`, `altered_content_disclosure`.
-- **`tiktok`**: High-curiosity Vietnamese hook caption (`<= 220` chars) + 3–5 niche hashtags from `channel.yaml`, `ai_generated_label`, comment/duet/stitch flags.
-- **`facebook`**: Conversational Vietnamese Reels caption + discussion question CTA + 3–5 hashtags, custom cover `exports/<project-slug>-cover.jpg`.
-
-Verify zero cross-platform mentions and zero policy-violating claims before starting browser uploads.
+Produce the video end-to-end inside `d:\video-ai\contents\<series-slug>\<project-slug>\`:
+- Follow **`taiwan-uni-explorer`** (`.agents/skills/taiwan-uni-explorer/SKILL.md`) when `template == creative/taiwan-uni-explorer`.
+- Follow **`gen-video`** (`.agents/skills/gen-video/SKILL.md`) for `learning/zh-tw-chalkboard-lesson`, `learning/zh-tw-vocab-quiz`, and all other templates.
+- Enforce:
+  - Aspect ratio `defaults.aspect` (`9:16` unless requested otherwise) and **FullHD+ (`>= 1080×1920`)**.
+  - Neutral on-video CTA (`defaults.cta_neutral`) — zero cross-platform mentions inside the narration or visuals.
+  - Dedicated cover thumbnail `exports/<project-slug>-cover.jpg`.
+  - Complete Phase 7 Qualification (`edit/qualify.py` + `qa-report.md` = **`PASS`**; repair any defect until `PASS`).
+- Sync the catalog immediately after `qa-report.md` is finalized:
+  ```powershell
+  python d:\video-ai\shared\series_catalog.py sync
+  ```
 
 ---
 
-## Phase 5 — Isolated Per-Platform Browser Upload & Scheduling
+## Phase 4 — Platform Metadata Packaging & Export Verification
 
-Read [Browser Upload & Scheduling Playbooks](./references/browser-playbooks.md) before invoking the `browser` subagent.
+1. Read [Platform Packaging Guide](./references/platform-packaging.md) and write **`exports/publish-pack.json`** inside the project directory with tailored copy for each target platform (`tiktok`, `youtube`, `facebook`) using `channel.yaml` (`hashtag_pools`, `brand_voice`, `platforms.*`).
+2. Run pre-upload validation to confirm FullHD+, QA `PASS`, direct local file paths, and live Chrome readiness:
 
-### Critical Isolation & Staging Rules
-1. **One `browser` subagent per platform (sequentially)**: Never upload to multiple domains in a single `browser` subagent call, because `<Artifact Directory Path>/browser_sandbox/uploads/` is wiped automatically on cross-domain navigation and at the end of every subagent turn.
-2. **Stage right before EVERY platform invocation (and before resuming after a login pause)**:
+```powershell
+python d:\video-ai\shared\channel_manager.py prepare-upload `
+  --channel "<channel-name>" `
+  --project "<PROJECT_DIR>" `
+  --aspect "9:16"
+```
+
+This returns:
+- `video_path` (exact local MP4 path for `agent-browser upload`)
+- `cover_path` (exact local Cover JPG path)
+- `browser_readiness` (`ready`, `status`, `session_name`, `resolved_profile_directory`, `issues`)
+
+---
+
+## Phase 5 — Real Chrome + `agent-browser --auto-connect` Upload & Scheduling
+
+Read [Agent-Browser Platform Playbooks](./references/agent-browser-playbooks.md) before running browser commands. If you need extra CLI flags, consult `agent-browser skills get core`.
+
+### Step 5.1 — Ensure Chrome Remote Debugging is Ready
+Check `browser_readiness.status` from `prepare-upload`:
+- If `status == "REMOTE_DEBUGGING_DISABLED"` (Chrome's `DevToolsActivePort` does not exist yet):
+  1. Run:
+     ```powershell
+     python d:\video-ai\shared\channel_manager.py setup-chrome --channel "<channel-name>"
+     ```
+     This opens `chrome://inspect/#remote-debugging` directly in the channel's Chrome profile (`Profile 4`).
+  2. Stop and tell the user clearly:
+     - Video has already been produced and passed QA (include clickable links to MP4 & cover).
+     - Ask them to tick **Allow remote debugging for this browser instance** on the `chrome://inspect/#remote-debugging` tab just opened in Chrome (one-time toggle) and reply so you can immediately resume uploading!
+- Note on Chrome M144+/159 first connection: When `agent-browser --auto-connect` connects the first time, Chrome may show a small permission prompt (*"Allow remote debugging?"*). If the first `tab` command times out waiting for approval, tell the user to click **Allow** in Chrome and retry.
+
+### Step 5.2 — Upload Sequentially Per Platform in the Channel's Chrome Profile
+Let `$SESSION = browser_readiness.session_name` (e.g. `publish-taiwan-chinese-lab`).
+For each target platform (`tiktok`, `youtube`, `facebook`) one by one:
+
+1. **Open the upload page inside the exact Chrome profile (`Profile 4`)**:
    ```powershell
-   python d:\video-ai\shared\channel_manager.py stage-upload --project "<PROJECT_DIR>" --artifact-dir "<ARTIFACT_DIR>" --aspect "9:16"
+   python d:\video-ai\shared\channel_manager.py open-tab --channel "<channel-name>" --platform "<platform>"
    ```
-   - This command validates **`PASS` QA status** and **FullHD+ resolution**, copies the MP4 and Cover JPG into `<Artifact Directory Path>/browser_sandbox/uploads/`, and prints the bare filenames (`video_filename`, `cover_filename`).
-   - Pass **only the bare filenames** (e.g., `my-video.mp4`, `my-video-cover.jpg`) in the `browser` subagent prompt for `setInputFiles` / `fileChooser.setFiles`.
-3. **Channel Identity Verification**: The subagent MUST confirm the currently active YouTube channel / TikTok `@handle` / Facebook Page matches `channel.yaml` before clicking upload. If switched to another account/page, switch to the right channel/page first; if unavailable, pause and ask the user.
-4. **Login / 2FA / CAPTCHA Handling**:
-   - Never guess passwords or bypass CAPTCHAs / anti-bot checks.
-   - If the platform requires login, 2FA, or human verification, the `browser` subagent stops and returns `NEEDS_LOGIN` / `NEEDS_CAPTCHA`.
-   - Ask the user to complete login/verification directly in the open browser pane. Once the user confirms, **re-run `stage-upload`** (because `uploads/` was wiped on turn exit!) and resume that **exact same** `browser` subagent via `send_message`.
-5. **Schedule Fallback Policy (No Accidental Immediate Publish)**:
-   - Always configure **Schedule** for the exact target date and time (`Asia/Ho_Chi_Minh`, `UTC+7`).
-   - If scheduling is unavailable, disabled on the account, or outside the platform's allowed window:
-     - **YouTube**: Save as **Private** (`status = private_fallback`), never Public.
-     - **TikTok**: Click **Save draft** (`status = draft_fallback`), never Post now.
-     - **Facebook Reels (Meta Business Suite)**: Click **Save as draft** (`status = draft_fallback`), never Share now.
-   - Record the exact reason clearly.
-6. **Verify Against `BROWSER_HOST_FACTS`**: Never treat a platform upload as completed unless the host-verified `BROWSER_HOST_FACTS` message confirms the expected origin (`studio.youtube.com`, `www.tiktok.com`, `business.facebook.com`) and confirmation screenshot.
+   *(This guarantees the tab is created inside `Profile 4`'s BrowserContext with Taiwan Chinese Lab's cookies, even if other Chrome profiles like `Huy` or `Frank` are open simultaneously!)*
+2. **Attach `agent-browser` to that exact tab and pin it**:
+   ```powershell
+   agent-browser --session $SESSION --auto-connect tab
+   # Identify the tab id (e.g. t5) matching the opened upload URL, then switch & pin:
+   agent-browser --session $SESSION --auto-connect --pin-tab tab <tab_id>
+   agent-browser --session $SESSION --auto-connect snapshot -i
+   ```
+3. **Verify account/channel/page identity** matches `channel.yaml` (`Taiwan Chinese Lab`):
+   - If redirected to login / 2FA / CAPTCHA → STOP immediately, leave the Chrome tab open for the user, and ask them to complete login/verification before resuming.
+   - If signed into a different channel/page inside the account → switch to the matching channel/page first; if unavailable, stop and report `WRONG_ACCOUNT`.
+4. **Execute the platform playbook** from [references/agent-browser-playbooks.md](./references/agent-browser-playbooks.md):
+   - Upload `video_path` directly via `agent-browser --session $SESSION --auto-connect upload <selector_or_ref> "<video_path>"`.
+   - Fill native title / caption / hashtags / cover / playlist / settings from `exports/publish-pack.json`.
+   - Set **Schedule** to exact `target_date` & `target_time_24h` (`Asia/Ho_Chi_Minh`) — or use the safe **Draft / Private** fallback if scheduling is blocked or outside limits.
+5. **Capture & inspect visual proof**:
+   ```powershell
+   agent-browser --session $SESSION --auto-connect screenshot "<PROJECT_DIR>\exports\publish-proof-<platform>.png"
+   ```
+   Open `publish-proof-<platform>.png` with `read_file` to confirm the scheduled / draft / private confirmation state before logging!
+
+### Step 5.3 — Disconnect Cleanly
+After all platforms finish (or before pausing on a hard block):
+
+```powershell
+agent-browser --session $SESSION close
+```
+
+*(Because `--auto-connect` attaches to an external Chrome browser, `close` cleanly disconnects the `agent-browser` daemon **without** closing the user's real Chrome window or tabs.)*
 
 ---
 
 ## Phase 6 — Update Publish Log & Series Catalog
 
-Right after each platform finishes (whether `scheduled`, `draft_fallback`, `private_fallback`, or `failed`), record it immediately:
+Record every platform attempt immediately:
 
 ```powershell
 python d:\video-ai\shared\channel_manager.py log-publish `
   --channel "<channel-slug>" `
   --project "<PROJECT_DIR>" `
-  --platform "<youtube|tiktok|facebook>" `
-  --status "<scheduled|draft_fallback|private_fallback|failed>" `
+  --platform "<tiktok|youtube|facebook>" `
+  --status "<scheduled|published|draft_fallback|private_fallback|failed>" `
   --scheduled-at "<YYYY-MM-DDTHH:MM:00+07:00>" `
   --title "<posted-title>" `
   --caption "<posted-caption>" `
   --hashtags "<posted-hashtags>" `
   --url "<studio-or-post-url-if-available>" `
-  --screenshot "<host-verified-screenshot-path>" `
+  --screenshot "<PROJECT_DIR>\exports\publish-proof-<platform>.png" `
   --note "<concise-verification-or-fallback-reason>"
 ```
 
-After all requested platforms finish, sync the master catalog:
+Then sync the series catalog:
 
 ```powershell
 python d:\video-ai\shared\series_catalog.py sync
@@ -151,9 +210,9 @@ python d:\video-ai\shared\series_catalog.py sync
 ## Phase 7 — Final Report
 
 Deliver a concise report in the user's language containing:
-1. **Kênh & Ý tưởng đã chọn**: Channel name, selected series & topic (confirming zero duplication against prior catalog/publish log).
-2. **Sản phẩm Video**: Clickable links to `exports/<slug>.mp4`, `exports/<slug>-cover.jpg`, `qa-report.md` (`PASS`), duration, resolution (`FullHD+`), and `exports/publish-pack.json`.
-3. **Bảng kết quả tải lên & lên lịch đa nền tảng**: Platform | Trạng thái (`scheduled` / `draft_fallback` / `private_fallback` / `failed`) | Giờ lên lịch | Title/Caption ngắn gọn | Ghi chú / việc cần người dùng bấm tay (nếu có fallback).
-4. **Nhật ký đã cập nhật**: Links to `channel/<slug>/publish-log.md` and `contents/video-list.md`.
+1. **Kênh & Ý tưởng đã chọn**: Channel name, Chrome profile used (`Profile 4 / Taiwan Chinese Lab`), series & topic (confirming zero duplication against local catalog & publish log).
+2. **Sản phẩm Video**: Clickable links to `exports/<slug>.mp4`, `exports/<slug>-cover.jpg`, `qa-report.md` (`PASS`), duration, FullHD+ resolution, and `exports/publish-pack.json`.
+3. **Bảng kết quả tải lên & hẹn lịch (`agent-browser`)**: Nền tảng | Trạng thái (`scheduled` / `draft_fallback` / `private_fallback` / `failed`) | Giờ hẹn lịch (`UTC+7`) | Tiêu đề / Caption ngắn gọn | Ảnh xác nhận (`publish-proof-<platform>.png`) & Ghi chú.
+4. **Nhật ký đã cập nhật**: Clickable links to `channel/<slug>/publish-log.md` and `contents/video-list.md`.
 
-See [examples/invocation.md](./examples/invocation.md) for sample user prompts and workflows.
+See [examples/invocation.md](./examples/invocation.md) for sample prompts and commands.

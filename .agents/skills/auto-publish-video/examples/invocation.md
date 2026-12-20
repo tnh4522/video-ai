@@ -1,59 +1,56 @@
-# Ví Dụ Gọi Skill `auto-publish-video`
+# Examples — `/auto-publish-video` (`agent-browser` + Chrome)
 
-Bạn có thể gọi bằng **ngôn ngữ tự nhiên tiếng Việt** hoặc bằng lệnh **`/auto-publish-video`**.
+## 1. Prompt tự động trọn gói mặc định (dùng nền tảng bật sẵn trong `channel.yaml`)
+
+```text
+Hãy đăng video lên kênh Taiwan Chinese Lab vào 18h ngày mai
+```
+
+**Luồng Agent tự động thực hiện:**
+1. Chạy `python d:\video-ai\shared\channel_manager.py audit --channel "Taiwan Chinese Lab" --schedule-at "18h ngày mai"`.
+2. Quét lịch sử cục bộ (`contents/video-list.json` + `channel/taiwan-chinese-lab/publish-log.json`), chọn series phù hợp theo lịch thứ và 1 chủ đề mới chưa từng làm.
+3. Tự động sản xuất video `9:16` FullHD+ (`>= 1080×1920`) + ảnh bìa, chạy QA đến khi đạt `PASS`, đồng bộ `contents/video-list.md`.
+4. Tạo `exports/publish-pack.json` và chạy `channel_manager.py prepare-upload`.
+5. Mở TikTok Studio trong Chrome profile `Profile 4 (Taiwan Chinese Lab)` bằng `channel_manager.py open-tab --channel "Taiwan Chinese Lab" --platform tiktok`, kết nối bằng `agent-browser --session publish-taiwan-chinese-lab --auto-connect`, upload trực tiếp file MP4 cục bộ, điền caption/hashtag và lên lịch đúng `18:00` ngày mai (`UTC+7`).
+6. Chụp ảnh xác nhận (`publish-proof-tiktok.png`), đóng phiên daemon `agent-browser` (không tắt Chrome thật), ghi nhật ký `channel/taiwan-chinese-lab/publish-log.md`.
 
 ---
 
-## 1. Tự động lên ý tưởng mới + Sản xuất + Lên lịch đa nền tảng (Mặc định)
+## 2. Prompt đăng đa nền tảng (TikTok + Facebook + YouTube)
 
 ```text
-Sản xuất video và đăng lên kênh Taiwan Chinese Lab nền tảng Facebook, TikTok, YouTube vào 18h ngày 25/12/2026
+Hãy sản xuất video mới và đăng lên kênh Taiwan Chinese Lab trên TikTok, Facebook và YouTube vào 18h ngày 25/12/2026
 ```
 
-Agent sẽ tự động:
-1. Kiểm tra `channel/taiwan-chinese-lab/channel.yaml`, `contents/video-list.json` và `publish-log.json`.
-2. Chọn 1 chủ đề mới chưa từng làm (khớp series của thứ 6 hoặc còn thiếu trong lịch kênh).
-3. Sản xuất video `9:16` FullHD+ (`>= 1080×1920`) kèm ảnh bìa, chạy QA đến khi `PASS`.
-4. Tạo metadata riêng (Title, Caption, Hashtag, Playlist) cho YouTube Shorts, TikTok, Facebook Reels.
-5. Lần lượt mở trình duyệt tải lên và lên lịch đúng `18:00 25/12/2026 (UTC+7)` trên từng nền tảng (tự lưu Draft/Private nếu nền tảng không hỗ trợ hẹn giờ).
-6. Ghi nhận kết quả vào `channel/taiwan-chinese-lab/publish-log.md`.
+Agent tự động truyền `--platforms tiktok,facebook,youtube` cho bước `audit`, sản xuất 1 video master `9:16` FullHD+ CTA trung lập, sau đó lần lượt mở từng tab Upload/Studio trong Chrome `Profile 4` và lên lịch cho cả 3 nền tảng qua `agent-browser --auto-connect`.
 
 ---
 
-## 2. Chỉ định rõ chủ đề hoặc series cụ thể
+## 3. Prompt đăng một video có sẵn đã đạt QA `PASS`
 
 ```text
-Sản xuất video về "5 cách gọi đồ ăn vặt chợ đêm Đài Loan" và đăng lên kênh Taiwan Chinese Lab nền tảng Facebook, TikTok, YouTube vào 19h30 ngày mai
+Đăng video Gọi món ở chợ đêm Đài Loan có sẵn lên kênh Taiwan Chinese Lab (TikTok và YouTube) vào 20h tối nay
 ```
 
-```text
-/auto-publish-video --series "Đại học Đài Loan" Sản xuất video khám phá Đại học Quốc lập Thành Công (NCKU) và đăng lên kênh Taiwan Chinese Lab nền tảng YouTube, TikTok, Facebook vào 18h ngày 26/12/2026
-```
+Agent bỏ qua bước sản xuất video mới, xác thực lại `PASS` + FullHD+ qua `prepare-upload`, tạo `exports/publish-pack.json` và tải lên hẹn lịch bằng `agent-browser`.
 
 ---
 
-## 3. Đăng video `PASS` đã có sẵn trong kho `contents/` (Không render lại)
-
-```text
-Lấy video có sẵn chưa đăng trong kho và lên lịch đăng lên kênh Taiwan Chinese Lab nền tảng YouTube, Facebook, TikTok vào 18h ngày 22/12/2026
-```
-
-```text
-Đăng video goi-mon-o-cho-dem-dai-loan lên kênh Taiwan Chinese Lab nền tảng YouTube và Facebook vào 18h ngày 23/12/2026
-```
-
----
-
-## 4. Dùng cho một kênh mới (`XYZ`)
-
-Khởi tạo hồ sơ kênh mới 1 lần (hoặc để Agent tự khởi tạo khi bạn gọi prompt):
+## 4. Thiết lập 1 lần Chrome Remote Debugging cho kênh
 
 ```powershell
-python d:\video-ai\shared\channel_manager.py init-channel --name "Tech Explained VN" --niche "Giải thích AI, phần mềm và công nghệ dễ hiểu" --platforms youtube,tiktok,facebook
+python d:\video-ai\shared\channel_manager.py setup-chrome --channel "Taiwan Chinese Lab"
+python d:\video-ai\shared\channel_manager.py browser-status --channel "Taiwan Chinese Lab"
 ```
 
-Sau đó chỉ cần nhắn:
+---
 
-```text
-Sản xuất video và đăng lên kênh Tech Explained VN nền tảng Facebook, TikTok, YouTube vào 18h ngày 27/12/2026
+## 5. Thêm kênh mới cho hệ thống
+
+```powershell
+python d:\video-ai\shared\channel_manager.py init-channel `
+  --name "Kênh Công Nghệ AI" `
+  --niche "Giải thích AI, tự động hóa và công cụ lập trình" `
+  --platforms "tiktok,youtube,facebook" `
+  --chrome-gaia-name "Henry HBM"
 ```

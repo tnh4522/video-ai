@@ -39,14 +39,14 @@ d:\video-ai\
 │   │   ├── auto-commit-push.md      # Rule tự động commit & push sau khi sửa code
 │   │   └── fullhd-video-resolution.md # Rule bắt buộc mọi video xuất ra từ FullHD (1080p) trở lên
 │   └── skills\
-│       ├── auto-publish-video\      # Skill tự động lên ý tưởng, sản xuất & lên lịch đăng đa nền tảng qua trình duyệt
+│       ├── auto-publish-video\      # Skill tự động tạo & hẹn lịch đăng video lên Chrome thật bằng agent-browser
 │       ├── gen-video\               # Skill chính /gen-video
 │       │   ├── SKILL.md             # Hướng dẫn quy trình thực thi end-to-end
 │       │   ├── README.md            # Tài liệu tóm tắt skill
 │       │   ├── templates\           # Các template dựng video tự hành
 │       │   └── examples\            # Ví dụ gọi lệnh
 │       └── taiwan-uni-explorer\     # Skill khám phá đại học & du học Đài Loan
-├── channel\                         # Hồ sơ kênh đa nền tảng, logo/banner & lịch sử đăng bài
+├── channel\                         # Hồ sơ kênh đa nền tảng, Chrome profile & nhật ký đăng bài
 │   ├── _template\channel.yaml       # Mẫu cấu hình tạo kênh mới
 │   └── taiwan-chinese-lab\          # channel.yaml, publish-log.json/md, Logo, Banner
 ├── shared\                          # Module Python dùng chung cho tất cả dự án
@@ -56,7 +56,8 @@ d:\video-ai\
 │   ├── taiwan_uni_explorer\         # Engine dùng chung cho creative/taiwan-uni-explorer (9:16 & 16:9)
 │   ├── zh_tw_chalkboard\            # Engine dùng chung cho learning/zh-tw-chalkboard-lesson (9:16 & 16:9 FullHD+)
 │   ├── series_catalog.py            # Tự động cập nhật danh sách video theo series
-│   └── channel_manager.py           # Quản lý hồ sơ kênh, kiểm tra trùng lặp, stage upload & log đăng bài
+│   ├── agent_browser_chrome.py      # Cầu nối Chrome thật (--profile-directory + --auto-connect) cho agent-browser
+│   └── channel_manager.py           # Quản lý đa kênh, chống trùng ý tưởng, mở tab đúng profile & ghi publish-log
 ├── contents\                        # (Gitignored) Thư mục chứa từng dự án video được sinh ra
 │   ├── video-list.md                # Danh sách tổng hợp các video đã tạo theo series
 │   ├── video-list.json              # Dữ liệu JSON đồng bộ tự động với video-list.md
@@ -110,20 +111,31 @@ Mỗi template trong `.agents/skills/gen-video/templates/` đều tự hoàn ch�
 
 ---
 
-## Tự động sản xuất & lên lịch đăng đa nền tảng (`/auto-publish-video`)
+## Tự động sản xuất & đăng video bằng `agent-browser` + Chrome thật (`/auto-publish-video`)
 
-Skill [`.agents/skills/auto-publish-video/SKILL.md`](.agents/skills/auto-publish-video/SKILL.md) kết hợp với hồ sơ kênh trong `channel/<ten-kenh>/channel.yaml` và [`shared/channel_manager.py`](shared/channel_manager.py) cho phép ra lệnh bằng ngôn ngữ tự nhiên:
+Skill [`.agents/skills/auto-publish-video/SKILL.md`](.agents/skills/auto-publish-video/SKILL.md) kết hợp với **[`vercel-labs/agent-browser`](https://github.com/vercel-labs/agent-browser)** (`--auto-connect`), hồ sơ kênh `channel/<ten-kenh>/channel.yaml`, [`shared/agent_browser_chrome.py`](shared/agent_browser_chrome.py) và [`shared/channel_manager.py`](shared/channel_manager.py) cho phép ra lệnh bằng ngôn ngữ tự nhiên:
 
 ```text
-Sản xuất video và đăng lên kênh Taiwan Chinese Lab nền tảng Facebook, TikTok, YouTube vào 18h ngày 25/12/2026
+Hãy đăng video lên kênh Taiwan Chinese Lab vào 18h ngày mai
 ```
 
-AI Agent sẽ tự động rà soát video cũ (`contents/video-list.json` & `channel/<slug>/publish-log.json`), lên ý tưởng mới không trùng lặp, sản xuất video `9:16` FullHD+ đạt QA `PASS`, soạn Title/Caption/Hashtag riêng cho YouTube Shorts, TikTok và Facebook Reels (Meta Business Suite), mở trình duyệt tải lên & hẹn giờ (tự lưu Bản nháp/Riêng tư nếu nền tảng không hỗ trợ hẹn giờ), rồi cập nhật `publish-log.md`.
+Quy trình AI Agent tự chạy trọn gói A–Z:
+1. Kiểm tra lịch sử cục bộ (`contents/video-list.json` & `channel/<slug>/publish-log.json`), chọn series và ý tưởng mới không trùng lặp.
+2. Sản xuất video `9:16` FullHD+ (`>= 1080×1920`) + ảnh bìa đạt chuẩn QA `PASS`.
+3. Mở đúng profile Chrome thật đã đăng nhập sẵn (ví dụ `Profile 4` — `Taiwan Chinese Lab`), gắn `agent-browser --auto-connect`, tải trực tiếp file MP4 cục bộ, điền tiêu đề/caption/hashtag và hẹn lịch trên **TikTok** (mặc định) và/hoặc **YouTube Shorts**, **Facebook Reels** (Meta Business Suite).
+4. Chụp ảnh xác nhận và ghi vào `channel/<slug>/publish-log.md`.
 
-Khởi tạo hồ sơ cho kênh mới:
+### Cài đặt & thiết lập Chrome 1 lần duy nhất
 
 ```powershell
-python d:\video-ai\shared\channel_manager.py init-channel --name "Kênh XYZ" --niche "Chủ đề chính của kênh"
+# 1. Cài agent-browser toàn cục
+npm install -g agent-browser
+
+# 2. Mở trang chrome://inspect/#remote-debugging trong đúng profile của kênh và tích bật Remote Debugging (1 lần)
+python d:\video-ai\shared\channel_manager.py setup-chrome --channel "Taiwan Chinese Lab"
+
+# 3. Kiểm tra trạng thái sẵn sàng
+python d:\video-ai\shared\channel_manager.py browser-status --channel "Taiwan Chinese Lab"
 ```
 
 ---

@@ -1,6 +1,6 @@
 # Hồ sơ kênh đa nền tảng — Taiwan Chinese Lab
 # QUAN TRỌNG: KHÔNG lưu mật khẩu, cookie hay API token tại file này (file được theo dõi trong Git).
-# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md
+# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md (agent-browser + Chrome thật)
 
 channel_id: taiwan-chinese-lab
 display_name: Taiwan Chinese Lab
@@ -19,9 +19,20 @@ branding:
   logo_path: channel/taiwan-chinese-lab/Taiwan Chinese Lab Logo.png
   banner_path: channel/taiwan-chinese-lab/Taiwan Chinese Learning Banner.png
 
+# Kết nối trực tiếp Chrome thật đang mở profile Taiwan Chinese Lab qua vercel-labs/agent-browser (--auto-connect)
+browser:
+  engine: agent-browser
+  connection_mode: auto-connect
+  session_name: publish-taiwan-chinese-lab
+  chrome_profile_directory: "Profile 4"
+  chrome_profile_name: "Henry 1"
+  chrome_gaia_name: "Taiwan Chinese Lab"
+
 defaults:
   mode: new                         # Mặc định luôn sản xuất video mới; chỉ dùng video có sẵn khi prompt yêu cầu rõ
-  aspect: "9:16"                    # YouTube Shorts + TikTok + Facebook Reels
+  history_source: local             # Kiểm tra nhanh kho nội dung cục bộ (contents/video-list.json + publish-log.json)
+  autonomy: full-auto               # Tự chạy trọn gói A-Z, chỉ dừng nếu gặp login/2FA/CAPTCHA hoặc lỗi
+  aspect: "9:16"                    # Chuẩn dọc TikTok / YouTube Shorts / Facebook Reels
   resolution: "1080p"               # Luôn từ FullHD (1080×1920) trở lên
   voice: "Hải Đăng"                 # Preset VieNeu-TTS mặc định
   speed: 1.10
@@ -75,11 +86,20 @@ hashtag_pools:
     - "#HocBongDaiLoan"
     - "#CuocSongDaiLoan"
 
-# Điền handle / URL Studio chính xác để Agent nhận đúng kênh khi đăng nhập nhiều tài khoản.
-# Nếu để trống, Agent sẽ kiểm tra tên kênh khớp `channel_name_check` / `page_name_check`.
+# Mặc định bật TikTok theo cấu hình hiện tại; YouTube & Facebook đã cấu hình sẵn đầy đủ
+# (có thể đổi enabled: true để đăng mặc định cả 3, hoặc nêu rõ tên nền tảng trong prompt).
 platforms:
-  youtube:
+  tiktok:
     enabled: true
+    upload_url: "https://www.tiktok.com/tiktokstudio/upload"
+    account_name_check: "Taiwan Chinese Lab"
+    handle: ""                      # VD: "@taiwanchineselab"
+    allow_comments: true
+    allow_duet: true
+    allow_stitch: true
+    ai_generated_label: false
+  youtube:
+    enabled: false
     format: shorts
     studio_url: "https://studio.youtube.com"
     channel_name_check: "Taiwan Chinese Lab"
@@ -93,17 +113,8 @@ platforms:
       noi-nhu-nguoi-dai-loan: "Nói như người Đài Loan"
       bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: "Bí kíp sống sót tại Đài Loan"
       tieng-trung-de-nham: "Tiếng Trung dễ nhầm"
-  tiktok:
-    enabled: true
-    upload_url: "https://www.tiktok.com/tiktokstudio/upload"
-    account_name_check: "Taiwan Chinese Lab"
-    handle: ""                      # VD: "@taiwanchineselab"
-    allow_comments: true
-    allow_duet: true
-    allow_stitch: true
-    ai_generated_label: false
   facebook:
-    enabled: true
+    enabled: false
     format: reels
     studio_url: "https://business.facebook.com/latest/reels_composer"
     page_name_check: "Taiwan Chinese Lab"

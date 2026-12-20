@@ -101,12 +101,16 @@ python d:\video-ai\shared\series_catalog.py register --project "d:\video-ai\cont
 
 ---
 
-## Quản lý đa kênh & Nhật ký đăng bài (`d:\video-ai\shared\channel_manager.py`)
+## Quản lý đa kênh & Cầu nối Chrome `agent-browser` (`shared/channel_manager.py` & `shared/agent_browser_chrome.py`)
 
-Hỗ trợ trực tiếp cho skill [`auto-publish-video`](../.agents/skills/auto-publish-video/SKILL.md): quản lý hồ sơ kênh (`channel/<slug>/channel.yaml`), rà soát lịch sử chống trùng ý tưởng, kiểm tra khung giờ lên lịch của YouTube/TikTok/Facebook, đóng gói & xác thực QA `PASS` + FullHD+ trước khi stage file upload cho trình duyệt, và ghi nhận `publish-log.json` / `publish-log.md`.
+Hỗ trợ trực tiếp cho skill [`auto-publish-video`](../.agents/skills/auto-publish-video/SKILL.md): quản lý hồ sơ nhiều kênh (`channel/<slug>/channel.yaml`), rà soát lịch sử cục bộ chống trùng lặp, parse lịch hẹn tiếng Việt (`18h ngày mai`, `20h hôm nay`, `18h ngày 25/12/2026`), kiểm tra khung giờ lên lịch của TikTok / YouTube / Facebook, định vị đúng Chrome profile (`Profile 4` cho `Taiwan Chinese Lab`) để điều khiển qua `agent-browser --auto-connect`, xác thực QA `PASS` + FullHD+ trước khi upload, và ghi nhận `publish-log.json` / `publish-log.md`.
 
 ```powershell
 python d:\video-ai\shared\channel_manager.py list
-python d:\video-ai\shared\channel_manager.py init-channel --name "Kênh XYZ" --niche "Chủ đề kênh"
-python d:\video-ai\shared\channel_manager.py audit --channel "Taiwan Chinese Lab" --schedule-at "18h ngày 25/12/2026"
+python d:\video-ai\shared\channel_manager.py list-chrome-profiles
+python d:\video-ai\shared\channel_manager.py browser-status --channel "Taiwan Chinese Lab"
+python d:\video-ai\shared\channel_manager.py setup-chrome --channel "Taiwan Chinese Lab"
+python d:\video-ai\shared\channel_manager.py audit --channel "Taiwan Chinese Lab" --schedule-at "18h ngày mai"
+python d:\video-ai\shared\channel_manager.py open-tab --channel "Taiwan Chinese Lab" --platform tiktok
+python d:\video-ai\shared\channel_manager.py prepare-upload --channel "Taiwan Chinese Lab" --project "d:\video-ai\contents\<series>\<slug>"
 ```

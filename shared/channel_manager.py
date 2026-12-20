@@ -1,15 +1,21 @@
-"""Multi-channel profile, history audit, browser-upload staging, and publish-log manager.
+"""Multi-channel profile, local history audit, Chrome/agent-browser bridge, and publish-log manager.
 
-Designed for the ``auto-publish-video`` Agent Skill in ``d:\\video-ai``.
+Designed for the ``auto-publish-video`` Agent Skill in ``d:\\video-ai`` powered by
+``vercel-labs/agent-browser`` connecting via ``--auto-connect`` to real desktop
+Google Chrome profiles (e.g. ``Profile 4`` / ``Taiwan Chinese Lab``).
 
 CLI usage::
 
     python d:\\video-ai\\shared\\channel_manager.py list
+    python d:\\video-ai\\shared\\channel_manager.py list-chrome-profiles
     python d:\\video-ai\\shared\\channel_manager.py resolve --query "Taiwan Chinese Lab"
     python d:\\video-ai\\shared\\channel_manager.py init-channel --name "Kênh XYZ" --niche "Kiến thức công nghệ"
-    python d:\\video-ai\\shared\\channel_manager.py audit --channel taiwan-chinese-lab --schedule-at "2026-12-25 18:00"
-    python d:\\video-ai\\shared\\channel_manager.py stage-upload --project "d:\\video-ai\\contents\\..." --artifact-dir "C:\\...\\brain\\<id>"
-    python d:\\video-ai\\shared\\channel_manager.py log-publish --channel taiwan-chinese-lab --project "d:\\video-ai\\contents\\..." --platform youtube --status scheduled --scheduled-at "2026-12-25T18:00:00+07:00"
+    python d:\\video-ai\\shared\\channel_manager.py audit --channel "Taiwan Chinese Lab" --schedule-at "18h ngày mai"
+    python d:\\video-ai\\shared\\channel_manager.py browser-status --channel "Taiwan Chinese Lab"
+    python d:\\video-ai\\shared\\channel_manager.py setup-chrome --channel "Taiwan Chinese Lab"
+    python d:\\video-ai\\shared\\channel_manager.py open-tab --channel "Taiwan Chinese Lab" --platform tiktok
+    python d:\\video-ai\\shared\\channel_manager.py prepare-upload --channel "Taiwan Chinese Lab" --project "d:\\video-ai\\contents\\..."
+    python d:\\video-ai\\shared\\channel_manager.py log-publish --channel taiwan-chinese-lab --project "d:\\video-ai\\contents\\..." --platform tiktok --status scheduled --scheduled-at "2026-12-21T18:00:00+07:00"
 """
 
 from __future__ import annotations
@@ -19,7 +25,6 @@ import datetime as dt
 import hashlib
 import json
 import re
-import shutil
 import sys
 import unicodedata
 from pathlib import Path
@@ -38,6 +43,12 @@ TAIWAN_DATA_PATH = (
 if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
+from shared.agent_browser_chrome import (  # noqa: E402
+    REMOTE_DEBUGGING_URL,
+    inspect_browser_readiness,
+    list_chrome_profiles,
+    open_url_in_chrome_profile,
+)
 from shared.series_catalog import (  # noqa: E402
     _extract_qa_status,
     _find_exports,
@@ -65,6 +76,13 @@ PLATFORM_ALIASES: Dict[str, str] = {
     "instagram reels": "instagram",
 }
 
+DEFAULT_PLATFORM_URLS: Dict[str, str] = {
+    "tiktok": "https://www.tiktok.com/tiktokstudio/upload",
+    "youtube": "https://studio.youtube.com",
+    "facebook": "https://business.facebook.com/latest/reels_composer",
+    "instagram": "https://business.facebook.com/latest/reels_composer",
+}
+
 WEEKDAY_KEYS = (
     "monday",
     "tuesday",
@@ -74,6 +92,36 @@ WEEKDAY_KEYS = (
     "saturday",
     "sunday",
 )
+
+VN_WEEKDAY_MAP: Dict[str, int] = {
+    "thu 2": 0,
+    "thu hai": 0,
+    "t2": 0,
+    "monday": 0,
+    "thu 3": 1,
+    "thu ba": 1,
+    "t3": 1,
+    "tuesday": 1,
+    "thu 4": 2,
+    "thu tu": 2,
+    "t4": 2,
+    "wednesday": 2,
+    "thu 5": 3,
+    "thu nam": 3,
+    "t5": 3,
+    "thursday": 3,
+    "thu 6": 4,
+    "thu sau": 4,
+    "t6": 4,
+    "friday": 4,
+    "thu 7": 5,
+    "thu bay": 5,
+    "t7": 5,
+    "saturday": 5,
+    "chu nhat": 6,
+    "cn": 6,
+    "sunday": 6,
+}
 
 # Platform web-studio scheduling windows (in minutes)
 PLATFORM_SCHEDULE_LIMITS_MIN: Dict[str, Tuple[int, int]] = {
@@ -101,6 +149,13 @@ def slugify(text: str) -> str:
     return s.strip("-")
 
 
+def _fold_ascii(text: str) -> str:
+    s = text.replace("đ", "d").replace("Đ", "D")
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", s.lower()).strip()
+
+
 def normalize_platform(raw: str) -> str:
     key = re.sub(r"\s+", " ", raw.strip().lower())
     return PLATFORM_ALIASES.get(key, key)
@@ -119,11 +174,38 @@ def _get_tz(tz_name: str = "Asia/Ho_Chi_Minh") -> dt.tzinfo:
         return VN_TZ
 
 
-def _parse_datetime(raw: str, tz_name: str = "Asia/Ho_Chi_Minh") -> dt.datetime:
-    """Parse ISO or common Vietnamese/human datetime strings into timezone-aware datetime."""
+def _extract_time_hm(folded: str) -> Optional[Tuple[int, int]]:
+    m = re.search(r"(?<!\d)(?P<h>\d{1,2})\s*(?:h(?P<mh>\d{2})?|:(?P<mc>\d{2}))(?!\d)", folded)
+    if not m:
+        m = re.search(r"(?<!\d)(?P<h>\d{1,2})\s*gio(?:\s*(?P<mg>\d{1,2}))?(?!\d)", folded)
+        if not m:
+            return None
+        hour = int(m.group("h"))
+        minute = int(m.group("mg") or 0)
+    else:
+        hour = int(m.group("h"))
+        minute = int(m.group("mh") or m.group("mc") or 0)
+
+    if any(tok in folded for tok in ("pm", "chieu", "toi")) and 1 <= hour <= 11:
+        hour += 12
+    elif "am" in folded and hour == 12:
+        hour = 0
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        return None
+    return hour, minute
+
+
+def _parse_datetime(
+    raw: str,
+    tz_name: str = "Asia/Ho_Chi_Minh",
+    now_override: Optional[dt.datetime] = None,
+) -> dt.datetime:
+    """Parse ISO, explicit date/time, or Vietnamese relative schedule strings."""
     tz = _get_tz(tz_name)
+    now = (now_override or dt.datetime.now(tz)).astimezone(tz)
     s = raw.strip()
-    # Try ISO format first
+
+    # 1. ISO-8601
     try:
         parsed = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
         if parsed.tzinfo is None:
@@ -132,32 +214,68 @@ def _parse_datetime(raw: str, tz_name: str = "Asia/Ho_Chi_Minh") -> dt.datetime:
     except ValueError:
         pass
 
-    # Try standard strptime formats first (YYYY-MM-DD HH:MM, DD/MM/YYYY HH:MM, etc.)
+    # 2. Standard strptime formats
     for fmt in ("%Y-%m-%d %H:%M", "%d/%m/%Y %H:%M", "%d-%m-%Y %H:%M", "%Y/%m/%d %H:%M"):
         try:
             return dt.datetime.strptime(s, fmt).replace(tzinfo=tz)
         except ValueError:
             continue
 
-    # Support Vietnamese/human formats like "18h 25/12/2026", "18h30 ngày 25/12", "25/12/2026 18h30"
-    m_time = re.search(r"(?<!\d)(?P<h>\d{1,2})(?:[hH](?P<mh>\d{2})?|:(?P<mc>\d{2}))(?!\d)", s)
+    folded = _fold_ascii(s)
+    hm = _extract_time_hm(folded)
+
+    # 3. Explicit DD/MM(/YYYY) with time
     m_date = re.search(
-        r"(?<!\d)(?P<d>\d{1,2})[/-](?P<mo>\d{1,2})(?:[/-](?P<y>\d{2,4}))?(?!\d)", s
+        r"(?<!\d)(?P<d>\d{1,2})[/-](?P<mo>\d{1,2})(?:[/-](?P<y>\d{2,4}))?(?!\d)", folded
     )
-    if m_time and m_date:
-        now = dt.datetime.now(tz)
-        hour = int(m_time.group("h"))
-        minute = int(m_time.group("mh") or m_time.group("mc") or 0)
+    if m_date and hm:
+        hour, minute = hm
         day = int(m_date.group("d"))
         month = int(m_date.group("mo"))
         y_raw = m_date.group("y")
         year = int(y_raw) if y_raw else now.year
         if year < 100:
             year += 2000
-        return dt.datetime(year, month, day, hour, minute, tzinfo=tz)
+        candidate = dt.datetime(year, month, day, hour, minute, tzinfo=tz)
+        if not y_raw and candidate < now - dt.timedelta(hours=12):
+            candidate = dt.datetime(year + 1, month, day, hour, minute, tzinfo=tz)
+        return candidate
+
+    # 4. Relative Vietnamese / English day words ("18h ngày mai", "20h hôm nay", "18h ngày kia")
+    if hm:
+        hour, minute = hm
+        if any(w in folded for w in ("ngay kia", "ngay mot", " mot", "day after tomorrow")):
+            target_date = now.date() + dt.timedelta(days=2)
+            return dt.datetime(target_date.year, target_date.month, target_date.day, hour, minute, tzinfo=tz)
+        if any(w in folded for w in ("ngay mai", "sang mai", "chieu mai", "toi mai", "tomorrow")) or re.search(
+            r"\bmai\b", folded
+        ):
+            target_date = now.date() + dt.timedelta(days=1)
+            return dt.datetime(target_date.year, target_date.month, target_date.day, hour, minute, tzinfo=tz)
+        if any(w in folded for w in ("hom nay", "toi nay", "chieu nay", "sang nay", "today")):
+            target_date = now.date()
+            return dt.datetime(target_date.year, target_date.month, target_date.day, hour, minute, tzinfo=tz)
+
+        # 5. Relative weekday ("18h thứ 6", "18h thứ 2 tuần sau", "18h chủ nhật")
+        for label, target_wd in VN_WEEKDAY_MAP.items():
+            if re.search(rf"\b{re.escape(label)}\b", folded):
+                days_ahead = (target_wd - now.weekday()) % 7
+                if "tuan sau" in folded or "next week" in folded:
+                    days_ahead = (target_wd - now.weekday()) % 7
+                    if days_ahead == 0:
+                        days_ahead = 7
+                    elif target_wd >= now.weekday():
+                        days_ahead += 7
+                elif days_ahead == 0:
+                    candidate_today = dt.datetime(now.year, now.month, now.day, hour, minute, tzinfo=tz)
+                    if candidate_today <= now:
+                        days_ahead = 7
+                target_date = now.date() + dt.timedelta(days=days_ahead)
+                return dt.datetime(target_date.year, target_date.month, target_date.day, hour, minute, tzinfo=tz)
 
     raise ValueError(
-        f"Cannot parse schedule datetime '{raw}'. Use ISO-8601 like '2026-12-25T18:00:00+07:00' or '2026-12-25 18:00'."
+        f"Cannot parse schedule datetime '{raw}'. Use ISO-8601 ('2026-12-21T18:00:00+07:00'), "
+        "'2026-12-21 18:00', '18h 21/12/2026', or Vietnamese relative time like '18h ngày mai'."
     )
 
 
@@ -251,6 +369,17 @@ def _save_publish_log(channel_dir: Path, channel_cfg: Dict[str, Any], log_data: 
     )
 
 
+def _browser_status_for_cfg(channel_id: str, cfg: Dict[str, Any]) -> Dict[str, Any]:
+    bcfg = cfg.get("browser") or {}
+    session_name = str(bcfg.get("session_name") or f"publish-{channel_id}")
+    return inspect_browser_readiness(
+        profile_directory=str(bcfg.get("chrome_profile_directory") or ""),
+        profile_name=str(bcfg.get("chrome_profile_name") or ""),
+        gaia_name=str(bcfg.get("chrome_gaia_name") or cfg.get("display_name") or ""),
+        session_name=session_name,
+    )
+
+
 def list_channels() -> List[Dict[str, Any]]:
     results: List[Dict[str, Any]] = []
     if not CHANNELS_DIR.is_dir():
@@ -265,6 +394,7 @@ def list_channels() -> List[Dict[str, Any]]:
         enabled_platforms = [
             p for p, pcfg in platforms.items() if isinstance(pcfg, dict) and pcfg.get("enabled", True)
         ]
+        bcfg = cfg.get("browser") or {}
         results.append(
             {
                 "channel_id": cfg.get("channel_id") or child.name,
@@ -273,6 +403,7 @@ def list_channels() -> List[Dict[str, Any]]:
                 "has_config": cfg_path.is_file(),
                 "channel_dir": str(child),
                 "enabled_platforms": enabled_platforms,
+                "chrome_profile": bcfg.get("chrome_profile_directory") or bcfg.get("chrome_gaia_name") or "",
                 "publish_log_entries": len(log.get("entries", [])),
             }
         )
@@ -302,7 +433,6 @@ def resolve_channel(query: str) -> Dict[str, Any]:
                     "config_path": str(ch_dir / "channel.yaml"),
                     "config": cfg,
                 }
-    # Partial substring match fallback
     matches = []
     for ch in channels:
         hay = " ".join(
@@ -334,6 +464,9 @@ def init_channel(
     niche: str = "",
     language: str = "vi",
     platforms: Optional[List[str]] = None,
+    chrome_profile_directory: str = "",
+    chrome_profile_name: str = "",
+    chrome_gaia_name: str = "",
 ) -> Dict[str, Any]:
     cid = slugify(slug or name)
     if not cid:
@@ -344,7 +477,7 @@ def init_channel(
     if cfg_path.is_file():
         raise FileExistsError(f"Channel config already exists: {cfg_path}")
 
-    enabled = [normalize_platform(p) for p in (platforms or ["youtube", "tiktok", "facebook"])]
+    enabled = [normalize_platform(p) for p in (platforms or ["tiktok"])]
     cfg: Dict[str, Any] = {
         "channel_id": cid,
         "display_name": name.strip(),
@@ -354,8 +487,18 @@ def init_channel(
         "niche": niche or "Chủ đề chính của kênh (cập nhật mô tả ngắn gọn)",
         "audience": "Người xem mục tiêu của kênh",
         "brand_voice": "Rõ ràng, tự nhiên, giàu giá trị thực tế, không câu view rẻ tiền",
+        "browser": {
+            "engine": "agent-browser",
+            "connection_mode": "auto-connect",
+            "session_name": f"publish-{cid}",
+            "chrome_profile_directory": chrome_profile_directory,
+            "chrome_profile_name": chrome_profile_name,
+            "chrome_gaia_name": chrome_gaia_name or name.strip(),
+        },
         "defaults": {
             "mode": "new",
+            "history_source": "local",
+            "autonomy": "full-auto",
             "aspect": "9:16",
             "resolution": "1080p",
             "voice": "Hải Đăng",
@@ -377,19 +520,9 @@ def init_channel(
             "niche": ["#kienthuc", "#shorts"],
         },
         "platforms": {
-            "youtube": {
-                "enabled": "youtube" in enabled,
-                "format": "shorts",
-                "studio_url": "https://studio.youtube.com",
-                "channel_name_check": name.strip(),
-                "handle": "",
-                "made_for_kids": False,
-                "altered_content_disclosure": False,
-                "playlist_map": {},
-            },
             "tiktok": {
                 "enabled": "tiktok" in enabled,
-                "upload_url": "https://www.tiktok.com/tiktokstudio/upload",
+                "upload_url": DEFAULT_PLATFORM_URLS["tiktok"],
                 "handle": "",
                 "account_name_check": name.strip(),
                 "allow_comments": True,
@@ -397,10 +530,20 @@ def init_channel(
                 "allow_stitch": True,
                 "ai_generated_label": False,
             },
+            "youtube": {
+                "enabled": "youtube" in enabled,
+                "format": "shorts",
+                "studio_url": DEFAULT_PLATFORM_URLS["youtube"],
+                "channel_name_check": name.strip(),
+                "handle": "",
+                "made_for_kids": False,
+                "altered_content_disclosure": False,
+                "playlist_map": {},
+            },
             "facebook": {
                 "enabled": "facebook" in enabled,
                 "format": "reels",
-                "studio_url": "https://business.facebook.com/latest/reels_composer",
+                "studio_url": DEFAULT_PLATFORM_URLS["facebook"],
                 "page_name_check": name.strip(),
                 "page_url": "",
             },
@@ -415,7 +558,7 @@ def init_channel(
 
     header = (
         "# Hồ sơ kênh đa nền tảng (KHÔNG lưu mật khẩu, cookie hay API token tại đây)\n"
-        "# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md\n\n"
+        "# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md (agent-browser + Chrome)\n\n"
     )
     cfg_path.write_text(
         header + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False, width=100),
@@ -441,7 +584,7 @@ def _evaluate_schedule_windows(
         return {"provided": False}
     tz = _get_tz(tz_name)
     now = dt.datetime.now(tz)
-    target = _parse_datetime(schedule_at, tz_name)
+    target = _parse_datetime(schedule_at, tz_name, now_override=now)
     delta_min = round((target - now).total_seconds() / 60.0, 1)
 
     per_platform: Dict[str, Any] = {}
@@ -450,9 +593,15 @@ def _evaluate_schedule_windows(
         can_sched = min_m <= delta_min <= max_m
         reason = "OK"
         if delta_min < min_m:
-            reason = f"Quá gần ({delta_min:.0f} phút < tối thiểu {min_m} phút) -> fallback {PLATFORM_FALLBACK_STATUS.get(p, 'draft_fallback')}"
+            reason = (
+                f"Quá gần ({delta_min:.0f} phút < tối thiểu {min_m} phút) -> "
+                f"fallback {PLATFORM_FALLBACK_STATUS.get(p, 'draft_fallback')}"
+            )
         elif delta_min > max_m:
-            reason = f"Quá xa ({delta_min / 1440:.1f} ngày > tối đa {max_m // 1440} ngày) -> fallback {PLATFORM_FALLBACK_STATUS.get(p, 'draft_fallback')}"
+            reason = (
+                f"Quá xa ({delta_min / 1440:.1f} ngày > tối đa {max_m // 1440} ngày) -> "
+                f"fallback {PLATFORM_FALLBACK_STATUS.get(p, 'draft_fallback')}"
+            )
         per_platform[p] = {
             "can_schedule": can_sched,
             "fallback_status": PLATFORM_FALLBACK_STATUS.get(p, "draft_fallback"),
@@ -464,7 +613,9 @@ def _evaluate_schedule_windows(
         "now_iso": now.isoformat(timespec="minutes"),
         "target_iso": target.isoformat(timespec="minutes"),
         "target_date": target.strftime("%Y-%m-%d"),
+        "target_date_dmy": target.strftime("%d/%m/%Y"),
         "target_time_24h": target.strftime("%H:%M"),
+        "target_time_12h": target.strftime("%I:%M %p").lstrip("0"),
         "target_weekday": WEEKDAY_KEYS[target.weekday()],
         "minutes_from_now": delta_min,
         "platforms": per_platform,
@@ -486,7 +637,6 @@ def _uncovered_taiwan_universities(produced_slugs: List[str], produced_titles: L
         zh = str(meta.get("zh_name") or meta.get("zh") or "")
         vi_name = str(meta.get("vi_name") or "")
         city_vi = str(meta.get("city_vi") or meta.get("city") or "")
-        # Check acronym boundary or exact Chinese name
         covered = bool(re.search(rf"(?<![a-z0-9]){re.escape(code_low)}(?![a-z0-9])", combined_hay)) or (
             zh and zh in " ".join(produced_titles)
         )
@@ -534,7 +684,6 @@ def audit_channel(
     log_data = _load_publish_log(ch_dir)
     entries = log_data.get("entries", [])
 
-    # Map project_dir -> {platform: latest_status}
     pub_by_proj: Dict[str, Dict[str, str]] = {}
     for e in entries:
         pdir = e.get("project_dir") or ""
@@ -581,7 +730,6 @@ def audit_channel(
     sched_eval = _evaluate_schedule_windows(schedule_at, req_platforms, tz_name)
     target_weekday = sched_eval.get("target_weekday") or WEEKDAY_KEYS[dt.datetime.now(_get_tz(tz_name)).weekday()]
 
-    # Recommend series by target weekday match first, then lowest produced count
     weekday_matches = [
         s
         for s in configured_series
@@ -606,6 +754,8 @@ def audit_channel(
         else []
     )
 
+    browser_status = _browser_status_for_cfg(resolved["channel_id"], cfg)
+
     return {
         "found": True,
         "channel_id": resolved["channel_id"],
@@ -613,7 +763,9 @@ def audit_channel(
         "channel_dir": resolved["channel_dir"],
         "config": cfg,
         "requested_platforms": req_platforms,
+        "default_enabled_platforms": enabled_platforms,
         "schedule_validation": sched_eval,
+        "browser_readiness": browser_status,
         "stats": {
             "total_produced_videos": len(produced_videos),
             "pass_videos": sum(1 for v in produced_videos if v["qa_status"] == "PASS"),
@@ -630,12 +782,18 @@ def audit_channel(
     }
 
 
-def stage_upload(
+def prepare_upload(
+    channel_query: str,
     project_dir: Path,
-    artifact_dir: Path,
     aspect: str = "9:16",
     allow_unverified: bool = False,
 ) -> Dict[str, Any]:
+    """Validate FullHD+ QA PASS video & cover and return direct local paths for agent-browser."""
+    resolved = resolve_channel(channel_query)
+    if not resolved.get("found"):
+        raise FileNotFoundError(f"Channel not found: {channel_query}")
+    cfg = resolved["config"]
+
     proj = Path(project_dir).resolve()
     if not proj.is_dir():
         raise FileNotFoundError(f"Project directory not found: {proj}")
@@ -659,41 +817,97 @@ def stage_upload(
 
     if meta.get("fullhd_or_higher") is False:
         raise ValueError(
-            f"BLOCKED: Export {mp4_path.name} is below FullHD ({meta.get('resolution')}). Re-render at >=1080p before uploading."
+            f"BLOCKED: Export {mp4_path.name} is below FullHD ({meta.get('resolution')}). "
+            "Re-render at >=1080p before uploading."
         )
     if not allow_unverified and qa_status != "PASS":
         raise ValueError(
-            f"BLOCKED: Project QA status is '{qa_status}' (must be PASS). Repair and re-qualify before staging upload."
+            f"BLOCKED: Project QA status is '{qa_status}' (must be PASS). "
+            "Repair and re-qualify before uploading."
         )
 
-    uploads_dir = Path(artifact_dir).resolve() / "browser_sandbox" / "uploads"
-    uploads_dir.mkdir(parents=True, exist_ok=True)
-
-    safe_base = slugify(proj.name) or "video"
-    video_name = f"{safe_base}{suffix}.mp4"
-    dst_mp4 = uploads_dir / video_name
-    shutil.copy2(mp4_path, dst_mp4)
-
-    cover_name = ""
-    dst_cover = None
-    if cover_path and cover_path.is_file():
-        cover_name = f"{safe_base}{suffix}-cover{cover_path.suffix.lower() or '.jpg'}"
-        dst_cover = uploads_dir / cover_name
-        shutil.copy2(cover_path, dst_cover)
+    pack_path = exports_dir / "publish-pack.json"
+    browser_status = _browser_status_for_cfg(resolved["channel_id"], cfg)
 
     return {
-        "staged": True,
-        "uploads_dir": str(uploads_dir),
-        "video_filename": video_name,
-        "cover_filename": cover_name,
-        "video_staged_path": str(dst_mp4),
-        "cover_staged_path": str(dst_cover) if dst_cover else "",
-        "source_mp4": str(mp4_path),
-        "source_cover": str(cover_path) if cover_path else "",
+        "verified": True,
+        "channel_id": resolved["channel_id"],
+        "project_dir": str(proj),
+        "video_path": str(mp4_path.resolve()),
+        "cover_path": str(cover_path.resolve()) if (cover_path and cover_path.is_file()) else "",
+        "publish_pack_path": str(pack_path.resolve()) if pack_path.is_file() else "",
+        "publish_pack_exists": pack_path.is_file(),
         "video_sha256": _sha256(mp4_path),
         "qa_status": qa_status,
         "meta": meta,
+        "browser_readiness": browser_status,
     }
+
+
+def open_channel_tab(
+    channel_query: str,
+    platform: Optional[str] = None,
+    url: Optional[str] = None,
+    wait_sec: float = 2.5,
+) -> Dict[str, Any]:
+    """Open a platform upload URL (or custom URL) inside the channel's real Chrome profile."""
+    resolved = resolve_channel(channel_query)
+    if not resolved.get("found"):
+        raise FileNotFoundError(f"Channel not found: {channel_query}")
+    cfg = resolved["config"]
+    cid = resolved["channel_id"]
+
+    status_before = _browser_status_for_cfg(cid, cfg)
+    prof_dir = status_before.get("resolved_profile_directory")
+    if not prof_dir:
+        raise RuntimeError(
+            f"Could not resolve Chrome profile for channel '{cid}'. Check browser.* in {resolved['config_path']}."
+        )
+
+    target_url = (url or "").strip()
+    plat_key = normalize_platform(platform) if platform else ""
+    if not target_url:
+        if not plat_key:
+            raise ValueError("Provide either --platform or --url.")
+        pcfg = (cfg.get("platforms") or {}).get(plat_key) or {}
+        target_url = str(
+            pcfg.get("upload_url")
+            or pcfg.get("studio_url")
+            or DEFAULT_PLATFORM_URLS.get(plat_key, "")
+        )
+    if not target_url:
+        raise ValueError(f"No upload/studio URL configured for platform '{plat_key}'.")
+
+    launch_info = open_url_in_chrome_profile(
+        profile_directory=prof_dir,
+        url=target_url,
+        wait_sec=wait_sec,
+    )
+    status_after = _browser_status_for_cfg(cid, cfg)
+    session_name = status_after["session_name"]
+
+    return {
+        "channel_id": cid,
+        "platform": plat_key or "custom",
+        "opened_url": target_url,
+        "profile_directory": prof_dir,
+        "launch": launch_info,
+        "browser_readiness": status_after,
+        "next_agent_browser_commands": [
+            f"agent-browser --session {session_name} --auto-connect tab",
+            f"agent-browser --session {session_name} --auto-connect --pin-tab tab <matching_tab_id>",
+            f"agent-browser --session {session_name} --auto-connect snapshot -i",
+        ],
+    }
+
+
+def setup_channel_chrome(channel_query: str) -> Dict[str, Any]:
+    """Open chrome://inspect/#remote-debugging in the channel's Chrome profile for 1-time setup."""
+    return open_channel_tab(
+        channel_query=channel_query,
+        url=REMOTE_DEBUGGING_URL,
+        wait_sec=2.0,
+    )
 
 
 def log_publish(
@@ -741,6 +955,7 @@ def log_publish(
         "video_slug": video_slug,
         "mp4_sha256": mp4_sha,
         "platform": plat,
+        "browser_engine": "agent-browser",
         "status": status,
         "scheduled_at": scheduled_at,
         "title": title,
@@ -751,7 +966,6 @@ def log_publish(
         "note": note,
     }
 
-    # Update existing entry for same (project_dir, platform, mp4_sha256) if retrying
     updated = False
     for i, existing in enumerate(entries):
         if (
@@ -778,10 +992,13 @@ def log_publish(
 
 
 def _cli() -> None:
-    parser = argparse.ArgumentParser(description="Multi-channel profile & publish-log manager for d:\\video-ai")
+    parser = argparse.ArgumentParser(
+        description="Multi-channel profile, Chrome/agent-browser bridge & publish-log manager for d:\\video-ai"
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("list", help="List configured channels under channel/")
+    sub.add_parser("list-chrome-profiles", help="List local Google Chrome profiles from Local State")
 
     p_res = sub.add_parser("resolve", help="Resolve channel name/alias to channel/<slug>/channel.yaml")
     p_res.add_argument("--query", required=True)
@@ -791,19 +1008,38 @@ def _cli() -> None:
     p_init.add_argument("--slug", default=None)
     p_init.add_argument("--niche", default="")
     p_init.add_argument("--language", default="vi")
-    p_init.add_argument("--platforms", default="youtube,tiktok,facebook")
+    p_init.add_argument("--platforms", default="tiktok", help="Default enabled platforms (comma-separated)")
+    p_init.add_argument("--chrome-profile-dir", default="", help="Chrome profile directory, e.g. 'Profile 4'")
+    p_init.add_argument("--chrome-profile-name", default="", help="Chrome profile label, e.g. 'Henry 1'")
+    p_init.add_argument("--chrome-gaia-name", default="", help="Google account name in Chrome, e.g. 'Taiwan Chinese Lab'")
 
-    p_audit = sub.add_parser("audit", help="Audit channel history, anti-duplicate list, series cadence & schedule windows")
+    p_audit = sub.add_parser("audit", help="Audit local history, anti-duplicate list, series cadence & schedule windows")
     p_audit.add_argument("--channel", required=True)
-    p_audit.add_argument("--schedule-at", default=None, help="Target publish datetime (ISO or 'YYYY-MM-DD HH:MM' or '18h DD/MM/YYYY')")
-    p_audit.add_argument("--platforms", default=None, help="Comma-separated platforms (e.g. facebook,tiktok,youtube)")
+    p_audit.add_argument(
+        "--schedule-at",
+        default=None,
+        help="Target publish datetime (ISO, 'YYYY-MM-DD HH:MM', '18h DD/MM/YYYY', or '18h ngày mai')",
+    )
+    p_audit.add_argument("--platforms", default=None, help="Comma-separated platforms override (e.g. tiktok,facebook,youtube)")
     p_audit.add_argument("--no-sync", action="store_true")
 
-    p_stage = sub.add_parser("stage-upload", help="Validate FullHD+ PASS export and copy into browser_sandbox/uploads/")
-    p_stage.add_argument("--project", type=Path, required=True)
-    p_stage.add_argument("--artifact-dir", type=Path, required=True)
-    p_stage.add_argument("--aspect", default="9:16")
-    p_stage.add_argument("--allow-unverified", action="store_true")
+    p_bstat = sub.add_parser("browser-status", help="Inspect agent-browser & Chrome (--auto-connect) readiness for a channel")
+    p_bstat.add_argument("--channel", required=True)
+
+    p_setup = sub.add_parser("setup-chrome", help="Open chrome://inspect/#remote-debugging inside the channel's Chrome profile")
+    p_setup.add_argument("--channel", required=True)
+
+    p_open = sub.add_parser("open-tab", help="Open a platform upload URL inside the channel's real Chrome profile")
+    p_open.add_argument("--channel", required=True)
+    p_open.add_argument("--platform", default=None, help="Platform name (tiktok, youtube, facebook, instagram)")
+    p_open.add_argument("--url", default=None, help="Explicit URL to open instead of platform default")
+    p_open.add_argument("--wait-sec", type=float, default=2.5)
+
+    p_prep = sub.add_parser("prepare-upload", help="Validate FullHD+ PASS export & return local file paths for agent-browser upload")
+    p_prep.add_argument("--channel", required=True)
+    p_prep.add_argument("--project", type=Path, required=True)
+    p_prep.add_argument("--aspect", default="9:16")
+    p_prep.add_argument("--allow-unverified", action="store_true")
 
     p_log = sub.add_parser("log-publish", help="Record a platform publish/schedule/fallback result into publish-log")
     p_log.add_argument("--channel", required=True)
@@ -825,6 +1061,8 @@ def _cli() -> None:
     args = parser.parse_args()
     if args.cmd == "list":
         out: Any = list_channels()
+    elif args.cmd == "list-chrome-profiles":
+        out = list_chrome_profiles()
     elif args.cmd == "resolve":
         out = resolve_channel(args.query)
     elif args.cmd == "init-channel":
@@ -835,6 +1073,9 @@ def _cli() -> None:
             niche=args.niche,
             language=args.language,
             platforms=plats,
+            chrome_profile_directory=args.chrome_profile_dir,
+            chrome_profile_name=args.chrome_profile_name,
+            chrome_gaia_name=args.chrome_gaia_name,
         )
     elif args.cmd == "audit":
         plats = [p.strip() for p in args.platforms.split(",") if p.strip()] if args.platforms else None
@@ -844,10 +1085,25 @@ def _cli() -> None:
             platforms=plats,
             sync_catalog=not args.no_sync,
         )
-    elif args.cmd == "stage-upload":
-        out = stage_upload(
+    elif args.cmd == "browser-status":
+        resolved = resolve_channel(args.channel)
+        if not resolved.get("found"):
+            out = resolved
+        else:
+            out = _browser_status_for_cfg(resolved["channel_id"], resolved["config"])
+    elif args.cmd == "setup-chrome":
+        out = setup_channel_chrome(args.channel)
+    elif args.cmd == "open-tab":
+        out = open_channel_tab(
+            channel_query=args.channel,
+            platform=args.platform,
+            url=args.url,
+            wait_sec=args.wait_sec,
+        )
+    elif args.cmd == "prepare-upload":
+        out = prepare_upload(
+            channel_query=args.channel,
             project_dir=args.project,
-            artifact_dir=args.artifact_dir,
             aspect=args.aspect,
             allow_unverified=args.allow_unverified,
         )
