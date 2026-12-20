@@ -1,6 +1,6 @@
 # Video AI (`d:\video-ai`)
 
-Hệ thống tự động hóa sản xuất video ngắn (`1080×1920` MP4) từ chủ đề, văn bản hoặc URL bài viết thông qua **AI Agent Skill `/gen-video`**, kết hợp tổng hợp giọng đọc tiếng Việt offline chất lượng cao (`VieNeu-TTS`), dựng âm thanh/SFX 48 kHz theo kịch bản, và render đồ họa vector/HTML/Canvas/SVG bằng Playwright + FFmpeg.
+Hệ thống tự động hóa sản xuất video ngắn chuẩn **FullHD trở lên** (`>= 1080×1920` dọc / `>= 1920×1080` ngang MP4) từ chủ đề, văn bản hoặc URL bài viết thông qua **AI Agent Skill `/gen-video`**, kết hợp tổng hợp giọng đọc tiếng Việt offline chất lượng cao (`VieNeu-TTS`), dựng âm thanh/SFX 48 kHz theo kịch bản, và render đồ họa vector/HTML/Canvas/SVG bằng Playwright + FFmpeg.
 
 ---
 
@@ -36,7 +36,8 @@ Khi thiết lập trên máy khác, cần Node.js, npm, Python và Git. Đã ki�
 d:\video-ai\
 ├── .agents\
 │   ├── rules\
-│   │   └── auto-commit-push.md      # Rule cấu hình AI Agent tự động commit & push sau khi sửa code
+│   │   ├── auto-commit-push.md      # Rule tự động commit & push sau khi sửa code
+│   │   └── fullhd-video-resolution.md # Rule bắt buộc mọi video xuất ra từ FullHD (1080p) trở lên
 │   └── skills\
 │       └── gen-video\               # Skill chính /gen-video
 │           ├── SKILL.md             # Hướng dẫn quy trình thực thi end-to-end

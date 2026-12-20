@@ -496,6 +496,9 @@ def prepare_project_assets(
     contain_map: Dict[str, bool] = {}
     credits: Dict[str, str] = {}
 
+    res_key = str(cfg.get("resolution") or "fullhd").strip().lower()
+    max_photo_edge = 2880 if res_key in {"2k", "qhd", "1440p", "4k", "uhd", "2160p"} else 1920
+
     for key, raw_entry in raw_shots.items():
         parsed = _parse_shot_entry(raw_entry)
         src_path = _resolve_photo_path(parsed["file"], src_root)
@@ -513,7 +516,7 @@ def prepare_project_assets(
                     im = bg
                 else:
                     im = im.convert("RGB")
-                im.thumbnail((1600, 1400), Image.Resampling.LANCZOS)
+                im.thumbnail((max_photo_edge, max_photo_edge), Image.Resampling.LANCZOS)
                 im.save(target_jpg, quality=91, optimize=True, subsampling=0)
             photo_data[safe_stem] = _data_uri(target_jpg.read_bytes(), "image/jpeg")
 

@@ -497,7 +497,9 @@ def build_vocab_quiz_cover_html(spec: Dict[str, Any]) -> str:
 
 
 def render_cover_html_to_jpg(html_content: str, out_jpg: Path, width: int = WIDTH, height: int = HEIGHT) -> Path:
-    """Render an HTML cover string to `out_jpg` at exact pixel resolution."""
+    """Render an HTML cover string to `out_jpg` at exact FullHD+ pixel resolution."""
+    if min(width, height) < 1080 or width % 2 != 0 or height % 2 != 0:
+        raise ValueError(f"Cover dimensions {width}x{height} violate FullHD (min 1080p) standard")
     out_jpg = Path(out_jpg)
     out_jpg.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:

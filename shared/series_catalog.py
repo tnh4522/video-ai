@@ -171,11 +171,22 @@ def _extract_qa_status(project_dir: Path, has_mp4: bool) -> str:
     return "ĐÃ QA"
 
 
+def _is_fullhd_or_higher(width: int, height: int, aspect: str) -> bool:
+    if min(width, height) < 1080:
+        return False
+    if aspect == "9:16":
+        return width >= 1080 and height >= 1920
+    if aspect == "16:9":
+        return width >= 1920 and height >= 1080
+    return True
+
+
 def _probe_mp4_meta(mp4_path: Path) -> Dict[str, Any]:
-    """Read actual resolution, aspect, fps, and duration using bundled FFmpeg."""
+    """Read actual resolution, FullHD compliance, aspect, fps, and duration using bundled FFmpeg."""
     info: Dict[str, Any] = {
         "duration_sec": None,
         "resolution": "",
+        "fullhd_or_higher": None,
         "aspect": "",
         "fps": None,
         "size_mb": round(mp4_path.stat().st_size / (1024 * 1024), 2),
@@ -195,7 +206,7 @@ def _probe_mp4_meta(mp4_path: Path) -> Dict[str, Any]:
             hh, mm, ss = int(m_dur.group(1)), int(m_dur.group(2)), float(m_dur.group(3))
             info["duration_sec"] = round(hh * 3600 + mm * 60 + ss, 2)
 
-        m_vid = re.search(r"Video:.*?,\s*(\d{3,4})x(\d{3,4})", stderr)
+        m_vid = re.search(r"Video:.*?,\s*(\d{3,5})x(\d{3,5})", stderr)
         if m_vid:
             w, h = int(m_vid.group(1)), int(m_vid.group(2))
             info["resolution"] = f"{w}×{h}"
@@ -207,6 +218,7 @@ def _probe_mp4_meta(mp4_path: Path) -> Dict[str, Any]:
                 info["aspect"] = "1:1"
             else:
                 info["aspect"] = f"{w}:{h}"
+            info["fullhd_or_higher"] = _is_fullhd_or_higher(w, h, info["aspect"])
 
         m_fps = re.search(r"(\d+(?:\.\d+)?)\s*fps", stderr)
         if m_fps:
@@ -316,6 +328,9 @@ def _build_entry(
         or _extract_series_display_name(project_dir, series_slug)
     )
     qa_status = overrides.get("qa_status") or _extract_qa_status(project_dir, mp4_path is not None)
+    fullhd_ok = mp4_meta.get("fullhd_or_higher")
+    if fullhd_ok is False:
+        qa_status = "FAIL (<FullHD)"
 
     mtime_ts = (
         mp4_path.stat().st_mtime
@@ -335,6 +350,7 @@ def _build_entry(
         "template": template,
         "aspect": aspect,
         "resolution": resolution,
+        "fullhd_or_higher": fullhd_ok,
         "duration_sec": duration_sec,
         "fps": fps,
         "size_mb": mp4_meta.get("size_mb"),

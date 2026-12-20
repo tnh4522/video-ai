@@ -26,7 +26,7 @@
 
 Run `python edit/qualify.py` after `python edit/render.py full` (pass `--aspect 16:9` or `--aspect all` when qualifying landscape/dual exports):
 
-1. **Decoder & Streams**: `ffmpeg -xerror` decodes `100%` of frames (`frame_count_match: true`) and `48 kHz` AAC-LC stereo audio (`abs(audio_dur - duration) <= 0.15s`) with zero errors; `blackdetect`, `freezedetect`, and `silencedetect` return empty `frame_detectors`.
+1. **Decoder & Streams**: `ffmpeg -xerror` decodes `100%` of frames (`frame_count_match: true`), verified video stream dimensions meet **FullHD or higher** (`fullhd_or_higher: true`, i.e. `>= 1080×1920` for `9:16` or `>= 1920×1080` for `16:9`; sub-FullHD is auto-FAIL), and `48 kHz` AAC-LC stereo audio (`abs(audio_dur - duration) <= 0.15s`) has zero errors; `blackdetect`, `freezedetect`, and `silencedetect` return empty `frame_detectors`.
 2. **Visual & Cover Check (`read_file`)**:
    - Inspect `edit/export-frames.jpg` (or `export-frames_16x9.jpg`): confirm university crest(s), `Taiwan Chinese Lab` circular badge, Taiwan map pin accuracy, 4-tile spec text legibility, flagship-major photo matching, Vietnamese diacritics, Traditional Hanzi (`繁體字`), and subtitle safe zone.
    - Inspect `exports/<slug>-cover.jpg` and `edit/cover-grid.jpg`: confirm `1:1` center-crop contains title, school name, crest, tagline/pills, and focal campus photo without clipping (`cover_size_valid: true`).

@@ -40,11 +40,12 @@ Parse:
 - `--template`: template identifier. Default: `creative/free-style-sfx` (or topic-matched template as above).
 - `--duration`: target duration. Default: 60 seconds for standard explainers (`~35–38` seconds for `creative/map-anthem-30s`; `75s` for `9:16` or `150s` for `16:9` in `creative/taiwan-uni-explorer`; `~37.5` seconds / 5 words for `learning/zh-tw-vocab-quiz`; `~120–150` seconds for full `learning/zh-tw-chalkboard-lesson`); infer a longer or shorter duration when source complexity requires it.
 - `--aspect`: `9:16`, `16:9`, or `1:1`. Default: `9:16`.
+- `--resolution`: minimum **`fullhd` / `1080p`** (default; never lower), or higher tiers **`2k` / `1440p`** and **`4k` / `2160p`**. Reject or clamp any request below FullHD (`min(width, height) < 1080`).
 - `--language`: narration and on-screen text language. Default: source language; if unclear, use the user's language.
 - `--voice`: voice direction or preset voice name. Default: natural, clear narrator. For Vietnamese (`vi`) or bilingual EN–VI projects, use **VieNeu-TTS** (`vieneu` v3 Turbo, 48 kHz offline) built-in preset voices by default (`"Hải Đăng"` for `creative/free-style-sfx` and `creative/geo-map-explainer`, `"Thiện Minh"` for `creative/heritage-explainer`, or user-selected presets such as `"Trúc Ly"`, `"Mai Anh"`, `"Thiền Tâm Đức"`, `"Ngọc Linh"`, `"Thái Sơn"`, `"Quang Sơn"`).
 - `--speed`: narration speaking speed multiplier (accepts float or percentage such as `1.10`, `1.15x`, `+10%`, `0.95`). Default: `1.10` (`1.10x`, matching `DEFAULT_SPEED = 1.10` in `shared.tts_vieneu`).
 - `--platform`: target platform. Default: YouTube Shorts / TikTok / Instagram Reels.
-- `--quality`: `draft`, `standard`, or `high`. Default: `standard`.
+- `--quality`: `draft`, `standard`, or `high`. Default: `standard` (`--quality draft` may speed up encoding preset or preview thumbnails, **never** reduce final `exports/*.mp4` resolution below FullHD).
 - `--captions`: `on` or `off`. Default: `on`.
 - `--series`: optional series grouping name used **strictly for directory path organization** (do **not** inject `--series` onto the video's on-screen UI, headers, or content unless separately requested in `<source>`). Normalize the supplied `--series` value into an ASCII lowercase kebab-case slug `<series-slug>` (replace `đ/Đ` → `d`, strip Vietnamese/Unicode diacritics via NFD, lowercase, collapse spaces/punctuation into `-`, trim leading/trailing `-`; e.g., `--series "Tiếng Trung giao tiếp mỗi ngày"` → `tieng-trung-giao-tiep-moi-ngay`) and store the generated project inside **`contents/<series-slug>/<project-slug>/`** (e.g., `d:\video-ai\contents\tieng-trung-giao-tiep-moi-ngay\<project-slug>\`).
 - `--output`: requested output directory or project slug. **Mandatory default location**:
@@ -148,6 +149,7 @@ Use available tools in this order of preference:
 4. Licensed or user-provided stock assets where appropriate.
 
 Asset rules:
+- Always generate or source video/image assets suitable for **FullHD (`1080p`) or higher** output: pass `1080p` / `4k` to AI video generators whenever supported, prefer high-resolution stock/official imagery (`>= 1080px` preferred for full-bleed hero shots), and never ship a sub-FullHD export or visibly blurry upscaled `720p` footage.
 - Generate separate assets for separate scenes when the composition differs.
 - Keep characters, objects, colors, and design language consistent across shots.
 - Never ask an image model to render long, exact text if it is important; add text in the editor or programmatic graphics layer.
@@ -184,16 +186,17 @@ Asset rules:
 ### Phase 6 — Edit and render
 
 1. Assemble scenes in the exact storyboard order.
-2. Use the target frame size:
-   - 9:16: 1080×1920.
-   - 16:9: 1920×1080.
-   - 1:1: 1080×1080.
+2. Use a target frame size of **FullHD (`1080p`) or higher** (never export `720p`, `540p`, or any stream with `min(width, height) < 1080`, even when `--quality draft` is requested):
+   - `9:16`: minimum `1080×1920` (optional higher tiers: `1440×2560`, `2160×3840`).
+   - `16:9`: minimum `1920×1080` (optional higher tiers: `2560×1440`, `3840×2160`).
+   - `1:1`: minimum `1080×1080` (optional higher tiers: `1440×1440`, `1920×1920`).
+   - Any other aspect ratio (e.g. `4:5`): `min(width, height) >= 1080` with even dimensions divisible by `2`.
 3. Prefer 30 fps unless the requested style or source requires another frame rate.
 4. Use H.264 MP4 with AAC audio as the compatibility-first export. Use a higher-quality intermediate if supported.
 5. Maintain safe margins for platform UI and subtitles.
 6. Add captions synchronized to narration. Check Vietnamese diacritics and line breaks if applicable.
 7. Keep text contrast high and avoid tiny labels.
-8. **Export Video Cover Image (`exports/<project-slug>-cover.jpg`, Mandatory)**: Every rendered video MUST be accompanied by a crisp, high-impact cover/thumbnail image at the exact video resolution (`1080×1920` for `9:16`, `1920×1080` for `16:9`, `1080×1080` for `1:1`, JPEG quality `95`) saved in `exports/<project-slug>-cover.jpg`. Design a dedicated, scroll-stopping cover composition matching the template's visual language (bold hook title, focal illustration/hero phrase/visual badge, clean safe margins for Shorts/TikTok/Reels grid crop `4:5` / `1:1` center zone, and zero cluttered bottom subtitle box).
+8. **Export Video Cover Image (`exports/<project-slug>-cover.jpg`, Mandatory)**: Every rendered video MUST be accompanied by a crisp, high-impact cover/thumbnail image matching the exact FullHD+ video resolution (at least `1080×1920` for `9:16`, `1920×1080` for `16:9`, `1080×1080` for `1:1`, or scaled to match `2K`/`4K`, JPEG quality `95`) saved in `exports/<project-slug>-cover.jpg`. Design a dedicated, scroll-stopping cover composition matching the template's visual language (bold hook title, focal illustration/hero phrase/visual badge, clean safe margins for Shorts/TikTok/Reels grid crop `4:5` / `1:1` center zone, and zero cluttered bottom subtitle box).
 9. **Auto-Register in Per-Series Catalog (`contents/video-list.md` & `contents/video-list.json`)**: Inside every new project's `edit/render.py`, import `register_video_in_catalog` from `shared.series_catalog` and invoke it right after exporting `exports/<project-slug>.mp4` and the cover image so the video is immediately recorded under its series.
 10. If only a command-line editor is available, use its installed tools (for example FFmpeg) and verify the exact command options before running. Do not assume a particular editor is installed.
 
@@ -204,7 +207,7 @@ Run [final export qualification](references/export-qualification.md) automatical
 Before delivery, verify:
 - Video file (`exports/<project-slug>.mp4`) exists, opens, and has the intended duration.
 - Cover image (`exports/<project-slug>-cover.jpg`) exists in `exports/`, matches the target resolution, has high-contrast legible title typography inside the center grid-safe zone, and visually represents the video's hook.
-- Correct aspect ratio and resolution.
+- Correct aspect ratio and resolution **from FullHD (`1080p`) or higher** (`min(width, height) >= 1080`, `>= 1080×1920` for `9:16`, `>= 1920×1080` for `16:9`; sub-FullHD exports are an automatic **FAIL**).
 - No black gaps, frozen frames, broken transitions, or unintended blank scenes.
 - Narration is intelligible and not clipped.
 - Music does not mask speech; SFX are not excessively loud.

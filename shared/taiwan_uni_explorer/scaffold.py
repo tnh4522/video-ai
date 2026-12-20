@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .assets import PACKAGE_DIR, SOURCES_IMAGES_ROOT, audit_source_collection, resolve_university_preset
+from .render import resolve_dimensions
 
 TEMPLATE_HTML = PACKAGE_DIR / "timeline_template.html"
 WORKSPACE_ROOT = PACKAGE_DIR.parents[1]
@@ -33,6 +34,7 @@ def scaffold_project(
     duration: float = 75.0,
     base_dir: Optional[Path] = None,
     majors: Optional[List[str]] = None,
+    resolution: str = "1080p",
 ) -> Path:
     """Create a clean project workspace with thin wrappers delegating to `shared.taiwan_uni_explorer`."""
     slug = slugify_vi(project_slug)
@@ -54,10 +56,12 @@ def scaffold_project(
     preset = resolve_university_preset(university) if university else None
     acronym = preset["acronym"] if preset else (university.upper() if university else "")
     cfg_aspect = "9:16" if aspect == "all" else aspect
+    resolve_dimensions(cfg_aspect, resolution)
     cfg: Dict[str, Any] = {
         "title": f"Khám phá {preset['vi_name']} ({acronym})" if preset else project_slug,
         "series_name": series_name or "",
         "aspect": cfg_aspect,
+        "resolution": resolution,
         "duration": duration,
         "voice": "Hải Đăng",
         "speed": 1.10,
@@ -178,6 +182,7 @@ def main() -> None:
     parser.add_argument("--series", default="Đại học Đài Loan", help="Series display name (empty string for ungrouped)")
     parser.add_argument("--university", default=None, help="University acronym or name (e.g., NTU, NCKU, NTNU)")
     parser.add_argument("--aspect", choices=["9:16", "16:9", "all"], default="9:16")
+    parser.add_argument("--resolution", default="1080p", help="FullHD+ output tier: 1080p/fullhd (default), 1440p/2k, 2160p/4k")
     parser.add_argument("--duration", type=float, default=None, help="Target seconds (default: 75 for 9:16, 150 for 16:9)")
     parser.add_argument("--majors", default=None, help="Comma-separated flagship majors to verify in source audit")
     args = parser.parse_args()
@@ -191,6 +196,7 @@ def main() -> None:
         aspect=args.aspect,
         duration=dur,
         majors=majors_list,
+        resolution=args.resolution,
     )
 
 

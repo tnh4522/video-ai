@@ -18,13 +18,13 @@
 
 ## 2. Responsive Layout Blueprints
 
-### Layout A — `9:16` Vertical (`1080×1920`, `60–90s`, default `75s`)
+### Layout A — `9:16` Vertical (tối thiểu FullHD `1080×1920`; hỗ trợ `2K`/`4K`, `60–90s`, default `75s`)
 - **Top Brand Header (`y = 73..180`)**: Circular-clipped `76×76` `Taiwan Chinese Lab` logo at `(66, 73)` + lockup + right-aligned `台灣中文研究室`.
 - **Stage (`y = 192..1452`, `x = 65..1015`)**: Section eyebrow (`y=244`), serif headline (`y=354`), photos/map/cards.
 - **Subtitle Pill (`y_center = 1552`)**: `x = 92..920` (`width = 828`, center `506`) — intentionally shifted left of `x = 940` so TikTok/Reels/Shorts right-rail icons never cover text. Auto-scales cleanly if 3 lines are needed.
 - **Photo Credit & 6-Act Bar**: Credit at `y = 1682` (tracks active sub-shot when `shots: [...]` rotates); 6-act bar at `y = 1740..1785`.
 
-### Layout B — `16:9` Horizontal (`1920×1080`, `120–180s`, default `150s`)
+### Layout B — `16:9` Horizontal (tối thiểu FullHD `1920×1080`; hỗ trợ `2K`/`4K`, `120–180s`, default `150s`)
 - **Top Brand Header (`y = 38..130`)**: Circular `72×72` logo at `(64, 38)` + lockup + right-aligned `school zh_name · 台灣中文研究室`.
 - **Two-Column Spread (`y = 148..880`)**:
   - **Left Column (`x = 64..924`, `w = 860`)**: Hero photo(s), rotating `shots` sequence, split photos, or context photo + spec/takeaway card.

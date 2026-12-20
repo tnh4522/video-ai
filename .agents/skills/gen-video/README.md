@@ -36,7 +36,7 @@ d:\video-ai\
 
 ## Autonomous Templates
 
-Every template in `templates/` is **100% self-contained** — defining its own narrative architecture, `1080×1920` coordinate & color system, programmatic/hybrid visual modules, procedural 48 kHz audio/SFX pipeline (`edit/build_audio.py`), deterministic HTML/SVG/Canvas timeline (`edit/timeline.html`), and two-pass Playwright + FFmpeg render & QA workflow (`edit/render.py`):
+Every template in `templates/` is **100% self-contained** — defining its own narrative architecture, FullHD+ (`>= 1080×1920` / `>= 1920×1080`) coordinate & color system, programmatic/hybrid visual modules, procedural 48 kHz audio/SFX pipeline (`edit/build_audio.py`), deterministic HTML/SVG/Canvas timeline (`edit/timeline.html`), and two-pass Playwright + FFmpeg render & QA workflow (`edit/render.py`):
 
 - **`creative/free-style-sfx`** (`templates/creative-free-style-sfx.md`): Modern dark-navy & teal editorial explainer with glassmorphic UI cards, vector flowcharts/charts, kinetic typography, `VieNeu-TTS`, and procedural ambient electronic music & UI micro-SFX. *(Default for tech, AI, science, and general topics.)*
 - **`creative/heritage-explainer`** (`templates/creative-heritage-explainer.md`): Cultural, historical, literary, and etymological explainer across 4 atmospheric color worlds (riverscape silhouettes, dark lacquer & ember, aged *giấy dó* parchment & sumi-ink, night indigo), verified Hán–Nôm calligraphy & distressed royal seals, context-aware smart captions, traditional chamber underscore (*đàn tranh*, *sáo trúc*, war drums), and organic foley.

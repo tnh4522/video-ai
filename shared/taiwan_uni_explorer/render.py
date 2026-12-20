@@ -22,8 +22,39 @@ ASPECT_DIMS: Dict[str, Tuple[int, int]] = {
     "9:16": (1080, 1920),
     "16:9": (1920, 1080),
 }
+RESOLUTION_SCALES: Dict[str, float] = {
+    "fullhd": 1.0,
+    "fhd": 1.0,
+    "1080p": 1.0,
+    "2k": 4.0 / 3.0,
+    "qhd": 4.0 / 3.0,
+    "1440p": 4.0 / 3.0,
+    "4k": 2.0,
+    "uhd": 2.0,
+    "2160p": 2.0,
+}
 FPS = 30
 FF = imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def resolve_dimensions(aspect: str, resolution: Optional[str] = None) -> Tuple[int, int, float]:
+    """Resolve output pixel dimensions and canvas scale, enforcing FullHD (1080p) minimum."""
+    if aspect not in ASPECT_DIMS:
+        raise ValueError(f"Unsupported aspect ratio: {aspect!r}")
+    base_w, base_h = ASPECT_DIMS[aspect]
+    key = (resolution or "fullhd").strip().lower()
+    if key not in RESOLUTION_SCALES:
+        raise ValueError(
+            f"Unsupported resolution {resolution!r}. Allowed FullHD+ tiers: fullhd/1080p, 2k/1440p, 4k/2160p"
+        )
+    scale = RESOLUTION_SCALES[key]
+    w = round(base_w * scale)
+    h = round(base_h * scale)
+    w += w % 2
+    h += h % 2
+    if w < base_w or h < base_h or min(w, h) < 1080:
+        raise ValueError(f"Export resolution {w}x{h} violates FullHD minimum ({base_w}x{base_h})")
+    return w, h, scale
 
 
 def _load_project_meta(project_dir: Path) -> Tuple[float, Dict[str, Any], List[Dict[str, Any]]]:
@@ -48,15 +79,15 @@ def _default_samples(scenes: Sequence[Dict[str, Any]], duration: float) -> List[
     return times
 
 
-def _launch_page(playwright, timeline_html: Path, aspect: str):
-    w, h = ASPECT_DIMS[aspect]
+def _launch_page(playwright, timeline_html: Path, aspect: str, resolution: Optional[str] = None):
+    w, h, scale = resolve_dimensions(aspect, resolution)
     launch_args = ["--disable-extensions", "--disable-background-timer-throttling"]
     try:
         browser = playwright.chromium.launch(channel="msedge", headless=True, args=launch_args)
     except Exception:
         browser = playwright.chromium.launch(headless=True, args=launch_args)
     page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
-    url = f"{timeline_html.as_uri()}?aspect={aspect}"
+    url = f"{timeline_html.as_uri()}?aspect={aspect}&scale={scale:.6g}"
     page.goto(url)
     page.evaluate("() => window.waitAssetsReady()")
     return browser, page
@@ -78,21 +109,21 @@ def render_preview(
     project_dir: Union[str, Path],
     aspect: Optional[str] = None,
     samples: Optional[Sequence[float]] = None,
+    resolution: Optional[str] = None,
 ) -> Path:
     """Render preview keyframes, cover, 1:1 grid crop (for 9:16), and contact sheet."""
     project_dir = Path(project_dir)
     edit_dir = project_dir / "edit"
     duration, cfg, scenes = _load_project_meta(project_dir)
     chosen_aspect = aspect or cfg.get("aspect") or "9:16"
-    if chosen_aspect not in ASPECT_DIMS:
-        raise ValueError(f"Unsupported aspect ratio: {chosen_aspect!r}")
+    chosen_res = resolution or cfg.get("resolution")
+    w, h, _ = resolve_dimensions(chosen_aspect, chosen_res)
 
     suffix = "" if chosen_aspect == "9:16" else "_16x9"
     preview_dir = edit_dir / f"_preview_checks{suffix}"
     preview_dir.mkdir(parents=True, exist_ok=True)
     sample_times = list(samples) if samples is not None else _default_samples(scenes, duration)
 
-    w, h = ASPECT_DIMS[chosen_aspect]
     thumb_w = 240 if chosen_aspect == "9:16" else 384
     thumb_h = round(thumb_w * h / w)
     cols = 5 if chosen_aspect == "9:16" else 4
@@ -101,7 +132,7 @@ def render_preview(
 
     timeline_html = edit_dir / "timeline.html"
     with sync_playwright() as p:
-        browser, page = _launch_page(p, timeline_html, chosen_aspect)
+        browser, page = _launch_page(p, timeline_html, chosen_aspect, chosen_res)
         try:
             for idx, t in enumerate((*sample_times, None)):
                 blob = _capture_frames(page, [t])[0]
@@ -110,7 +141,8 @@ def render_preview(
                 out_file.write_bytes(blob)
                 im = Image.open(BytesIO(blob))
                 if t is None and chosen_aspect == "9:16":
-                    im.crop((0, 420, 1080, 1500)).resize((480, 480), Image.Resampling.LANCZOS).save(
+                    top = max(0, (im.height - im.width) // 2)
+                    im.crop((0, top, im.width, top + im.width)).resize((480, 480), Image.Resampling.LANCZOS).save(
                         preview_dir / "cover-grid.jpg", quality=92
                     )
                 thumb = im.resize((thumb_w, thumb_h), Image.Resampling.LANCZOS)
@@ -120,12 +152,12 @@ def render_preview(
 
     sheet_path = preview_dir / "sheet.jpg"
     sheet.save(sheet_path, quality=93)
-    print(f"Saved {chosen_aspect} preview sheet -> {sheet_path}")
+    print(f"Saved {chosen_aspect} ({w}x{h}) preview sheet -> {sheet_path}")
     return sheet_path
 
 
-def _encode_segment(job: Tuple[int, int, Path, Path, str]) -> None:
-    first, last, part_path, timeline_html, aspect = job
+def _encode_segment(job: Tuple[int, int, Path, Path, str, Optional[str]]) -> None:
+    first, last, part_path, timeline_html, aspect, resolution = job
     cmd = [
         FF,
         "-loglevel",
@@ -159,7 +191,7 @@ def _encode_segment(job: Tuple[int, int, Path, Path, str]) -> None:
         str(part_path),
     ]
     with sync_playwright() as p:
-        browser, page = _launch_page(p, timeline_html, aspect)
+        browser, page = _launch_page(p, timeline_html, aspect, resolution)
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         try:
             for f in range(first, last, 5):
@@ -185,8 +217,9 @@ def render_full(
     workers: int = 3,
     segments: int = 6,
     register_catalog: bool = True,
+    resolution: Optional[str] = None,
 ) -> Tuple[Path, Path]:
-    """Render full H.264 MP4 + dedicated JPEG cover and register in `contents/video-list`."""
+    """Render full FullHD+ H.264 MP4 + dedicated JPEG cover and register in `contents/video-list`."""
     project_dir = Path(project_dir)
     edit_dir = project_dir / "edit"
     exports_dir = project_dir / "exports"
@@ -197,8 +230,8 @@ def render_full(
     if primary_aspect == "all":
         primary_aspect = "9:16"
     chosen_aspect = aspect or primary_aspect
-    if chosen_aspect not in ASPECT_DIMS:
-        raise ValueError(f"Unsupported aspect ratio: {chosen_aspect!r}")
+    chosen_res = resolution or cfg.get("resolution")
+    w, h, _ = resolve_dimensions(chosen_aspect, chosen_res)
 
     total_frames = int(round(duration * FPS))
     timeline_html = edit_dir / "timeline.html"
@@ -214,7 +247,7 @@ def render_full(
     with tempfile.TemporaryDirectory(dir=edit_dir) as tmp:
         root = Path(tmp)
         jobs = [
-            (total_frames * i // segments, total_frames * (i + 1) // segments, root / f"part{i}.mp4", timeline_html, chosen_aspect)
+            (total_frames * i // segments, total_frames * (i + 1) // segments, root / f"part{i}.mp4", timeline_html, chosen_aspect, chosen_res)
             for i in range(segments)
         ]
         with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -255,7 +288,7 @@ def render_full(
         )
 
     with sync_playwright() as p:
-        browser, page = _launch_page(p, timeline_html, chosen_aspect)
+        browser, page = _launch_page(p, timeline_html, chosen_aspect, chosen_res)
         try:
             out_cover.write_bytes(_capture_frames(page, [None])[0])
         finally:
@@ -269,24 +302,25 @@ def render_full(
             template="creative/taiwan-uni-explorer",
         )
 
-    print(f"Exported [{chosen_aspect}]: {out_mp4} + {out_cover}")
+    print(f"Exported [{chosen_aspect} {w}x{h}]: {out_mp4} + {out_cover}")
     return out_mp4, out_cover
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render taiwan-uni-explorer project")
+    parser = argparse.ArgumentParser(description="Render taiwan-uni-explorer project (FullHD+ enforced)")
     parser.add_argument("mode", choices=["preview", "full"])
     parser.add_argument("--project", type=Path, default=Path.cwd())
     parser.add_argument("--aspect", choices=["9:16", "16:9", "all"], default=None)
+    parser.add_argument("--resolution", default=None, help="FullHD+ tier: fullhd/1080p (default), 2k/1440p, 4k/2160p")
     parser.add_argument("--workers", type=int, default=3)
     args = parser.parse_args()
 
     aspects = ["9:16", "16:9"] if args.aspect == "all" else [args.aspect]
     for asp in aspects:
         if args.mode == "preview":
-            render_preview(args.project, aspect=asp)
+            render_preview(args.project, aspect=asp, resolution=args.resolution)
         else:
-            render_full(args.project, aspect=asp, workers=args.workers)
+            render_full(args.project, aspect=asp, workers=args.workers, resolution=args.resolution)
 
 
 if __name__ == "__main__":

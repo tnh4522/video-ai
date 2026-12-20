@@ -11,7 +11,7 @@ description: >-
 # Taiwan Uni Explorer (`taiwan-uni-explorer`)
 
 Autonomous production workflow powered by **`shared/taiwan_uni_explorer/`** (`d:\video-ai\shared\taiwan_uni_explorer\`).
-Produces `48 kHz` `VieNeu-TTS` narration + `104 BPM` acoustic editorial underscore, deterministic HTML5 Canvas visuals (`9:16` `1080×1920` and/or `16:9` `1920×1080`), dedicated `1:1`-safe covers, and full FFmpeg qualification evidence inside `d:\video-ai\contents\[<series-slug>/]<project-slug>\`.
+Produces `48 kHz` `VieNeu-TTS` narration + `104 BPM` acoustic editorial underscore, deterministic HTML5 Canvas visuals at **FullHD (`1080p`) or higher** (`9:16` `>= 1080×1920` / `16:9` `>= 1920×1080`, plus optional `2K`/`4K`), dedicated `1:1`-safe covers matching export resolution, and full FFmpeg qualification evidence inside `d:\video-ai\contents\[<series-slug>/]<project-slug>\`.
 
 ## Core Rules
 
@@ -64,8 +64,8 @@ python edit/build_audio.py
 
 ```powershell
 python edit/render.py preview            # or --aspect 16:9 / --aspect all
-python edit/render.py full               # exports MP4 + cover + registers in contents/video-list
-python edit/qualify.py                   # decodes MP4, extracts export-frames.jpg, cover-grid.jpg & _qa_audio/*.wav
+python edit/render.py full               # renders FullHD (1080p) MP4 + cover + catalog sync (add --resolution 2k|4k for higher tiers)
+python edit/qualify.py                   # decodes MP4, verifies FullHD+, generates export-frames.jpg, cover-grid.jpg, _qa_audio/*.wav & qa-metrics.json
 ```
 
 1. **Preview Inspection (Mandatory)**: Open `edit/_preview_checks/sheet.jpg` and `edit/_preview_checks/cover-grid.jpg` (plus `_preview_checks_16x9/sheet.jpg` when rendering `16:9`) via `read_file` before running `full`. Verify zero text overflow, accurate Taiwan map pin(s), clean photo cropping, and `1:1` cover safe zone.

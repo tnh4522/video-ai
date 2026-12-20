@@ -35,13 +35,17 @@ const params = new URLSearchParams(window.location.search);
 const CFG = window.UNI_CONFIG || {};
 const ASPECT = params.get('aspect') || (window.TIMING_DATA && TIMING_DATA.aspect) || CFG.aspect || '9:16';
 const IS_WIDE = ASPECT === '16:9';
+const RES_SCALE = Math.max(1, parseFloat(params.get('scale') || (window.TIMING_DATA && TIMING_DATA.resolution_scale) || CFG.resolution_scale || '1') || 1);
 const W = IS_WIDE ? 1920 : 1080;
 const H = IS_WIDE ? 1080 : 1920;
+const OUT_W = Math.round(W * RES_SCALE);
+const OUT_H = Math.round(H * RES_SCALE);
 
 const canvas = document.getElementById('board');
-canvas.width = W;
-canvas.height = H;
+canvas.width = OUT_W;
+canvas.height = OUT_H;
 const g = canvas.getContext('2d', { alpha: false });
+g.setTransform(RES_SCALE, 0, 0, RES_SCALE, 0, 0);
 
 const C = {
   ink: '#eff1e2',
@@ -170,10 +174,11 @@ function loadImage(src) {
 
 // 1. Pre-render framed wooden chalkboard backdrop
 const back = document.createElement('canvas');
-back.width = W;
-back.height = H;
+back.width = OUT_W;
+back.height = OUT_H;
 function buildBackground() {
   const b = back.getContext('2d');
+  b.setTransform(RES_SCALE, 0, 0, RES_SCALE, 0, 0);
   const frame = IS_WIDE ? 16 : 15;
   b.fillStyle = '#755336';
   b.fillRect(0, 0, W, H);
@@ -276,7 +281,7 @@ function buildMapImage() {
   }).join('');
 
   const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="520" viewBox="0 0 760 520">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + Math.round(760 * RES_SCALE) + '" height="' + Math.round(520 * RES_SCALE) + '" viewBox="0 0 760 520">' +
     '<path d="' + path + '" fill="none" stroke="rgba(111,164,196,0.16)" stroke-width="18" stroke-linejoin="round"/>' +
     '<path d="' + path + '" fill="#34624b" stroke="#8ec39b" stroke-width="3" stroke-linejoin="round"/>' +
     marks + '</svg>';
@@ -1138,7 +1143,7 @@ function renderScene(t, i) {
 window.setFrameTime = (t) => {
   let i = scenes.findIndex(s => t < s.end);
   if (i < 0) i = scenes.length - 1;
-  g.drawImage(back, 0, 0);
+  g.drawImage(back, 0, 0, W, H);
   head();
   const s = scenes[i] || {};
   const prev = i > 0 ? scenes[i - 1] : null;
@@ -1161,7 +1166,7 @@ window.setFrameTime = (t) => {
       if (IS_WIDE) g.rect(32, 138, 1856, 758);
       else g.rect(32, 190, 1018, 1265);
       g.clip();
-      g.drawImage(back, 0, 0);
+      g.drawImage(back, 0, 0, W, H);
       renderScene(s.start - 0.002, i - 1);
       g.restore();
     }
@@ -1183,7 +1188,7 @@ window.drawCover = () => {
   const pills = cv.pills || [];
   const zhFoot = CFG.zh_name || '';
 
-  g.drawImage(back, 0, 0);
+  g.drawImage(back, 0, 0, W, H);
   head();
 
   if (IS_WIDE) {

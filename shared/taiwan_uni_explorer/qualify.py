@@ -106,6 +106,24 @@ def qualify_export(
     log = dec.stderr
     frame_matches = re.findall(r"frame=\s*(\d+)", log)
     decoded_frames = int(frame_matches[-1]) if frame_matches else 0
+    m_vid = re.search(r"Video:.*?,\s*(\d{3,5})x(\d{3,5})", log)
+    video_w, video_h = (int(m_vid.group(1)), int(m_vid.group(2))) if m_vid else (None, None)
+    min_w, min_h = ASPECT_DIMS.get(chosen_aspect, (1080, 1920))
+    fullhd_or_higher = bool(
+        video_w is not None
+        and video_h is not None
+        and video_w >= min_w
+        and video_h >= min_h
+        and min(video_w, video_h) >= 1080
+    )
+    aspect_valid = bool(
+        video_w is not None
+        and video_h is not None
+        and (
+            (chosen_aspect == "9:16" and video_w * 16 == video_h * 9)
+            or (chosen_aspect == "16:9" and video_w * 9 == video_h * 16)
+        )
+    )
     frame_detectors = [
         s.strip() for s in log.splitlines() if "freeze_" in s or "black_start:" in s or "silence_start:" in s
     ]
@@ -137,11 +155,17 @@ def qualify_export(
 
     # 3. Inspect cover + 1:1 crop (for 9:16) or thumbnail legibility (for 16:9)
     im = Image.open(cover)
-    expected_cover_size = list(ASPECT_DIMS.get(chosen_aspect, (1080, 1920)))
-    cover_size_valid = list(im.size) == expected_cover_size
+    expected_cover_size = [video_w, video_h] if (video_w and video_h) else [min_w, min_h]
+    cover_size_valid = (
+        list(im.size) == expected_cover_size
+        and im.width >= min_w
+        and im.height >= min_h
+        and min(im.width, im.height) >= 1080
+    )
     cover_grid_path = edit_dir / f"cover-grid{tag}.jpg"
-    if chosen_aspect == "9:16" and im.size == (1080, 1920):
-        im.crop((0, 420, 1080, 1500)).resize((480, 480), Image.Resampling.LANCZOS).save(cover_grid_path, quality=92)
+    if chosen_aspect == "9:16" and im.height > im.width:
+        top = max(0, (im.height - im.width) // 2)
+        im.crop((0, top, im.width, top + im.width)).resize((480, 480), Image.Resampling.LANCZOS).save(cover_grid_path, quality=92)
     else:
         im.resize((640, round(640 * im.height / im.width)), Image.Resampling.LANCZOS).save(cover_grid_path, quality=92)
 
@@ -211,10 +235,17 @@ def qualify_export(
     ]
 
     issues: List[str] = []
+    if not fullhd_or_higher:
+        issues.append(f"Resolution {video_w}x{video_h} is below FullHD minimum ({min_w}x{min_h})")
+    if not aspect_valid:
+        issues.append(f"Video aspect {video_w}x{video_h} does not match expected {chosen_aspect}")
     if decoded_frames != expected_frames:
         issues.append(f"Frame mismatch: decoded {decoded_frames} != expected {expected_frames}")
     if not cover_size_valid:
-        issues.append(f"Cover size {list(im.size)} != expected {expected_cover_size}")
+        if im.width < min_w or im.height < min_h or min(im.width, im.height) < 1080:
+            issues.append(f"Cover size {im.width}x{im.height} is below FullHD minimum ({min_w}x{min_h})")
+        else:
+            issues.append(f"Cover size {list(im.size)} != video resolution {expected_cover_size}")
     if abs(audio_dur - duration) > 0.15:
         issues.append(f"Audio duration drift: {audio_dur}s vs {duration}s")
     if frame_detectors:
@@ -234,6 +265,9 @@ def qualify_export(
         "cover_sha256": _sha256(cover),
         "streams": [s.strip() for s in log.splitlines() if "Stream #0" in s or "Duration:" in s][:4],
         "decode_result": "ok",
+        "video_resolution": [video_w, video_h] if (video_w and video_h) else [],
+        "fullhd_or_higher": fullhd_or_higher,
+        "aspect_valid": aspect_valid,
         "expected_frames": expected_frames,
         "decoded_frames": decoded_frames,
         "frame_count_match": decoded_frames == expected_frames,

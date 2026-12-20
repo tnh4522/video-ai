@@ -12,9 +12,10 @@ Use this template when the user asks for:
 
 ## Default settings (Multi-Platform)
 
-- **Aspect ratio & Duration (`--aspect`, `--duration`)**:
-  - **`9:16` (`1080×1920`, Shorts / TikTok / Reels — default)**: `60–90s` (`75s` default). Single-column stacked chalkboard cards, `x = 92..920` subtitle pill keeping TikTok/Shorts right-rail safe margins.
-  - **`16:9` (`1920×1080`, YouTube / Facebook)**: `120–180s` (`150s` default). Spacious two-column magazine spread (left: hero photo(s) / rotating photo reel / takeaway; right: Taiwan locator map, 2×2 spec sheet, comparison cards, 3–4 row breakdowns, animated `cost_chart` bars, or Pros/Cons matrix) with centered bottom subtitles.
+- **Aspect ratio & Resolution (`--aspect`, `--resolution`, `--duration`)**:
+  - **Mandatory Minimum**: All exported MP4s and covers MUST be **FullHD (`1080p`) or higher** (supports `--resolution fullhd|1080p` default, `2k|1440p`, `4k|2160p`; sub-FullHD outputs fail QA).
+  - **`9:16` (`>= 1080×1920`, Shorts / TikTok / Reels — default)**: `60–90s` (`75s` default). Single-column stacked chalkboard cards, `x = 92..920` subtitle pill keeping TikTok/Shorts right-rail safe margins.
+  - **`16:9` (`>= 1920×1080`, YouTube / Facebook)**: `120–180s` (`150s` default). Spacious two-column magazine spread (left: hero photo(s) / rotating photo reel / takeaway; right: Taiwan locator map, 2×2 spec sheet, comparison cards, 3–4 row breakdowns, animated `cost_chart` bars, or Pros/Cons matrix) with centered bottom subtitles.
   - **Dual-platform rendering**: One `edit/timeline.html` (`?aspect=9:16` / `?aspect=16:9`) renders both via `python edit/render.py full --aspect all`.
 - **Frame rate**: `30 fps`.
 - **Language**: Vietnamese (`vi`) narration & copy paired with authentic **100% Traditional Chinese (`繁體中文`)** school & city names (e.g., `國立臺灣師範大學 · NTNU`).
