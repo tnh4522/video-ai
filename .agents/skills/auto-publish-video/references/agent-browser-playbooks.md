@@ -6,6 +6,13 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
 
 ## Core `agent-browser` Rules for Real Chrome (`--auto-connect`)
 
+0. **Keep One Live `agent-browser` Daemon Across Commands (`keep-session`)**:
+   On Windows, normal short-lived shell calls terminate spawned child daemons on exit, forcing Chrome 144+/159 to show *"Allow remote debugging?"* again on the next command. Always start **one** background daemon task (`IsDaemon: true`) before platform uploads:
+   ```powershell
+   python d:\video-ai\shared\channel_manager.py keep-session --channel "Taiwan Chinese Lab"
+   ```
+   Wait for `KEEP_SESSION_READY` in the daemon output (user approves Chrome's prompt at most **once**). All subsequent `agent-browser --session $S --auto-connect ...` calls reuse that live daemon with zero extra prompts. Stop the daemon task after `agent-browser --session $S close`.
+
 1. **Always Open Tabs Through `channel_manager.py open-tab` First**:
    ```powershell
    python d:\video-ai\shared\channel_manager.py open-tab --channel "Taiwan Chinese Lab" --platform tiktok

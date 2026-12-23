@@ -46,6 +46,7 @@ if str(WORKSPACE_ROOT) not in sys.path:
 from shared.agent_browser_chrome import (  # noqa: E402
     REMOTE_DEBUGGING_URL,
     inspect_browser_readiness,
+    keep_agent_browser_session,
     list_chrome_profiles,
     open_url_in_chrome_profile,
 )
@@ -1029,6 +1030,13 @@ def _cli() -> None:
     p_setup = sub.add_parser("setup-chrome", help="Open chrome://inspect/#remote-debugging inside the channel's Chrome profile")
     p_setup.add_argument("--channel", required=True)
 
+    p_keep = sub.add_parser(
+        "keep-session",
+        help="Attach agent-browser --auto-connect once and hold the daemon alive (run with IsDaemon=true on Windows)",
+    )
+    p_keep.add_argument("--channel", required=True)
+    p_keep.add_argument("--timeout", type=int, default=45)
+
     p_open = sub.add_parser("open-tab", help="Open a platform upload URL inside the channel's real Chrome profile")
     p_open.add_argument("--channel", required=True)
     p_open.add_argument("--platform", default=None, help="Platform name (tiktok, youtube, facebook, instagram)")
@@ -1093,6 +1101,17 @@ def _cli() -> None:
             out = _browser_status_for_cfg(resolved["channel_id"], resolved["config"])
     elif args.cmd == "setup-chrome":
         out = setup_channel_chrome(args.channel)
+    elif args.cmd == "keep-session":
+        resolved = resolve_channel(args.channel)
+        if not resolved.get("found"):
+            print(json.dumps(resolved, ensure_ascii=False, indent=2))
+            sys.exit(1)
+        bstat = _browser_status_for_cfg(resolved["channel_id"], resolved["config"])
+        code = keep_agent_browser_session(
+            session_name=bstat["session_name"],
+            timeout_sec=args.timeout,
+        )
+        sys.exit(code)
     elif args.cmd == "open-tab":
         out = open_channel_tab(
             channel_query=args.channel,

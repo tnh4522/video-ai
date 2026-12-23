@@ -140,34 +140,44 @@ Check `browser_readiness.status` from `prepare-upload`:
      - Ask them to tick **Allow remote debugging for this browser instance** on the `chrome://inspect/#remote-debugging` tab just opened in Chrome (one-time toggle) and reply so you can immediately resume uploading!
 - Note on Chrome M144+/159 first connection: When `agent-browser --auto-connect` connects the first time, Chrome may show a small permission prompt (*"Allow remote debugging?"*). If the first `tab` command times out waiting for approval, tell the user to click **Allow** in Chrome and retry.
 
-### Step 5.2 — Upload Sequentially Per Platform in the Channel's Chrome Profile
+### Step 5.2 — Start One Persistent `agent-browser` Daemon (`keep-session`) & Upload Sequentially
 Let `$SESSION = browser_readiness.session_name` (e.g. `publish-taiwan-chinese-lab`).
-For each target platform (`tiktok`, `youtube`, `facebook`) one by one:
 
-1. **Open the upload page inside the exact Chrome profile (`Profile 4`)**:
+**CRITICAL WINDOWS RULE (`keep-session`)**: On Windows, finishing a short `run_command` terminates background child processes spawned inside it — which kills the `agent-browser` daemon and makes Chrome 144+/159 pop up its *"Allow remote debugging?"* dialog on every single command.
+To avoid repeated approval popups:
+1. Start **one** background daemon task (`run_command` with **`IsDaemon: true`**):
    ```powershell
-   python d:\video-ai\shared\channel_manager.py open-tab --channel "<channel-name>" --platform "<platform>"
+   python d:\video-ai\shared\channel_manager.py keep-session --channel "<channel-name>"
    ```
-   *(This guarantees the tab is created inside `Profile 4`'s BrowserContext with Taiwan Chinese Lab's cookies, even if other Chrome profiles like `Huy` or `Frank` are open simultaneously!)*
-2. **Attach `agent-browser` to that exact tab and pin it**:
-   ```powershell
-   agent-browser --session $SESSION --auto-connect tab
-   # Identify the tab id (e.g. t5) matching the opened upload URL, then switch & pin:
-   agent-browser --session $SESSION --auto-connect --pin-tab tab <tab_id>
-   agent-browser --session $SESSION --auto-connect snapshot -i
-   ```
-3. **Verify account/channel/page identity** matches `channel.yaml` (`Taiwan Chinese Lab`):
-   - If redirected to login / 2FA / CAPTCHA → STOP immediately, leave the Chrome tab open for the user, and ask them to complete login/verification before resuming.
-   - If signed into a different channel/page inside the account → switch to the matching channel/page first; if unavailable, stop and report `WRONG_ACCOUNT`.
-4. **Execute the platform playbook** from [references/agent-browser-playbooks.md](./references/agent-browser-playbooks.md):
-   - Upload `video_path` directly via `agent-browser --session $SESSION --auto-connect upload <selector_or_ref> "<video_path>"`.
-   - Fill native title / caption / hashtags / cover / playlist / settings from `exports/publish-pack.json`.
-   - Set **Schedule** to exact `target_date` & `target_time_24h` (`Asia/Ho_Chi_Minh`) — or use the safe **Draft / Private** fallback if scheduling is blocked or outside limits.
-5. **Capture & inspect visual proof**:
-   ```powershell
-   agent-browser --session $SESSION --auto-connect screenshot "<PROJECT_DIR>\exports\publish-proof-<platform>.png"
-   ```
-   Open `publish-proof-<platform>.png` with `read_file` to confirm the scheduled / draft / private confirmation state before logging!
+   - Chrome prompts **Allow** at most **once** when this task attaches.
+   - Wait until the task log prints `KEEP_SESSION_READY` (if Chrome is waiting for approval, ask the user to click **Allow** in Chrome once).
+   - Keep this daemon task alive across ALL platform uploads; every subsequent `agent-browser --session $SESSION --auto-connect ...` command reuses the live daemon instantly with **zero** extra popups!
+
+2. For each target platform (`tiktok`, `youtube`, `facebook`) one by one:
+   1. **Open the upload page inside the exact Chrome profile (`Profile 4`)**:
+      ```powershell
+      python d:\video-ai\shared\channel_manager.py open-tab --channel "<channel-name>" --platform "<platform>"
+      ```
+      *(This guarantees the tab is created inside `Profile 4`'s BrowserContext with Taiwan Chinese Lab's cookies, even if other Chrome profiles like `Huy` or `Frank` are open simultaneously!)*
+   2. **Attach `agent-browser` to that exact tab and pin it**:
+      ```powershell
+      agent-browser --session $SESSION --auto-connect tab
+      # Identify the tab id (e.g. t5) matching the opened upload URL, then switch & pin:
+      agent-browser --session $SESSION --auto-connect --pin-tab tab <tab_id>
+      agent-browser --session $SESSION --auto-connect snapshot -i
+      ```
+   3. **Verify account/channel/page identity** matches `channel.yaml` (`Taiwan Chinese Lab`):
+      - If redirected to login / 2FA / CAPTCHA → STOP immediately, leave the Chrome tab open for the user, and ask them to complete login/verification before resuming.
+      - If signed into a different channel/page inside the account → switch to the matching channel/page first; if unavailable, stop and report `WRONG_ACCOUNT`.
+   4. **Execute the platform playbook** from [references/agent-browser-playbooks.md](./references/agent-browser-playbooks.md):
+      - Upload `video_path` directly via `agent-browser --session $SESSION --auto-connect upload <selector_or_ref> "<video_path>"`.
+      - Fill native title / caption / hashtags / cover / playlist / settings from `exports/publish-pack.json`.
+      - Set **Schedule** to exact `target_date` & `target_time_24h` (`Asia/Ho_Chi_Minh`) — or use the safe **Draft / Private** fallback if scheduling is blocked or outside limits.
+   5. **Capture & inspect visual proof**:
+      ```powershell
+      agent-browser --session $SESSION --auto-connect screenshot "<PROJECT_DIR>\exports\publish-proof-<platform>.png"
+      ```
+      Open `publish-proof-<platform>.png` with `read_file` to confirm the scheduled / draft / private confirmation state before logging!
 
 ### Step 5.3 — Disconnect Cleanly
 After all platforms finish (or before pausing on a hard block):
@@ -176,7 +186,8 @@ After all platforms finish (or before pausing on a hard block):
 agent-browser --session $SESSION close
 ```
 
-*(Because `--auto-connect` attaches to an external Chrome browser, `close` cleanly disconnects the `agent-browser` daemon **without** closing the user's real Chrome window or tabs.)*
+Then stop the `keep-session` background daemon task via `manage_task(Action="kill", TaskId=...)`.
+*(Because `--auto-connect` attaches to an external Chrome browser, closing the session and stopping `keep-session` disconnects `agent-browser` **without** closing the user's real Chrome window or tabs.)*
 
 ---
 

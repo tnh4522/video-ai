@@ -13,7 +13,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import subprocess
+import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -334,9 +337,77 @@ def inspect_browser_readiness(
         "resolved_profile_directory": resolved_dir,
         "issues": issues,
         "example_commands": {
+            "keep_session": f"python d:\\video-ai\\shared\\channel_manager.py keep-session --channel <channel>",
             "list_tabs": f"agent-browser --session {session_name} --auto-connect tab",
             "switch_tab": f"agent-browser --session {session_name} --auto-connect tab <tab_id>",
             "snapshot": f"agent-browser --session {session_name} --auto-connect snapshot -i",
             "close_session_only": f"agent-browser --session {session_name} close",
         },
     }
+
+
+def keep_agent_browser_session(session_name: str, timeout_sec: int = 45) -> int:
+    """Attach an agent-browser daemon via --auto-connect and hold the process tree alive.
+
+    Run this inside a background daemon task (e.g. IsDaemon=true) on Windows so
+    the agent-browser daemon persists across subsequent CLI calls without
+    re-triggering Chrome's per-connection remote-debugging approval dialog.
+    """
+    exe = shutil.which("agent-browser") or shutil.which("agent-browser.cmd")
+    if not exe:
+        print(
+            json.dumps(
+                {
+                    "session_name": session_name,
+                    "connected": False,
+                    "error": "agent-browser CLI not found on PATH.",
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            flush=True,
+        )
+        return 1
+
+    proc = subprocess.run(
+        [exe, "--session", session_name, "--auto-connect", "tab"],
+        capture_output=True,
+        text=True,
+        timeout=timeout_sec,
+        check=False,
+    )
+    payload = {
+        "session_name": session_name,
+        "connected": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "tabs_output": (proc.stdout or "").strip(),
+        "stderr": (proc.stderr or "").strip(),
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2), flush=True)
+    if proc.returncode != 0:
+        return proc.returncode
+
+    stop_event = threading.Event()
+
+    def _handle_stop(_signum: int, _frame: Any) -> None:
+        stop_event.set()
+
+    for sig_name in ("SIGINT", "SIGTERM"):
+        sig = getattr(signal, sig_name, None)
+        if sig is not None:
+            try:
+                signal.signal(sig, _handle_stop)
+            except Exception:
+                pass
+
+    print(
+        f"KEEP_SESSION_READY: agent-browser daemon '{session_name}' is active. "
+        "Keep this daemon task running until all uploads finish.",
+        flush=True,
+    )
+    try:
+        while not stop_event.is_set():
+            stop_event.wait(timeout=1.0)
+    except KeyboardInterrupt:
+        pass
+    return 0
