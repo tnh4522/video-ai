@@ -1,5 +1,57 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "",
-  "entries": []
+  "updated_at": "2026-12-23 17:13:00 +0700",
+  "entries": [
+    {
+      "logged_at": "2026-12-23 17:05",
+      "project_dir": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan/mua-do-o-cua-hang-tien-loi-dai-loan",
+      "series_slug": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan",
+      "video_slug": "mua-do-o-cua-hang-tien-loi-dai-loan",
+      "mp4_sha256": "4bd30ecf5c6e721f68bea378b898fc602138e2f0972d1d0e145098e40e294462",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-24T18:00:00+07:00",
+      "title": "Đi Cửa Hàng Tiện Lợi Ở Đài Loan — 4 Câu Sinh Tồn!",
+      "caption": "Mới sang Đài Loan bước ra quầy 7-11 nghe thu ngân hỏi dồn 3 câu dễ đứng hình lắm 😅 Lưu ngay 4 câu sinh tồn (微波 · 載具 · 袋子 · 悠遊卡) để tự tin đi cửa hàng tiện lợi ngay từ ngày đầu!",
+      "hashtags": "#TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #CuocSongDaiLoan",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "d:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\mua-do-o-cua-hang-tien-loi-dai-loan\\exports\\publish-proof-tiktok.png",
+      "note": "Đã lên lịch 24/12/2026 18:00 (GMT+7) kèm ảnh bìa tùy chỉnh trên @taiwanchineselab"
+    },
+    {
+      "logged_at": "2026-12-23 17:08",
+      "project_dir": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan/mua-do-o-cua-hang-tien-loi-dai-loan",
+      "series_slug": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan",
+      "video_slug": "mua-do-o-cua-hang-tien-loi-dai-loan",
+      "mp4_sha256": "4bd30ecf5c6e721f68bea378b898fc602138e2f0972d1d0e145098e40e294462",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-24T18:00:00+07:00",
+      "title": "Đi Cửa Hàng Tiện Lợi Ở Đài Loan — 4 Câu Sinh Tồn Phải Biết! (台灣華語)",
+      "caption": "Mới sang Đài Loan bước vào cửa hàng tiện lợi (便利商店 / 超商), 4 câu sinh tồn: 需要微波嗎？ · 要載具嗎？ · 需要袋子嗎？ · 刷悠遊卡",
+      "hashtags": "#Shorts #TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #CuocSongDaiLoan",
+      "url": "https://youtube.com/shorts/GzPxCjIahDw",
+      "screenshot": "d:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\mua-do-o-cua-hang-tien-loi-dai-loan\\exports\\publish-proof-youtube.png",
+      "note": "Đã lên lịch 24/12/2026 18:00 (GMT+7), đã thêm vào playlist Bí kíp 'sống sót' cho người mới sang Đài Loan, kiểm tra bản quyền không có vấn đề"
+    },
+    {
+      "logged_at": "2026-12-23 17:13",
+      "project_dir": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan/mua-do-o-cua-hang-tien-loi-dai-loan",
+      "series_slug": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan",
+      "video_slug": "mua-do-o-cua-hang-tien-loi-dai-loan",
+      "mp4_sha256": "4bd30ecf5c6e721f68bea378b898fc602138e2f0972d1d0e145098e40e294462",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-24T18:00:00+07:00",
+      "title": "Đi Cửa Hàng Tiện Lợi Ở Đài Loan — 4 Câu Sinh Tồn!",
+      "caption": "Bạn từng bị đứng hình khi thu ngân cửa hàng tiện lợi ở Đài Loan hỏi dồn 3 câu liên tiếp chưa? 😅🇹🇼 Lưu ngay 4 câu tiếng Trung Phồn thể sinh tồn cực thiết thực cho người mới sang Đài Loan",
+      "hashtags": "#TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #CuocSongDaiLoan",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4MDI3NTExNTgxODY2&time_offset=0&view=WEEK_HOURS",
+      "screenshot": "d:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\mua-do-o-cua-hang-tien-loi-dai-loan\\exports\\publish-proof-facebook.png",
+      "note": "Đã lên lịch 24/12/2026 18:00 (Asia/Saigon) qua Facebook Reels Composer (Professional Dashboard)"
+    }
+  ]
 }
