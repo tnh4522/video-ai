@@ -18,25 +18,27 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
    python d:\video-ai\shared\channel_manager.py open-tab --channel "Taiwan Chinese Lab" --platform tiktok
    ```
    This routes the URL through `chrome.exe --profile-directory="Profile 4" "<url>"`, guaranteeing the tab opens inside the **Taiwan Chinese Lab** Chrome profile even if other profiles (`Huy`, `Henry 2`, `Frank`) are open in Chrome at the same time.
-2. **Always Use a Named Session + `--auto-connect` + `--pin-tab`**:
+2. **Always Quote `@ref` in PowerShell & Use Named Session + `--auto-connect` + `--pin-tab`**:
+   In Windows PowerShell, unquoted `@e52` is parsed as PowerShell splatting and breaks the command! **Always wrap refs in single quotes** (e.g., `'@e52'`):
    ```powershell
    $S = "publish-taiwan-chinese-lab"
    agent-browser --session $S --auto-connect tab
    agent-browser --session $S --auto-connect --pin-tab tab <tab_id>
+   agent-browser --session $S --auto-connect click '@e52'
    ```
-   Pass `--session $S --auto-connect` on every command (PowerShell runs each tool call in a fresh shell).
+   Pass `--session $S --auto-connect` on every command (PowerShell runs each tool call in a fresh shell). Once confirmed that Chrome's active window is `Profile 4`, you can also open platform studio tabs cleanly with `agent-browser --session $S --auto-connect tab new "<studio_url>"`.
 3. **Direct Local File Uploads (`upload` with CSS Selector)**:
-   Web studios (TikTok, YouTube, Meta Business Suite) frequently hide `<input type="file">` off-screen so `snapshot -i` only shows a styled `"Select video"` button.
-   - **DO NOT** click `"Select video"` expecting to control a Windows File Explorer dialog!
-   - Instead, target the file input directly with a CSS selector:
-     ```powershell
-     agent-browser --session $S --auto-connect upload 'input[type="file"]' "d:\video-ai\contents\...\exports\<slug>.mp4"
-     ```
-   - When multiple file inputs exist (e.g., video vs cover thumbnail), inspect them first with:
+   Web studios (TikTok, YouTube, Facebook) frequently hide `<input type="file">` off-screen so `snapshot -i` only shows a styled `"Chọn video"` / `"Select video"` button.
+   - **DO NOT** click `"Chọn video"` expecting to control a Windows File Explorer dialog!
+   - Instead, inspect existing file inputs first with `eval`:
      ```powershell
      agent-browser --session $S --auto-connect eval "Array.from(document.querySelectorAll('input[type=file]')).map((el,i)=>({i, accept:el.accept, name:el.name, id:el.id}))"
      ```
-     Then upload using a specific selector like `'input[type="file"][accept*="video"]'` or `'input[type="file"][accept*="image"]'`.
+   - Target the exact file input directly with CSS:
+     ```powershell
+     agent-browser --session $S --auto-connect upload 'input[type="file"]' "d:\video-ai\contents\...\exports\<slug>.mp4"
+     ```
+     *(Verified on TikTok Studio: `accept` is `".mp4,.mov,.mkv,.webm,..."`, NOT `"video/*"`, so match `'input[type="file"]'` or `'input[type="file"][accept*=".mp4"]'` rather than `accept*="video"`!)*
 4. **Rich-Text Caption Editors (TikTok & Meta Business Suite)**:
    TikTok Studio and Meta Business Suite use DraftJS/Lexical `contenteditable` editors where `fill` can fail or clear formatting unexpectedly. Prefer:
    ```powershell
@@ -85,10 +87,10 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
    - Verify the account name / handle matches `channel.yaml` (`Taiwan Chinese Lab`).
 4. **Upload MP4 directly**:
    ```powershell
-   agent-browser --session $S --auto-connect upload 'input[type="file"][accept*="video"]' "<video_path>"
-   # Fallback if accept attribute differs: upload 'input[type="file"]' "<video_path>"
+   agent-browser --session $S --auto-connect upload 'input[type="file"]' "<video_path>"
    ```
-   Wait until upload reaches 100% / video preview loads (`wait 5000`, then `snapshot -i` to confirm the caption box and `"Uploaded"` status are visible).
+   *(Verified live: TikTok Studio exposes `input[type="file"]` with `accept=".mp4,.mov,.mkv,.webm,..."`.)*
+   Wait until upload reaches 100% / video preview loads (`wait 5000`, then `snapshot -i` to confirm the caption box and `"Uploaded"` / `"Đã tải lên"` status are visible).
 5. **Fill Caption + Hashtags** (from `publish-pack.json -> tiktok`):
    - Locate the caption `textbox` / `contenteditable` ref in `snapshot -i`.
    - Click, clear (`Control+a`, `Backspace`), and insert `caption + " " + hashtags` via `keyboard inserttext` (press `Escape` if a tag dropdown blocks clicks).
@@ -149,32 +151,28 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
 
 ---
 
-## 3. Facebook Reels via Meta Business Suite (`https://business.facebook.com/latest/reels_composer`)
+## 3. Facebook Reels (`facebook.com/reels/create` or Meta Business Suite)
 
 **Format:** `9:16` FullHD+ MP4 (`1080×1920`, `3–90s` recommended for Reels).
-**Schedule window:** `20 minutes` to `29 days` ahead (fallback: **Save as draft**).
+**URL Selection (from `channel.yaml -> platforms.facebook.studio_url`)**:
+- **Personal / Professional Facebook Profile** (e.g., `Taiwan Chinese Lab` currently): `https://www.facebook.com/reels/create` (*"Tạo thước phim | Facebook"*). Note that personal profiles on web may not expose native **Schedule** — if no Schedule toggle is present, follow the safe fallback policy (**Lưu làm bản nháp / Chỉ mình tôi** if available, or report clearly without clicking **Đăng ngay** when a future schedule time was requested!).
+- **Facebook Page (Meta Business Suite)**: `https://business.facebook.com/latest/reels_composer` (supports full scheduling `20 minutes` to `29 days` ahead and custom cover upload; fallback: **Save as draft**).
 
 ### Step-by-Step Flow
-1. Open Meta Business Suite Reels Composer in `Profile 4`:
-   ```powershell
-   python d:\video-ai\shared\channel_manager.py open-tab --channel "<channel>" --platform facebook
-   ```
-2. Attach to the Meta Business Suite tab (`tab` → `--pin-tab tab <tab_id>`), wait for load (`wait 4000`), and `snapshot -i`.
-3. **Page Identity Check**:
-   - Confirm the selected Facebook Page matches `Taiwan Chinese Lab`. If another Page is selected, switch via the top-left Page dropdown.
+1. Open the configured `studio_url` inside `Profile 4` (via `tab new "<studio_url>"` in the live `keep-session` or `channel_manager.py open-tab --channel "<channel>" --platform facebook`).
+2. Wait for load (`wait 4000`) and run `snapshot -i`.
+3. **Account / Page Identity Check**:
+   - On `facebook.com/reels/create`: verify the composer greeting / profile menu matches `Taiwan Chinese Lab` (e.g., `textbox "Taiwan ơi, bạn đang nghĩ gì thế?"`).
+   - On Meta Business Suite: confirm the selected Page matches `Taiwan Chinese Lab` (if Meta says the account has no Page access, switch to `https://www.facebook.com/reels/create`).
 4. **Upload Video**:
-   - Inspect `input[type="file"]` via `eval` and upload `<video_path>` to the video file input:
-     ```powershell
-     agent-browser --session $S --auto-connect upload 'input[type="file"][accept*="video"]' "<video_path>"
-     ```
-   - Wait until the video finishes uploading & processing preview (`wait 5000`, `snapshot -i`).
+   - Inspect `input[type="file"]` via `eval` and upload `<video_path>` to the matching video file input (`upload 'input[type="file"]' "<video_path>"`).
+   - Wait until upload & preview processing finishes (`wait 5000`, `snapshot -i`).
 5. **Caption & Custom Cover**:
-   - Fill **Reel details / Describe your reel** using `click` + `keyboard inserttext` with `facebook.caption + "\n\n" + facebook.hashtags`.
-   - Under **Thumbnail**, select **Upload image** (`Tải ảnh lên`) and upload `<cover_path>` via the image file input (`accept*="image"`).
-6. Click **Next** (`Tiếp`) through **Edit** / **Audio** steps to reach **Share** (`Chia sẻ`).
-7. **Schedule (or Draft Fallback)**:
-   - Select **Schedule** (`Lên lịch`) — never **Share now** (`Chia sẻ ngay`).
-   - Set **Date** (`target_date` / `target_date_dmy`) and **Time** (`target_time_24h` / `target_time_12h`, timezone `UTC+7`).
-   - Confirm **Schedule** (`Lên lịch`).
-   - **Fallback**: If Schedule is unavailable or returns an error, click **Save as draft** (`Lưu làm bản nháp` → `draft_fallback`).
-8. Wait for confirmation banner / Planner view showing the scheduled Reel, capture `publish-proof-facebook.png`, and inspect with `read_file`.
+   - Fill caption (`click` + `keyboard inserttext`) with `facebook.caption + "\n\n" + facebook.hashtags`.
+   - If custom thumbnail upload is available (Meta Business Suite), upload `<cover_path>` via the image file input (`accept*="image"`).
+6. Click **Tiếp** (`Next`) through edit/audio steps to reach the final publish/share step.
+7. **Schedule (or Safe Fallback)**:
+   - Select **Lên lịch** (`Schedule`) — never click **Đăng ngay / Chia sẻ ngay** when a future schedule time was requested.
+   - Set **Date** (`target_date` / `target_date_dmy`) and **Time** (`target_time_24h` / `target_time_12h`, timezone `UTC+7`), then confirm **Lên lịch** (`Schedule`).
+   - **Fallback**: If **Lên lịch** (`Schedule`) is unavailable (e.g., personal Facebook profile) or returns an error, click **Lưu làm bản nháp** (`Save as draft` → `draft_fallback`) — or set Audience to **Chỉ mình tôi** (`Only me`) only if draft is unavailable and the user approved private fallback; never publish publicly ahead of schedule!
+8. Wait for confirmation banner / Planner view, capture `publish-proof-facebook.png`, and inspect with `read_file`.

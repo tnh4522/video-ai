@@ -93,7 +93,7 @@ platforms:
     enabled: true
     upload_url: "https://www.tiktok.com/tiktokstudio/upload"
     account_name_check: "Taiwan Chinese Lab"
-    handle: ""                      # VD: "@taiwanchineselab"
+    handle: "@taiwanchineselab"
     allow_comments: true
     allow_duet: true
     allow_stitch: true
@@ -101,7 +101,7 @@ platforms:
   youtube:
     enabled: false
     format: shorts
-    studio_url: "https://studio.youtube.com"
+    studio_url: "https://studio.youtube.com/channel/UChC5HaFo6gNbYI6oX98UMtA"
     channel_name_check: "Taiwan Chinese Lab"
     handle: ""                      # VD: "@TaiwanChineseLab"
     made_for_kids: false
@@ -116,9 +116,9 @@ platforms:
   facebook:
     enabled: false
     format: reels
-    studio_url: "https://business.facebook.com/latest/reels_composer"
+    studio_url: "https://www.facebook.com/reels/create"   # Tài khoản cá nhân/chuyên nghiệp (đổi sang business.facebook.com/latest/reels_composer nếu tạo Fanpage sau này)
     page_name_check: "Taiwan Chinese Lab"
-    page_url: ""                    # VD: "https://www.facebook.com/TaiwanChineseLab"
+    page_url: ""
 
 content_rules:
   strict_traditional_chinese: true  # 100% Phồn thể, tuyệt đối không rò rỉ chữ Giản thể
