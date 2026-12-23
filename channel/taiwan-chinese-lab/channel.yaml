@@ -94,6 +94,7 @@ platforms:
     upload_url: "https://www.tiktok.com/tiktokstudio/upload"
     account_name_check: "Taiwan Chinese Lab"
     handle: "@taiwanchineselab"
+    upload_cover: true
     allow_comments: true
     allow_duet: true
     allow_stitch: true
@@ -104,14 +105,16 @@ platforms:
     studio_url: "https://studio.youtube.com/channel/UChC5HaFo6gNbYI6oX98UMtA"
     channel_name_check: "Taiwan Chinese Lab"
     handle: ""                      # VD: "@TaiwanChineseLab"
+    upload_cover: true
+    auto_create_playlist: true
     made_for_kids: false
     altered_content_disclosure: false
     playlist_map:
-      dai-hoc-dai-loan: "Đại học Đài Loan"
+      dai-hoc-dai-loan: "Khám phá các trường Đại học tại Đài Loan"
       du-hoc-dai-loan: "Du học Đài Loan"
       tieng-trung-giao-tiep-moi-ngay: "Tiếng Trung giao tiếp mỗi ngày"
       noi-nhu-nguoi-dai-loan: "Nói như người Đài Loan"
-      bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: "Bí kíp sống sót tại Đài Loan"
+      bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: 'Bí kíp "sống sót" cho người mới sang Đài Loan'
       tieng-trung-de-nham: "Tiếng Trung dễ nhầm"
   facebook:
     enabled: true
@@ -119,6 +122,15 @@ platforms:
     studio_url: "https://www.facebook.com/reels/create"   # Tài khoản cá nhân/chuyên nghiệp (đổi sang business.facebook.com/latest/reels_composer nếu tạo Fanpage sau này)
     page_name_check: "Taiwan Chinese Lab"
     page_url: ""
+    upload_cover: true
+    auto_create_playlist: true
+    playlist_map:
+      dai-hoc-dai-loan: "Đại học Đài Loan"
+      du-hoc-dai-loan: "Du học Đài Loan"
+      tieng-trung-giao-tiep-moi-ngay: "Tiếng Trung giao tiếp mỗi ngày"
+      noi-nhu-nguoi-dai-loan: "Nói như người Đài Loan"
+      bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: "Bí kíp sống sót cho người mới sang Đài Loan"
+      tieng-trung-de-nham: "Tiếng Trung dễ nhầm"
 
 content_rules:
   strict_traditional_chinese: true  # 100% Phồn thể, tuyệt đối không rò rỉ chữ Giản thể

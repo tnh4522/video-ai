@@ -27,18 +27,20 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
    agent-browser --session $S --auto-connect click '@e52'
    ```
    Pass `--session $S --auto-connect` on every command (PowerShell runs each tool call in a fresh shell). Once confirmed that Chrome's active window is `Profile 4`, you can also open platform studio tabs cleanly with `agent-browser --session $S --auto-connect tab new "<studio_url>"`.
-3. **Direct Local File Uploads (`upload` with CSS Selector)**:
-   Web studios (TikTok, YouTube, Facebook) frequently hide `<input type="file">` off-screen so `snapshot -i` only shows a styled `"Chọn video"` / `"Select video"` button.
-   - **DO NOT** click `"Chọn video"` expecting to control a Windows File Explorer dialog!
-   - Instead, inspect existing file inputs first with `eval`:
+3. **Direct Local File Uploads (`upload` with Windows-Safe CSS Selector)**:
+   Web studios (TikTok, YouTube, Facebook) frequently hide `<input type="file">` off-screen so `snapshot -i` only shows a styled `"Chọn video"` / `"Tải lên"` button.
+   - **DO NOT** click `"Chọn video"` or `"Tải lên"` expecting to control a Windows File Explorer dialog!
+   - **CRITICAL WINDOWS `agent-browser.CMD` SELECTOR RULE**: On Windows, `agent-browser.CMD` strips inner double quotes (`"`) from CLI arguments. A CSS selector with dots like `'input[accept*=".png"]'` becomes invalid CSS `input[accept*=.png]` and throws `CDP error (DOM.describeNode): Object id doesn't reference a Node`!
+   - **Always use dot-free, quote-free selectors OR assign a clean temporary ID via `eval` first**:
      ```powershell
-     agent-browser --session $S --auto-connect eval "Array.from(document.querySelectorAll('input[type=file]')).map((el,i)=>({i, accept:el.accept, name:el.name, id:el.id}))"
+     # Safe generic video input:
+     agent-browser --session $S --auto-connect upload 'input[type=file]' "d:\video-ai\contents\...\exports\<slug>.mp4"
+
+     # Safe image cover input (works 100% on Facebook, TikTok, YouTube):
+     agent-browser --session $S --auto-connect eval "(() => { const inputs = Array.from(document.querySelectorAll('input[type=file]')); const img = inputs.find(el => /png|jpg|jpeg|image/i.test(el.accept || '')); if (img) { img.id = 'ab_cover_input'; return img.accept; } return 'NOT_FOUND'; })()"
+     agent-browser --session $S --auto-connect upload '#ab_cover_input' "d:\video-ai\contents\...\exports\<slug>-cover.jpg"
      ```
-   - Target the exact file input directly with CSS:
-     ```powershell
-     agent-browser --session $S --auto-connect upload 'input[type="file"]' "d:\video-ai\contents\...\exports\<slug>.mp4"
-     ```
-     *(Verified on TikTok Studio: `accept` is `".mp4,.mov,.mkv,.webm,..."`, NOT `"video/*"`, so match `'input[type="file"]'` or `'input[type="file"][accept*=".mp4"]'` rather than `accept*="video"`!)*
+     *(Verified live on TikTok Studio: video `accept` is `".mp4,.mov,.mkv,.webm,..."`, cover `accept` is `"image/jpeg, image/png, image/jpg"`; on Facebook Reels: cover `accept` is `".png,.jpg,.jpeg"`.)*
 4. **Rich-Text Caption Editors (TikTok & Meta Business Suite)**:
    TikTok Studio and Meta Business Suite use DraftJS/Lexical `contenteditable` editors where `fill` can fail or clear formatting unexpectedly. Prefer:
    ```powershell
@@ -136,10 +138,19 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
 5. **Details Tab** (from `publish-pack.json -> youtube`):
    - Fill **Title** (`<= 100` chars) via `click` + `Control+a` + `Backspace` + `keyboard inserttext`.
    - Fill **Description** (including `#Shorts` and hashtags).
-   - If custom thumbnail upload is available for the format, upload `<cover_path>`; for Shorts where web thumbnail upload is hidden, skip cleanly.
-   - If `youtube.playlist` exists in the **Playlists** selector, check it (skip gracefully if not yet created).
-   - Select **No, it's not made for kids** (unless `made_for_kids: true`).
-   - Expand **Show more** (`Hiện thêm`) → set **Altered content** (`No` / `Yes`) and enter `youtube.tags` if present.
+   - **Custom Cover Thumbnail (`cover_path`, MUST run while STILL on the `Chi tiết` tab!)**:
+     - Run `eval` to verify `#file-loader` (`input[type=file][accept*=image]`) is present on the `Chi tiết` tab, then upload `<cover_path>`:
+       ```powershell
+       agent-browser --session $S --auto-connect upload '#file-loader' "<cover_path>"
+       ```
+     - Wait `1500ms` and verify via `snapshot -i` whether the thumbnail uploaded cleanly (if YouTube Shorts desktop displays an account/format restriction notice, note it without blocking scheduling).
+   - **Playlist (Auto-Create if Missing)**:
+     - Click **Chọn danh sách phát** (`Chọn`).
+     - Match `youtube.playlist` from `publish-pack.json` (normalize quotes/case).
+     - If found → check its checkbox and click **Xong**.
+     - If NOT found and `auto_create_playlist: true` → click **Danh sách phát mới**, enter `youtube.playlist`, choose **Công khai** (`Public`), click **Tạo**, ensure it is checked, then click **Xong**.
+   - Select **No, it's not made for kids** (`Không, nội dung này không dành cho trẻ em`, unless `made_for_kids: true`).
+   - Expand **Show more** (`Hiện chế độ cài đặt nâng cao`) → set **Altered content** (`No` / `Yes`) and enter `youtube.tags` if present.
 6. Click **Next** (`Tiếp`) through **Video elements** and **Checks**.
 7. **Visibility Tab**:
    - Select **Schedule** (`Lên lịch`).
@@ -155,24 +166,47 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
 
 **Format:** `9:16` FullHD+ MP4 (`1080×1920`, `3–90s` recommended for Reels).
 **URL Selection (from `channel.yaml -> platforms.facebook.studio_url`)**:
-- **Personal / Professional Facebook Profile** (e.g., `Taiwan Chinese Lab` currently): `https://www.facebook.com/reels/create` (*"Tạo thước phim | Facebook"*). Note that personal profiles on web may not expose native **Schedule** — if no Schedule toggle is present, follow the safe fallback policy (**Lưu làm bản nháp / Chỉ mình tôi** if available, or report clearly without clicking **Đăng ngay** when a future schedule time was requested!).
-- **Facebook Page (Meta Business Suite)**: `https://business.facebook.com/latest/reels_composer` (supports full scheduling `20 minutes` to `29 days` ahead and custom cover upload; fallback: **Save as draft**).
+- **Professional / Creator Facebook Profile** (e.g., `Taiwan Chinese Lab`): `https://www.facebook.com/reels/create` (*"Tạo thước phim | Facebook"* — verified to support custom cover upload, series playlists, AND native scheduling via **Lên lịch** → **Lên lịch đăng bài**!).
+- **Facebook Page (Meta Business Suite)**: `https://business.facebook.com/latest/reels_composer` (supports full scheduling `20 minutes` to `29 days` ahead, custom cover upload, and playlists).
 
 ### Step-by-Step Flow
 1. Open the configured `studio_url` inside `Profile 4` (via `tab new "<studio_url>"` in the live `keep-session` or `channel_manager.py open-tab --channel "<channel>" --platform facebook`).
 2. Wait for load (`wait 4000`) and run `snapshot -i`.
 3. **Account / Page Identity Check**:
-   - On `facebook.com/reels/create`: verify the composer greeting / profile menu matches `Taiwan Chinese Lab` (e.g., `textbox "Taiwan ơi, bạn đang nghĩ gì thế?"`).
+   - On `facebook.com/reels/create`: verify the composer greeting / profile heading matches `Taiwan Chinese Lab` (e.g., `heading "Taiwan Chinese Lab"` or `textbox "Taiwan ơi, bạn đang nghĩ gì thế?"`).
    - On Meta Business Suite: confirm the selected Page matches `Taiwan Chinese Lab` (if Meta says the account has no Page access, switch to `https://www.facebook.com/reels/create`).
 4. **Upload Video**:
-   - Inspect `input[type="file"]` via `eval` and upload `<video_path>` to the matching video file input (`upload 'input[type="file"]' "<video_path>"`).
-   - Wait until upload & preview processing finishes (`wait 5000`, `snapshot -i`).
-5. **Caption & Custom Cover**:
+   - Upload `<video_path>` directly:
+     ```powershell
+     agent-browser --session $S --auto-connect upload 'input[type=file]' "<video_path>"
+     ```
+   - Wait until upload & preview processing finishes (`wait 6000`, `snapshot -i`).
+5. **Caption & Mandatory Custom Cover (`exports/<project-slug>-cover.jpg`)**:
    - Fill caption (`click` + `keyboard inserttext`) with `facebook.caption + "\n\n" + facebook.hashtags`.
-   - If custom thumbnail upload is available (Meta Business Suite), upload `<cover_path>` via the image file input (`accept*="image"`).
-6. Click **Tiếp** (`Next`) through edit/audio steps to reach the final publish/share step.
-7. **Schedule (or Safe Fallback)**:
-   - Select **Lên lịch** (`Schedule`) — never click **Đăng ngay / Chia sẻ ngay** when a future schedule time was requested.
-   - Set **Date** (`target_date` / `target_date_dmy`) and **Time** (`target_time_24h` / `target_time_12h`, timezone `UTC+7`), then confirm **Lên lịch** (`Schedule`).
-   - **Fallback**: If **Lên lịch** (`Schedule`) is unavailable (e.g., personal Facebook profile) or returns an error, click **Lưu làm bản nháp** (`Save as draft` → `draft_fallback`) — or set Audience to **Chỉ mình tôi** (`Only me`) only if draft is unavailable and the user approved private fallback; never publish publicly ahead of schedule!
-8. Wait for confirmation banner / Planner view, capture `publish-proof-facebook.png`, and inspect with `read_file`.
+   - **Upload Custom Cover (Mandatory)**:
+     1. Click **`button "Chọn ảnh bìa"`** (`Chọn hình thu nhỏ` dialog opens).
+     2. Tag the image `<input type="file">` (`accept=".png,.jpg,.jpeg"`) with a clean dot-free ID via `eval` and upload `<cover_path>`:
+        ```powershell
+        agent-browser --session $S --auto-connect eval "(() => { const img = Array.from(document.querySelectorAll('input[type=file]')).find(el => /png|jpg|jpeg|image/i.test(el.accept || '')); if (img) { img.id = 'ab_fb_cover'; return img.accept; } return 'NOT_FOUND'; })()"
+        agent-browser --session $S --auto-connect upload '#ab_fb_cover' "<cover_path>"
+        agent-browser --session $S --auto-connect wait 2000
+        ```
+        *(NEVER pass `'input[accept*=".png"]'` on Windows — `agent-browser.CMD` strips double quotes, turning `.png` into invalid CSS!)*
+     3. Re-snapshot (`snapshot -i`), confirm **`button "Lưu"`** is enabled (cover loaded), and click **`Lưu`** to apply the custom cover thumbnail!
+6. Click **`Tiếp`** (`Next`) to advance to the publishing & scheduling step.
+7. **Mandatory Playlist Assignment (Auto-Create if Missing)**:
+   - Click **`button "Thêm vào danh sách phát"`**.
+   - Wait `1200ms` and run `snapshot -i` to list existing Facebook playlists.
+   - Look for a match to `facebook.playlist` from `publish-pack.json` (mapped from `channel.yaml -> platforms.facebook.playlist_map`, fallback to series name; ignore minor straight/curly quote differences).
+   - **If matching playlist exists**: select/check it and click **Lưu / Xong**.
+   - **If matching playlist does NOT exist**:
+     1. Click **Tạo danh sách phát mới** (`Tạo danh sách phát` / `Create new playlist`).
+     2. Fill the playlist title with `facebook.playlist` (and a concise Vietnamese series description if a description field is required) using `click` + `keyboard inserttext`.
+     3. Click **Tạo** / **Lưu** (`Create` / `Save`).
+     4. Verify the newly created playlist is selected/checked for this Reel, then click **Xong / Lưu** to return to the Reels publishing screen.
+8. **Schedule (or Safe Fallback)**:
+   - Click **`button "Lên lịch"`** → confirm **`Lên lịch đăng sau`** is checked → select exact **Ngày** (`target_date`, e.g., `24 Tháng 12, 2026`) and **Thời gian** (`target_time_24h`, e.g., `18:00`) → click **`Xong`**.
+   - Verify the schedule summary button displays the exact target date/time (e.g., `Ngày mai lúc 18:00`) and primary submit button reads **`Lên lịch đăng bài`** (NEVER click **`Đăng`** / **`Chia sẻ ngay`** when a future schedule time was requested!).
+   - Click **`Lên lịch đăng bài`**.
+   - **Fallback**: Only if **Lên lịch** is unavailable or errors out, click **`Lưu làm bản nháp`** (`draft_fallback`).
+9. Wait `6000ms` for redirect to **Công cụ lập kế hoạch** (`professional_dashboard/content_calendar`) / toast `"Đã lên lịch đăng bài viết của bạn."`, capture `publish-proof-facebook.png`, and inspect with `read_file`.

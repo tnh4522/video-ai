@@ -171,7 +171,9 @@ To avoid repeated approval popups:
       - If signed into a different channel/page inside the account → switch to the matching channel/page first; if unavailable, stop and report `WRONG_ACCOUNT`.
    4. **Execute the platform playbook** from [references/agent-browser-playbooks.md](./references/agent-browser-playbooks.md):
       - Upload `video_path` directly via `agent-browser --session $SESSION --auto-connect upload <selector_or_ref> "<video_path>"`.
-      - Fill native title / caption / hashtags / cover / playlist / settings from `exports/publish-pack.json`.
+      - **Mandatory Custom Cover (`cover_path`)**: Always upload `exports/<project-slug>-cover.jpg` on **TikTok** (`Sửa ảnh bìa`), **Facebook Reels** (`Chọn ảnh bìa` → tag image `<input type="file">` with a dot-free ID via `eval` → `upload '#ab_fb_cover' "<cover_path>"` → `Lưu`), and **YouTube** (`#file-loader` while STILL on the `Chi tiết` tab before switching to `Chế độ hiển thị`).
+      - **Mandatory Series Playlist (Auto-Create if Missing)**: Always add the video to its series playlist on BOTH **Facebook Reels** (`Thêm vào danh sách phát`) and **YouTube** (`Chọn danh sách phát`) using `playlist_map` from `channel.yaml` (or the series display name). If the playlist does not exist yet on Facebook or YouTube, create it automatically and select it before scheduling!
+      - Fill native title / caption / hashtags / settings from `exports/publish-pack.json`.
       - Set **Schedule** to exact `target_date` & `target_time_24h` (`Asia/Ho_Chi_Minh`) — or use the safe **Draft / Private** fallback if scheduling is blocked or outside limits.
    5. **Capture & inspect visual proof**:
       ```powershell

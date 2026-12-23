@@ -29,7 +29,10 @@ Before running `channel_manager.py prepare-upload` or opening Chrome, write **`e
   },
   "facebook": {
     "caption": "Bạn hay dùng câu nào nhất để cảm ơn bằng tiếng Trung? 🇹🇼\n\nNgoài 謝謝, người Đài Loan còn có 5 cách nói cực tự nhiên tùy hoàn cảnh từ bạn bè đến công sở. Lưu lại để dùng ngay nhé!\n\nBình luận bên dưới câu bạn thấy dễ nhớ nhất 👇",
-    "hashtags": "#TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #DuHocDaiLoan"
+    "hashtags": "#TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #DuHocDaiLoan",
+    "playlist": "Tiếng Trung giao tiếp mỗi ngày",
+    "auto_create_playlist": true,
+    "upload_cover": true
   }
 }
 ```
@@ -50,9 +53,10 @@ Before running `channel_manager.py prepare-upload` or opening Chrome, write **`e
 - **Tags**: `5–10` search phrases (`<= 500` chars total).
 
 ### 3. Facebook Reels (`9:16`, `3–90s`)
-- **Caption**: Warm, community-oriented Vietnamese tone (2–4 short paragraphs) ending with a natural question CTA.
+- **Caption**: Warm, community-oriented Vietnamese tone (2–4 short paragraphs) ending with an easy comment prompt.
 - **Hashtags**: `3–5` relevant tags at the end.
-- **Thumbnail**: Upload `exports/<project-slug>-cover.jpg` as custom Reels cover.
+- **Cover Thumbnail (Mandatory)**: Always upload `exports/<project-slug>-cover.jpg` via **Chọn ảnh bìa** → **Tải lên** (using a safe ID/dot-free CSS selector on Windows) so the Reels grid looks cohesive.
+- **Playlist (Mandatory, Auto-Create if Missing)**: Map `series_slug` via `platforms.facebook.playlist_map` in `channel.yaml` (fallback to the series display name). On Step 2 (**Thêm vào danh sách phát**), select the matching playlist; if it does not exist yet, create it immediately and assign the video to it before scheduling.
 
 ---
 

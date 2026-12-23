@@ -56,6 +56,7 @@ platforms:
     upload_url: "https://www.tiktok.com/tiktokstudio/upload"
     account_name_check: "Tên Hiển Thị Kênh"
     handle: ""
+    upload_cover: true
     allow_comments: true
     allow_duet: true
     allow_stitch: true
@@ -66,15 +67,20 @@ platforms:
     studio_url: "https://studio.youtube.com"
     channel_name_check: "Tên Hiển Thị Kênh"
     handle: ""
+    upload_cover: true
+    auto_create_playlist: true
     made_for_kids: false
     altered_content_disclosure: false
     playlist_map: {}
   facebook:
     enabled: false
     format: reels
-    studio_url: "https://business.facebook.com/latest/reels_composer"
+    studio_url: "https://www.facebook.com/reels/create"
     page_name_check: "Tên Hiển Thị Kênh"
     page_url: ""
+    upload_cover: true
+    auto_create_playlist: true
+    playlist_map: {}
 
 content_rules:
   forbidden_cross_platform_mentions: true
