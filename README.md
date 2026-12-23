@@ -122,7 +122,7 @@ Hãy đăng video lên kênh Taiwan Chinese Lab vào 18h ngày mai
 Quy trình AI Agent tự chạy trọn gói A–Z:
 1. Kiểm tra lịch sử cục bộ (`contents/video-list.json` & `channel/<slug>/publish-log.json`), chọn series và ý tưởng mới không trùng lặp.
 2. Sản xuất video `9:16` FullHD+ (`>= 1080×1920`) + ảnh bìa đạt chuẩn QA `PASS`.
-3. Mở đúng profile Chrome thật đã đăng nhập sẵn (ví dụ `Profile 4` — `Taiwan Chinese Lab`), gắn `agent-browser --auto-connect`, tải trực tiếp file MP4 cục bộ, điền tiêu đề/caption/hashtag và hẹn lịch trên **TikTok** (mặc định) và/hoặc **YouTube Shorts**, **Facebook Reels** (Meta Business Suite).
+3. Mở đúng profile Chrome thật đã đăng nhập sẵn (ví dụ `Profile 4` — `Taiwan Chinese Lab`), gắn `agent-browser --auto-connect`, tải trực tiếp file MP4 cục bộ, điền tiêu đề/caption/hashtag và hẹn lịch trên **TikTok**, **YouTube Shorts** và **Facebook Reels**.
 4. Chụp ảnh xác nhận và ghi vào `channel/<slug>/publish-log.md`.
 
 ### Cài đặt & thiết lập Chrome 1 lần duy nhất

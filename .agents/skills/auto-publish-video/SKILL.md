@@ -52,7 +52,7 @@ Extract from the user prompt:
 - **Target schedule date/time**: e.g., `"18h ngày mai"`, `"20h hôm nay"`, `"18h ngày 25/12/2026"`, or ISO-8601 (`Asia/Ho_Chi_Minh`, `UTC+7`).
 - **Platforms**:
   - If the user explicitly names platforms (e.g., *"TikTok, Facebook, YouTube"*), pass `--platforms tiktok,facebook,youtube` (overrides `enabled: false` defaults).
-  - If the user does NOT name platforms (e.g., *"Hãy đăng video lên kênh Taiwan Chinese Lab vào 18h ngày mai"*), omit `--platforms` so `channel_manager.py` uses the channel's default `enabled: true` platforms (`tiktok` by default for `taiwan-chinese-lab`).
+  - If the user does NOT name platforms (e.g., *"Hãy đăng video lên kênh Taiwan Chinese Lab vào 18h ngày mai"*), omit `--platforms` so `channel_manager.py` uses the channel's default `enabled: true` platforms (`tiktok`, `youtube`, `facebook` for `taiwan-chinese-lab`).
 - **Mode**:
   - Default **`new`**: create a brand-new video.
   - **`existing`**: only if the user explicitly asks to upload an already-produced video.

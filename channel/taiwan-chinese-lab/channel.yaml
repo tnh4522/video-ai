@@ -86,8 +86,8 @@ hashtag_pools:
     - "#HocBongDaiLoan"
     - "#CuocSongDaiLoan"
 
-# Mặc định bật TikTok theo cấu hình hiện tại; YouTube & Facebook đã cấu hình sẵn đầy đủ
-# (có thể đổi enabled: true để đăng mặc định cả 3, hoặc nêu rõ tên nền tảng trong prompt).
+# Mặc định bật cả 3 nền tảng TikTok, YouTube Shorts và Facebook Reels
+# (vẫn có thể chỉ định riêng 1-2 nền tảng trong prompt khi cần).
 platforms:
   tiktok:
     enabled: true
@@ -99,7 +99,7 @@ platforms:
     allow_stitch: true
     ai_generated_label: false
   youtube:
-    enabled: false
+    enabled: true
     format: shorts
     studio_url: "https://studio.youtube.com/channel/UChC5HaFo6gNbYI6oX98UMtA"
     channel_name_check: "Taiwan Chinese Lab"
@@ -114,7 +114,7 @@ platforms:
       bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: "Bí kíp sống sót tại Đài Loan"
       tieng-trung-de-nham: "Tiếng Trung dễ nhầm"
   facebook:
-    enabled: false
+    enabled: true
     format: reels
     studio_url: "https://www.facebook.com/reels/create"   # Tài khoản cá nhân/chuyên nghiệp (đổi sang business.facebook.com/latest/reels_composer nếu tạo Fanpage sau này)
     page_name_check: "Taiwan Chinese Lab"
