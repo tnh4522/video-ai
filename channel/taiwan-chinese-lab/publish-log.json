@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-25 12:50:50 +0700",
+  "updated_at": "2026-12-25 17:56:15 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -154,6 +154,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4NzU0Nzg5NTgxODY2&time_offset=0&view=WEEK_HOURS",
       "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-trung-uong-ncu\\exports\\publish-proof-facebook.png",
       "note": "Account Taiwan Chinese Lab; uploaded custom NCU cover (#ab_fb_cover); added to playlist Khám phá các trường đại học Đài Loan; scheduled Ngày mai lúc 18:00 (26/12/2026)"
+    },
+    {
+      "logged_at": "2026-12-25 17:42",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-nguyen-tri-yzu",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-nguyen-tri-yzu",
+      "mp4_sha256": "036ad9f0a3e142c4624f6b3e7d9e67be71df6f5612faef89381c166ebb34068b",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T18:00:00+07:00",
+      "title": "Khám phá Đại học Nguyên Trí (YZU · 元智大學)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-nguyen-tri-yzu\\exports\\publish-proof-tiktok.png",
+      "note": "Account @taiwanchineselab; uploaded custom YZU cover; verified 27 tháng 12, 6:00 CH (GMT+7)"
+    },
+    {
+      "logged_at": "2026-12-25 17:49",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-nguyen-tri-yzu",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-nguyen-tri-yzu",
+      "mp4_sha256": "036ad9f0a3e142c4624f6b3e7d9e67be71df6f5612faef89381c166ebb34068b",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T18:00:00+07:00",
+      "title": "Khám phá Đại học Nguyên Trí (YZU · 元智大學) | Du học Đài Loan #Shorts",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://youtube.com/shorts/p8tOy-fCaRI",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-nguyen-tri-yzu\\exports\\publish-proof-youtube.png",
+      "note": "Channel Taiwan Chinese Lab (UChC5HaFo6gNbYI6oX98UMtA); uploaded custom YZU cover; added to playlist Khám phá các trường Đại học tại Đài Loan; scheduled 27 thg 12, 2026 18:00 GMT+0700"
+    },
+    {
+      "logged_at": "2026-12-25 17:56",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-nguyen-tri-yzu",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-nguyen-tri-yzu",
+      "mp4_sha256": "036ad9f0a3e142c4624f6b3e7d9e67be71df6f5612faef89381c166ebb34068b",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-27T18:00:00+07:00",
+      "title": "Khám phá Đại học Nguyên Trí (YZU · 元智大學)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4ODMzNTc1NTgxODY2&time_offset=1&view=WEEK_HOURS",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-nguyen-tri-yzu\\exports\\publish-proof-facebook.png",
+      "note": "Account Taiwan Chinese Lab; uploaded custom YZU cover (#ab_fb_cover); added to playlist Khám phá các trường đại học Đài Loan; scheduled 27 Tháng 12 lúc 18:00 (27/12/2026)"
     }
   ]
 }
