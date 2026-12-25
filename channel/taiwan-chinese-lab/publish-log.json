@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-23 17:13:00 +0700",
+  "updated_at": "2026-12-25 10:57:58 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -52,6 +52,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4MDI3NTExNTgxODY2&time_offset=0&view=WEEK_HOURS",
       "screenshot": "d:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\mua-do-o-cua-hang-tien-loi-dai-loan\\exports\\publish-proof-facebook.png",
       "note": "Đã lên lịch 24/12/2026 18:00 (Asia/Saigon) qua Facebook Reels Composer (Professional Dashboard)"
+    },
+    {
+      "logged_at": "2026-12-25 10:47",
+      "project_dir": "tieng-trung-de-nham/phan-biet-zhi-dao-va-ren-shi",
+      "series_slug": "tieng-trung-de-nham",
+      "video_slug": "phan-biet-zhi-dao-va-ren-shi",
+      "mp4_sha256": "fb97dff43c6c94cdb0a4af9f0903999d10744ff61b244c4fabe6e047bbe83641",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-25T18:00:00+07:00",
+      "title": "Phân Biệt 知道 và 認識 — Đều Là Biết Nhưng Rất Dễ Dùng Sai!",
+      "caption": "Tiếng Việt đều dịch là biết nhưng nói 我知道他 với bạn bè là nghe xa cách liền 😅 Lưu ngay quy tắc phân biệt 知道 (biết thông tin) vs 認識 (quen người & biết mặt chữ Phồn thể) chuẩn người Đài!",
+      "hashtags": "#TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "d:\\video-ai\\contents\\tieng-trung-de-nham\\phan-biet-zhi-dao-va-ren-shi\\exports\\publish-proof-tiktok.png",
+      "note": "Đã lên lịch 25/12/2026 18:00 (GMT+7) kèm ảnh bìa tùy chỉnh trên @taiwanchineselab"
+    },
+    {
+      "logged_at": "2026-12-25 10:52",
+      "project_dir": "tieng-trung-de-nham/phan-biet-zhi-dao-va-ren-shi",
+      "series_slug": "tieng-trung-de-nham",
+      "video_slug": "phan-biet-zhi-dao-va-ren-shi",
+      "mp4_sha256": "fb97dff43c6c94cdb0a4af9f0903999d10744ff61b244c4fabe6e047bbe83641",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-25T18:00:00+07:00",
+      "title": "Phân Biệt 知道 và 認識 — Đều Là Biết Nhưng Rất Dễ Dùng Ngược! (台灣華語)",
+      "caption": "Đều dịch sang tiếng Việt là biết, nhưng người mới học tiếng Trung Phồn thể rất hay dùng ngược 知道 (zhīdào) và 認識 (rènshì)!",
+      "hashtags": "#Shorts #TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #TOCFL",
+      "url": "https://youtube.com/shorts/k2Ryar9GKj4",
+      "screenshot": "d:\\video-ai\\contents\\tieng-trung-de-nham\\phan-biet-zhi-dao-va-ren-shi\\exports\\publish-proof-youtube.png",
+      "note": "Đã lên lịch 25/12/2026 18:00 (GMT+7), đã tải ảnh bìa tùy chỉnh và gắn playlist Tiếng Trung dễ nhầm"
+    },
+    {
+      "logged_at": "2026-12-25 10:57",
+      "project_dir": "tieng-trung-de-nham/phan-biet-zhi-dao-va-ren-shi",
+      "series_slug": "tieng-trung-de-nham",
+      "video_slug": "phan-biet-zhi-dao-va-ren-shi",
+      "mp4_sha256": "fb97dff43c6c94cdb0a4af9f0903999d10744ff61b244c4fabe6e047bbe83641",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-25T18:00:00+07:00",
+      "title": "Phân Biệt 知道 và 認識 — Đều Là Biết Nhưng Rất Dễ Dùng Sai!",
+      "caption": "Muốn nói Tôi quen anh ấy mà lỡ nói 我知道他 thì người Đài nghe là tưởng bạn mới nghe tên trên tivi chứ chưa hề quen đâu nha! 😅🇹🇼",
+      "hashtags": "#TaiwanChineseLab #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4NzI3NTM3NTgxODY2&time_offset=0&view=WEEK_HOURS",
+      "screenshot": "d:\\video-ai\\contents\\tieng-trung-de-nham\\phan-biet-zhi-dao-va-ren-shi\\exports\\publish-proof-facebook.png",
+      "note": "Đã lên lịch 25/12/2026 18:00 (Asia/Saigon), đã upload ảnh bìa tùy chỉnh và gắn danh sách phát Tiếng Trung dễ nhầm"
     }
   ]
 }

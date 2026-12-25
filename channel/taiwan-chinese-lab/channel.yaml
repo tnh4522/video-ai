@@ -125,11 +125,11 @@ platforms:
     upload_cover: true
     auto_create_playlist: true
     playlist_map:
-      dai-hoc-dai-loan: "Đại học Đài Loan"
+      dai-hoc-dai-loan: "Khám phá các trường đại học Đài Loan"
       du-hoc-dai-loan: "Du học Đài Loan"
       tieng-trung-giao-tiep-moi-ngay: "Tiếng Trung giao tiếp mỗi ngày"
       noi-nhu-nguoi-dai-loan: "Nói như người Đài Loan"
-      bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: "Bí kíp sống sót cho người mới sang Đài Loan"
+      bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: 'Bí kíp "sống sót" cho người mới sang Đài Loan'
       tieng-trung-de-nham: "Tiếng Trung dễ nhầm"
 
 content_rules:
