@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-25 10:57:58 +0700",
+  "updated_at": "2026-12-25 12:50:50 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -103,6 +103,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4NzI3NTM3NTgxODY2&time_offset=0&view=WEEK_HOURS",
       "screenshot": "d:\\video-ai\\contents\\tieng-trung-de-nham\\phan-biet-zhi-dao-va-ren-shi\\exports\\publish-proof-facebook.png",
       "note": "Đã lên lịch 25/12/2026 18:00 (Asia/Saigon), đã upload ảnh bìa tùy chỉnh và gắn danh sách phát Tiếng Trung dễ nhầm"
+    },
+    {
+      "logged_at": "2026-12-25 12:41",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-quoc-lap-trung-uong-ncu",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-quoc-lap-trung-uong-ncu",
+      "mp4_sha256": "5042aa26fb98d5fc5424d9bb8eee9f2d9b61177faec878e726c0315a4404c57c",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-26T18:00:00+07:00",
+      "title": "Khám phá Đại học Quốc lập Trung Ương (NCU · 國立中央大學)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-trung-uong-ncu\\exports\\publish-proof-tiktok.png",
+      "note": "Account @taiwanchineselab; uploaded custom NCU cover; verified 26 tháng 12, 6:00 CH (GMT+7)"
+    },
+    {
+      "logged_at": "2026-12-25 12:45",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-quoc-lap-trung-uong-ncu",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-quoc-lap-trung-uong-ncu",
+      "mp4_sha256": "5042aa26fb98d5fc5424d9bb8eee9f2d9b61177faec878e726c0315a4404c57c",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-26T18:00:00+07:00",
+      "title": "Khám phá Đại học Quốc lập Trung Ương (NCU · 國立中央大學) | Du học Đài Loan #Shorts",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://youtube.com/shorts/uj0Vcfgdd2w",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-trung-uong-ncu\\exports\\publish-proof-youtube.png",
+      "note": "Channel Taiwan Chinese Lab (UChC5HaFo6gNbYI6oX98UMtA); uploaded custom NCU cover; added to playlist Khám phá các trường Đại học tại Đài Loan; scheduled 26 thg 12, 2026 18:00 GMT+0700"
+    },
+    {
+      "logged_at": "2026-12-25 12:50",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-quoc-lap-trung-uong-ncu",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-quoc-lap-trung-uong-ncu",
+      "mp4_sha256": "5042aa26fb98d5fc5424d9bb8eee9f2d9b61177faec878e726c0315a4404c57c",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-26T18:00:00+07:00",
+      "title": "Khám phá Đại học Quốc lập Trung Ương (NCU · 國立中央大學)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4NzU0Nzg5NTgxODY2&time_offset=0&view=WEEK_HOURS",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-trung-uong-ncu\\exports\\publish-proof-facebook.png",
+      "note": "Account Taiwan Chinese Lab; uploaded custom NCU cover (#ab_fb_cover); added to playlist Khám phá các trường đại học Đài Loan; scheduled Ngày mai lúc 18:00 (26/12/2026)"
     }
   ]
 }
