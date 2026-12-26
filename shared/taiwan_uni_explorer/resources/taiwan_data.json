@@ -420,6 +420,19 @@
       "lon": 120.558,
       "lat": 24.082,
       "founded": 1971
+    },
+    "STUST": {
+      "acronym": "STUST",
+      "vi_name": "Đại học Khoa học Kỹ thuật Nam Đài",
+      "zh_name": "南臺科技大學",
+      "en_name": "Southern Taiwan University of Science and Technology",
+      "city_vi": "Đài Nam",
+      "city_zh": "臺南市",
+      "city_en": "Tainan",
+      "district": "Đường Nam Đài, quận Vĩnh Khang, TP. Đài Nam, Đài Loan",
+      "lon": 120.226,
+      "lat": 23.025,
+      "founded": 1969
     }
   }
 }

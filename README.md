@@ -40,6 +40,7 @@ d:\video-ai\
 │   │   └── fullhd-video-resolution.md # Rule bắt buộc mọi video xuất ra từ FullHD (1080p) trở lên
 │   └── skills\
 │       ├── auto-publish-video\      # Skill tự động tạo & hẹn lịch đăng video lên Chrome thật bằng agent-browser
+│       ├── gen-image\               # Skill /gen-image tạo poster tuyển sinh & infographic 2x Retina chuẩn Taiwan Chinese Lab
 │       ├── gen-video\               # Skill chính /gen-video
 │       │   ├── SKILL.md             # Hướng dẫn quy trình thực thi end-to-end
 │       │   ├── README.md            # Tài liệu tóm tắt skill
@@ -54,6 +55,7 @@ d:\video-ai\
 │   ├── README.md
 │   ├── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
 │   ├── taiwan_uni_explorer\         # Engine dùng chung cho creative/taiwan-uni-explorer (9:16 & 16:9)
+│   ├── taiwan_uni_poster\           # Engine dùng chung cho /gen-image (poster tuyển sinh 2x Retina tự căn chiều cao)
 │   ├── zh_tw_chalkboard\            # Engine dùng chung cho learning/zh-tw-chalkboard-lesson (9:16 & 16:9 FullHD+)
 │   ├── series_catalog.py            # Tự động cập nhật danh sách video theo series
 │   ├── agent_browser_chrome.py      # Cầu nối Chrome thật (--profile-directory + --auto-connect) cho agent-browser
@@ -108,6 +110,22 @@ Mỗi template trong `.agents/skills/gen-video/templates/` đều tự hoàn ch�
 /gen-video --template learning/zh-tw-vocab-quiz --series "Từ vựng TOCFL mỗi ngày" "5 từ vựng tiếng Trung phồn thể chủ đề Quản lý hợp đồng công sở"
 /gen-video --template learning/zh-tw-chalkboard-lesson --series "Tiếng Trung giao tiếp mỗi ngày" --duration 135 "5 cách nói cảm ơn tự nhiên ở Đài Loan ngoài 謝謝"
 ```
+
+---
+
+## Tạo Poster Tuyển Sinh Tự Động (`/gen-image`)
+
+Skill [`.agents/skills/gen-image/SKILL.md`](.agents/skills/gen-image/SKILL.md) kết hợp với engine [`shared/taiwan_uni_poster/`](shared/taiwan_uni_poster/) giúp tạo poster thông báo tuyển sinh đại học Đài Loan chuẩn nhận diện **Taiwan Chinese Lab** (`2× Retina`, `>= 2400px`) chỉ từ **tên trường + hệ học + kỳ học**:
+
+```text
+/gen-image STUST, Hệ 1+4, Kỳ thu - Kỳ xuân 2027
+/gen-image Đại học Quốc lập Thành Công (NCKU), Hệ Thạc sĩ, Kỳ thu 2027
+```
+
+Quy trình AI Agent tự chạy A–Z:
+1. Tự tìm và đối chiếu số liệu thật từ website `.edu.tw` / thông báo tuyển sinh (`招生簡章`), lưu URL kiểm chứng vào `source-notes.md` (tuyệt đối không bịa số liệu).
+2. Tải logo chính thức của trường vào `sources/images/<ACRONYM>/`, kiểm tra 100% chữ Phồn thể (`繁體中文`).
+3. Render `edit/poster.html` → `exports/<project-slug>-taiwan-chinese-lab.png` qua Playwright tự căn chiều cao không tràn chữ, kiểm định `qualify.py` + kiểm tra trực quan trước khi bàn giao.
 
 ---
 
