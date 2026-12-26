@@ -293,6 +293,7 @@ def qualify_export(
         "tts_warnings": tts_warnings,
         "fast_scenes": fast_scenes,
         "unique_shots_used": storyboard_audit["unique_shots_used"],
+        "admissions_coverage": storyboard_audit.get("admissions_coverage", {}),
         "preflight_warnings": storyboard_audit["warnings"],
         "auto_checks_passed": not bool(issues),
         "issues": issues,

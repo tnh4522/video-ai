@@ -342,9 +342,9 @@ _EN_LETTER_INITIALISMS: Set[str] = {
     "NQU", "NIU", "NUU", "NCNU", "CGUST", "KSU", "STUST", "CSU", "CYUT",
     "FJCU", "CSMU", "WZU", "CJCU", "CMU",
     "SHU", "GIC", "LVS",
-    "THE", "MOE", "MOFA", "ICDF", "EMI", "MTC", "GPA", "ARC", "MOL", "OIA",
-    "MBA", "EMBA", "TA", "RA", "CV", "SOP", "CEFR", "FICHET", "NSTC", "MOST",
-    "TWD", "NTD", "VND",
+    "THE", "MOE", "MOFA", "ICDF", "EMI", "MTC", "GPA", "ARC", "MOL", "OIA", "OGA",
+    "MBA", "EMBA", "IMBA", "GMBA", "TA", "RA", "CV", "SOP", "CEFR", "FICHET",
+    "NSTC", "MOST", "TIGP", "IBT", "TWD", "NTD", "VND",
 }
 
 _ASCII_VOWELS = set("AEIOUY")
@@ -352,6 +352,8 @@ _ASCII_VOWELS = set("AEIOUY")
 
 _MIXED_CASE_BRANDS: Tuple[Tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bTaiwan Chinese Lab\b"), "<en>taiwan chinese lab</en>"),
+    (re.compile(r"\bTaiwanICDF\b"), "<en>taiwan i c d f</en>"),
+    (re.compile(r"\bTOEFL\s+iBT\b", re.IGNORECASE), "<en>toefl i b t</en>"),
     (re.compile(r"\bTaipei Tech\b"), "<en>tai pay tech</en>"),
     (re.compile(r"\bTaiwan Tech\b"), "<en>tai wan tech</en>"),
     (re.compile(r"\bYouBike\b"), "<en>you bike</en>"),

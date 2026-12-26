@@ -1179,6 +1179,300 @@ function drawClosing(t, i) {
   return activeShot;
 }
 
+function drawScholarshipTiers(t, i) {
+  const s = scenes[i];
+  const sc = s.scholarships || {};
+  const cfgTiers = Array.isArray(CFG.scholarships) ? CFG.scholarships : [];
+  const rawTiers = (Array.isArray(sc.tiers) && sc.tiers.length) ? sc.tiers : cfgTiers;
+  const tiers = rawTiers.slice(0, 5);
+  const accent = sc.accent || C.gold;
+  const heading = sc.heading || 'Chương trình học bổng theo hệ';
+  const badge = sc.badge || (CFG.admissions && CFG.admissions.academic_year) || '';
+  const foot = sc.foot || '';
+  const el = t - s.start;
+  const palette = [C.gold, C.mint, C.blue, C.coral, C.amber];
+  let activeShot = s.shot;
+
+  const drawBoard = (px, py, pw, ph, wide) => {
+    box(px, py, pw, ph, C.card, 18, accent, 2);
+    const pad = wide ? 24 : 26;
+    const ix = px + pad;
+    const iw = pw - pad * 2;
+    let badgeW = 0;
+    if (badge) {
+      const bi = fitSize(badge, wide ? 18 : 19, wide ? 270 : 300, 700);
+      badgeW = Math.min(wide ? 296 : 326, Math.ceil(bi.width + 26));
+      box(ix + iw - badgeW, py + 17, badgeW, 36, C.cardAlt, 999, accent, 1.4);
+      text(badge, ix + iw - badgeW / 2, py + 41, bi.size, { align: 'center', weight: 700, color: accent, max: badgeW - 18 });
+    }
+    text(heading, ix, py + 46, wide ? 30 : 32, { face: serif, weight: 700, color: accent, max: badgeW ? iw - badgeW - 16 : iw });
+    line(ix, py + 66, ix + iw, py + 66, C.line, 1.5);
+
+    const footReserve = foot ? (wide ? 44 : 48) : 14;
+    const listY = py + 80;
+    const listH = ph - 80 - footReserve;
+    const count = Math.max(1, tiers.length);
+    const gap = count >= 5 ? 8 : (count === 4 ? (wide ? 9 : 10) : 13);
+    const rowH = Math.floor((listH - gap * (count - 1)) / count);
+
+    tiers.forEach((tier, idx) => {
+      const ry = listY + idx * (rowH + gap);
+      const col = tier.color || palette[idx % palette.length];
+      const amt = easeOut((el - idx * 0.11) / 0.28);
+      g.save();
+      g.globalAlpha *= amt;
+      g.translate(0, (1 - amt) * 10);
+      box(ix, ry, iw, rowH, C.cardAlt, 12, 'rgba(220,229,220,0.16)', 1);
+      box(ix, ry, 7, rowH, col, 4);
+
+      const lvlW = wide ? 136 : 148;
+      const lvlH = Math.min(44, Math.max(30, rowH - 18));
+      const lvlX = ix + 16;
+      const lvlY = ry + Math.round((rowH - lvlH) / 2);
+      box(lvlX, lvlY, lvlW, lvlH, 'rgba(16,36,29,0.92)', 9, col, 1.3);
+      text(String(tier.level || '').toUpperCase(), lvlX + lvlW / 2, lvlY + Math.round(lvlH * 0.68), wide ? 18 : 19, {
+        align: 'center', weight: 700, color: col, max: lvlW - 14
+      });
+
+      const stipendTxt = String(tier.stipend || '');
+      const hasStip = Boolean(stipendTxt);
+      const stipW = hasStip ? (wide ? 202 : 220) : 0;
+      if (hasStip) {
+        const stipH = Math.min(48, Math.max(32, rowH - 18));
+        const stipX = ix + iw - stipW - 12;
+        const stipY = ry + Math.round((rowH - stipH) / 2);
+        box(stipX, stipY, stipW, stipH, 'rgba(16,36,29,0.95)', 10, col, 1.4);
+        text(stipendTxt, stipX + stipW / 2, stipY + Math.round(stipH * 0.67), wide ? 20 : 22, {
+          align: 'center', weight: 700, color: col, max: stipW - 16
+        });
+      }
+
+      const midX = lvlX + lvlW + 16;
+      const midW = iw - (midX - ix) - (hasStip ? stipW + 24 : 16);
+      const nameTxt = String(tier.name || '');
+      const benefitTxt = String(tier.benefit || '');
+      const noteTxt = String(tier.note || tier.renewal || '');
+
+      if (noteTxt && rowH >= 88) {
+        const s1 = rowH >= 96 ? 23 : 21;
+        const s2 = rowH >= 96 ? 19 : 18;
+        const s3 = 16;
+        const y1 = ry + Math.round(rowH * 0.31);
+        const y2 = y1 + (rowH >= 96 ? 26 : 24);
+        const y3 = y2 + (rowH >= 96 ? 23 : 21);
+        text(nameTxt, midX, y1, s1, { weight: 700, color: C.ink, max: midW });
+        text(benefitTxt, midX, y2, s2, { color: '#d7e4da', max: midW });
+        text(noteTxt, midX, Math.min(y3, ry + rowH - 9), s3, { color: C.dim, max: midW });
+      } else {
+        const subJoined = benefitTxt && noteTxt ? `${benefitTxt} · ${noteTxt}` : (benefitTxt || noteTxt);
+        const s1 = rowH >= 84 ? 23 : 20;
+        const s2 = rowH >= 84 ? 19 : 17;
+        const subFit = wrapFit(subJoined, s2, midW, rowH >= 94 ? 2 : 1, 500, sans, 16);
+        const blockH = s1 + 8 + subFit.lines.length * (subFit.size + 4);
+        const topY = ry + Math.round((rowH - blockH) / 2) + s1 * 0.85;
+        text(nameTxt, midX, topY, s1, { weight: 700, color: C.ink, max: midW });
+        subFit.lines.forEach((ln, li) =>
+          text(ln, midX, topY + (s1 + 4) + li * (subFit.size + 4), subFit.size, { color: '#d7e4da', max: midW })
+        );
+      }
+      g.restore();
+    });
+
+    if (foot) {
+      const fy = py + ph - footReserve + 4;
+      line(ix, fy, ix + iw, fy, C.line, 1.2);
+      text(foot, ix + iw / 2, py + ph - 14, wide ? 19 : 20, { align: 'center', color: C.dim, max: iw });
+    }
+  };
+
+  if (IS_WIDE) {
+    activeShot = drawScenePhoto(s, 64, 174, 860, 646, el, i);
+    text(LABELS[activeShot] || '', 68, 858, 24, { color: C.dim, max: 850 });
+    title(s.tag, s.title, 960, 196, 270, 896);
+    drawBoard(960, 312, 896, 518, true);
+  } else {
+    title(s.tag, s.title);
+    activeShot = drawScenePhoto(s, 65, 406, 950, 406, el, i);
+    text(LABELS[activeShot] || '', 74, 846, 24, { color: C.dim, max: 930 });
+    drawBoard(65, 870, 950, 562, false);
+  }
+  return activeShot;
+}
+
+function drawAdmissionsBoard(t, i) {
+  const s = scenes[i];
+  const rawAdm = s.admissions || {};
+  const cfgAdm = CFG.admissions || {};
+  const accent = rawAdm.accent || C.blue;
+  const heading = rawAdm.heading || 'Kỳ học, ngôn ngữ & lịch nộp hồ sơ';
+  const termBadge = rawAdm.term_badge || cfgAdm.academic_year || '';
+  const intakes = (Array.isArray(rawAdm.intakes) && rawAdm.intakes.length
+    ? rawAdm.intakes
+    : (Array.isArray(cfgAdm.intakes) ? cfgAdm.intakes : [])
+  ).slice(0, 2);
+  const languages = (Array.isArray(rawAdm.languages) && rawAdm.languages.length
+    ? rawAdm.languages
+    : (Array.isArray(cfgAdm.languages) ? cfgAdm.languages : [])
+  ).slice(0, 3);
+  const docsTxt = rawAdm.docs || (Array.isArray(cfgAdm.application_docs) && cfgAdm.application_docs.length
+    ? 'Hồ sơ: ' + cfgAdm.application_docs.join(' · ')
+    : '');
+  const portalTxt = rawAdm.portal || cfgAdm.portal || '';
+  const el = t - s.start;
+  let activeShot = s.shot;
+
+  const drawIntakeCards = (ix, iy, iw, ih) => {
+    const n = Math.max(1, intakes.length);
+    const gap = 14;
+    const cw = Math.floor((iw - gap * (n - 1)) / n);
+    const pal = [C.gold, C.mint];
+    intakes.forEach((it, idx) => {
+      const cx = ix + idx * (cw + gap);
+      const col = it.color || pal[idx % pal.length];
+      const amt = easeOut((el - idx * 0.12) / 0.28);
+      g.save();
+      g.globalAlpha *= amt;
+      g.translate(0, (1 - amt) * 10);
+      box(cx, iy, cw, ih, C.cardAlt, 13, col, 1.5);
+
+      const stTxt = String(it.status || '');
+      let stW = 0;
+      if (stTxt) {
+        const maxPillW = cw >= 600 ? 250 : 186;
+        const si = fitSize(stTxt, 16, maxPillW - 26, 700, sans, 13);
+        stW = Math.min(maxPillW, Math.ceil(si.width + 26));
+        box(cx + cw - stW - 14, iy + 13, stW, 28, 'rgba(16,36,29,0.94)', 999, col, 1.2);
+        text(stTxt, cx + cw - stW / 2 - 14, iy + 32, si.size, { align: 'center', weight: 700, color: col, max: stW - 18 });
+      }
+      text(String(it.term || '').toUpperCase(), cx + 18, iy + 35, 20, {
+        weight: 700, color: col, max: cw - (stW ? stW + 40 : 36)
+      });
+
+      const winFit = wrapFit(String(it.window || ''), ih >= 170 ? 28 : 25, cw - 36, 2, 700, serif, 19);
+      const winLH = winFit.size + 6;
+      const winStart = iy + (winFit.lines.length > 1 ? Math.round(ih * 0.45) : Math.round(ih * 0.54));
+      winFit.lines.forEach((ln, li) =>
+        text(ln, cx + 18, winStart + li * winLH, winFit.size, { face: serif, weight: 700, color: C.ink, max: cw - 36 })
+      );
+
+      if (it.levels) {
+        text(it.levels, cx + 18, iy + ih - 16, ih >= 170 ? 20 : 19, { color: C.dim, max: cw - 36 });
+      }
+      g.restore();
+    });
+  };
+
+  const drawLanguageCards = (ix, iy, iw, ih) => {
+    const n = Math.max(1, languages.length);
+    const gap = 14;
+    const cw = Math.floor((iw - gap * (n - 1)) / n);
+    const pal = [C.blue, C.gold, C.mint];
+    languages.forEach((lg, idx) => {
+      const cx = ix + idx * (cw + gap);
+      const col = lg.color || pal[idx % pal.length];
+      const amt = easeOut((el - 0.14 - idx * 0.10) / 0.28);
+      g.save();
+      g.globalAlpha *= amt;
+      g.translate(0, (1 - amt) * 10);
+      box(cx, iy, cw, ih, C.cardAlt, 13, 'rgba(220,229,220,0.22)', 1.2);
+      box(cx, iy, cw, 5, col, 3);
+
+      text(lg.track || '', cx + 18, iy + (ih >= 170 ? 40 : 36), n >= 3 ? 21 : 23, { weight: 700, color: C.ink, max: cw - 36 });
+
+      const reqTxt = lg.req || lg.requirement || '';
+      if (reqTxt) {
+        const pillY = iy + (ih >= 170 ? 54 : 48);
+        const pillH = ih >= 170 ? 42 : 34;
+        box(cx + 16, pillY, cw - 32, pillH, 'rgba(16,36,29,0.95)', 9, col, 1.3);
+        text(reqTxt, cx + cw / 2, pillY + Math.round(pillH * 0.68), n >= 3 ? 20 : 22, {
+          align: 'center', weight: 700, color: col, max: cw - 46
+        });
+      }
+
+      const detTxt = lg.detail || lg.levels || '';
+      if (detTxt) {
+        const detY = iy + (ih >= 170 ? 128 : 108);
+        const df = wrapFit(detTxt, ih >= 170 ? (n >= 3 ? 20 : 21) : (n >= 3 ? 18 : 19), cw - 36, 2, 500, sans, 16);
+        df.lines.forEach((ln, li) =>
+          text(ln, cx + 18, detY + li * (df.size + 6), df.size, { color: C.dim, max: cw - 36 })
+        );
+      }
+      g.restore();
+    });
+  };
+
+  if (IS_WIDE) {
+    activeShot = drawScenePhoto(s, 64, 174, 860, 480, el, i);
+    text(LABELS[activeShot] || '', 68, 686, 23, { color: C.dim, max: 850 });
+
+    box(64, 706, 860, 148, C.cardAlt, 16, C.gold, 1.8);
+    tracked('HỒ SƠ CỐT LÕI & CỔNG TUYỂN SINH CHÍNH THỨC', 90, 740, 18, C.gold, 'left', 808);
+    if (docsTxt) {
+      const df = wrapFit(docsTxt, 21, 808, 2, 500, sans, 18);
+      df.lines.forEach((ln, li) => text(ln, 90, 773 + li * 27, df.size, { color: C.ink, max: 808 }));
+    }
+    if (portalTxt) {
+      text(portalTxt, 90, 836, 21, { weight: 700, color: C.gold, max: 808 });
+    }
+
+    title(s.tag, s.title, 960, 196, 270, 896);
+    const px = 960, py = 306, pw = 896, ph = 548;
+    const ix = px + 24, iw = pw - 48;
+    box(px, py, pw, ph, C.card, 18, accent, 2);
+    let badgeW = 0;
+    if (termBadge) {
+      const bi = fitSize(termBadge, 18, 330, 700);
+      badgeW = Math.min(356, Math.ceil(bi.width + 26));
+      box(ix + iw - badgeW, py + 17, badgeW, 36, C.cardAlt, 999, C.gold, 1.5);
+      text(termBadge, ix + iw - badgeW / 2, py + 41, bi.size, { align: 'center', weight: 700, color: C.gold, max: badgeW - 18 });
+    }
+    text(heading, ix, py + 45, 29, { face: serif, weight: 700, color: accent, max: badgeW ? iw - badgeW - 16 : iw });
+    line(ix, py + 66, ix + iw, py + 66, C.line, 1.5);
+
+    tracked('KỲ NHẬP HỌC & LỊCH NỘP HỒ SƠ', ix, py + 98, 18, C.gold, 'left', iw);
+    drawIntakeCards(ix, py + 112, iw, 184);
+
+    tracked('NGÔN NGỮ GIẢNG DẠY & CHUẨN ĐẦU VÀO', ix, py + 328, 18, C.blue, 'left', iw);
+    drawLanguageCards(ix, py + 342, iw, 184);
+  } else {
+    title(s.tag, s.title);
+    activeShot = drawScenePhoto(s, 65, 406, 950, 366, el, i);
+    text(LABELS[activeShot] || '', 74, 806, 24, { color: C.dim, max: 930 });
+
+    const px = 65, py = 830, pw = 950, ph = 602;
+    const ix = px + 26, iw = pw - 52;
+    box(px, py, pw, ph, C.card, 18, accent, 2);
+    let badgeW = 0;
+    if (termBadge) {
+      const bi = fitSize(termBadge, 18, 350, 700);
+      badgeW = Math.min(378, Math.ceil(bi.width + 26));
+      box(ix + iw - badgeW, py + 17, badgeW, 36, C.cardAlt, 999, C.gold, 1.5);
+      text(termBadge, ix + iw - badgeW / 2, py + 41, bi.size, { align: 'center', weight: 700, color: C.gold, max: badgeW - 18 });
+    }
+    text(heading, ix, py + 46, 30, { face: serif, weight: 700, color: accent, max: badgeW ? iw - badgeW - 16 : iw });
+    line(ix, py + 66, ix + iw, py + 66, C.line, 1.5);
+
+    tracked('KỲ NHẬP HỌC & LỊCH NỘP HỒ SƠ', ix, py + 96, 18, C.gold, 'left', iw);
+    drawIntakeCards(ix, py + 110, iw, 150);
+
+    tracked('NGÔN NGỮ GIẢNG DẠY & CHUẨN ĐẦU VÀO', ix, py + 290, 18, C.blue, 'left', iw);
+    drawLanguageCards(ix, py + 304, iw, 148);
+
+    const footY = py + 470;
+    const footH = 112;
+    box(ix, footY, iw, footH, '#10241d', 13, 'rgba(232,198,112,0.45)', 1.3);
+    if (docsTxt) {
+      const df = wrapFit(docsTxt, 20, iw - 36, 2, 500, sans, 17);
+      df.lines.forEach((ln, li) => text(ln, ix + 18, footY + 29 + li * 25, df.size, { color: C.ink, max: iw - 36 }));
+    }
+    if (portalTxt) {
+      line(ix + 18, footY + 70, ix + iw - 18, footY + 70, 'rgba(96,117,101,0.55)', 1);
+      text(portalTxt, ix + 18, footY + 97, 20, { weight: 700, color: C.gold, max: iw - 36 });
+    }
+  }
+  return activeShot;
+}
+
 function renderScene(t, i) {
   const s = scenes[i] || {};
   const mode = s.mode || (i < 2 ? 'opener' : i < 5 ? 'spec' : i === scenes.length - 1 ? 'closing' : 'feature');
@@ -1188,6 +1482,8 @@ function renderScene(t, i) {
   if (mode === 'split_cards') return drawSplitCards(t, i);
   if (mode === 'bullets') return drawBullets(t, i);
   if (mode === 'cost_chart') return drawCostChart(t, i);
+  if (mode === 'scholarship_tiers') return drawScholarshipTiers(t, i);
+  if (mode === 'admissions_board') return drawAdmissionsBoard(t, i);
   if (mode === 'verdict_matrix') return drawMatrix(t, i);
   if (mode === 'closing') return drawClosing(t, i);
   return drawFeature(t, i);

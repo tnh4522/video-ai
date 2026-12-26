@@ -117,7 +117,19 @@ def render_preview(
     duration, cfg, scenes = _load_project_meta(project_dir)
     chosen_aspect = aspect or cfg.get("aspect") or "9:16"
     chosen_res = resolution or cfg.get("resolution")
-    w, h, _ = resolve_dimensions(chosen_aspect, chosen_res)
+    w, h, res_scale = resolve_dimensions(chosen_aspect, chosen_res)
+
+    if not (edit_dir / "audio-timing.json").is_file():
+        preview_payload = {
+            "duration": duration,
+            "aspect": chosen_aspect,
+            "resolution_scale": res_scale,
+            "scenes": scenes,
+        }
+        (edit_dir / "timing-data.js").write_text(
+            f"window.TIMING_DATA = {json.dumps(preview_payload, ensure_ascii=False, indent=2)};\n",
+            encoding="utf-8",
+        )
 
     suffix = "" if chosen_aspect == "9:16" else "_16x9"
     preview_dir = edit_dir / f"_preview_checks{suffix}"

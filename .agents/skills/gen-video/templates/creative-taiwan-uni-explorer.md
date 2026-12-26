@@ -4,7 +4,7 @@
 
 ## Intent
 
-A polished, multi-platform **"Study-Abroad Chalkboard Magazine"** video template tailored for **Vietnamese students & parents discovering universities and study-abroad paths in Taiwan** (`du học Đài Loan`). It blends a warm green chalkboard editorial aesthetic with an animated **Taiwan city/campus locator map**, a structured **4-card quick-fact spec sheet** (Ranking, Tuition, Scholarships, Top Majors), rich visual storytelling across 9 layout modes + multi-photo rotations using verified real campus & major photos, and **`Taiwan Chinese Lab`** branding.
+A polished, multi-platform **"Study-Abroad Chalkboard Magazine"** video template tailored for **Vietnamese students & parents discovering universities and study-abroad paths in Taiwan** (`du học Đài Loan`). It blends a warm green chalkboard editorial aesthetic with an animated **Taiwan city/campus locator map**, a structured **4-card quick-fact spec sheet** (Ranking, Tuition, Scholarships, Top Majors), **autonomous current/upcoming admissions & per-degree scholarship synthesis**, rich visual storytelling across **11 layout modes** (including dedicated **`scholarship_tiers`** and **`admissions_board`** chalkboards) + multi-photo rotations using verified real campus & major photos, and **`Taiwan Chinese Lab`** branding.
 
 Use this template when the user asks for:
 - Exploring or reviewing a specific Taiwanese university (*NTU, NCKU, NTHU, NYCU, NCCU, NTNU, NTUT, NTUST, SHU, NSYSU, NCU, NCHU, CCU, MCU, FCU, TMU, ...*).
@@ -20,7 +20,7 @@ Use this template when the user asks for:
 - **Frame rate**: `30 fps`.
 - **Language**: Vietnamese (`vi`) narration & copy paired with authentic **100% Traditional Chinese (`繁體中文`)** school & city names (e.g., `國立臺灣師範大學 · NTNU`).
 - **Narration**: Warm senior-mentor tone via **VieNeu-TTS** (`shared.tts_vieneu`, `48 kHz`, default `"Hải Đăng"`), `--speed 1.10`.
-  - `shared/tts_vieneu.py` automatically normalizes 50+ Taiwanese university & scholarship acronyms (`NTU`, `NTNU`, `NCCU`, `NTHU`, `NYCU`, `NTUT`, `NTUST`, `NCKU`, `SHU`, `MCU`, `QS`, `THE`, `MOE`, `MOFA`, `ICDF`, `EMI`, `MTC`, `GPA`, `ARC`, `TOCFL`, `IELTS`, `Taipei Tech`, `Taiwan Tech`, `YouBike`, `UBike`). Wrap ambiguous lowercase English words (`<en>chip</en>`, `<en>lab</en>`, `<en>mic</en>`) in `<en>...</en>` inside spoken `vo` while keeping clean display text in `captions` and UI.
+  - `shared/tts_vieneu.py` automatically normalizes 55+ Taiwanese university, scholarship & admissions acronyms (`NTU`, `NTNU`, `NCCU`, `NTHU`, `NYCU`, `NTUT`, `NTUST`, `NCKU`, `SHU`, `MCU`, `QS`, `THE`, `MOE`, `MOFA`, `ICDF`, `TaiwanICDF`, `NSTC`, `TIGP`, `INTENSE`, `OIA`, `OGA`, `EMI`, `MTC`, `GPA`, `ARC`, `TOCFL`, `IELTS`, `TOEFL iBT`, `TOEIC`, `CEFR`, `TA`, `RA`, `IMBA`, `GMBA`, `Taipei Tech`, `Taiwan Tech`, `YouBike`, `UBike`). Wrap ambiguous lowercase English words (`<en>chip</en>`, `<en>lab</en>`, `<en>mic</en>`) in `<en>...</en>` inside spoken `vo` while keeping clean display text in `captions` and UI.
 - **Export**: `exports/<project-slug>.mp4` (H.264 `libx264`, CRF 18, `bt709`, `yuv420p` + AAC `48 kHz`, `192 kbps`, `+faststart`) + `exports/<project-slug>-cover.jpg` (`1:1` center-crop grid-safe on `9:16`).
 
 ---
@@ -40,12 +40,12 @@ Use this template when the user asks for:
 
 ---
 
-## Mandatory Modules & 9 Scene Modes
+## Mandatory Modules & 11 Scene Modes
 
 1. **Module 0 — Official University Crest(s) / Custom Vector Crest**:
    - Displays the school's `logo.png`/`logo.svg` (trimmed & circle-clipped cleanly inside an ivory `#faf7e9` badge with `#e8c670` gold ring in Acts 1 & 2 across both `9:16` and `16:9`, supporting `logo2` / `university2` side-by-side for comparisons or auto-generated SVG `custom_crest` for thematic guides).
 2. **Module 1 — Smart Taiwan Locator Map (`coastline.js` + `taiwan_data.json`)**:
-   - Renders the 61-point Natural Earth Taiwan coastline with coastal halo, automatic city label decluttering across 11 cities (`臺北`, `新北`, `基隆`, `桃園`, `新竹`, `臺中`, `彰化`, `嘉義`, `臺南`, `高雄`, `花蓮`), **29 pre-configured university coordinates** (including `CMU`), multi-pin callout badges with **automatic tag-box collision avoidance + dashed gold inter-city connector arcs**, and animated gold pulse rings.
+   - Renders the 61-point Natural Earth Taiwan coastline with coastal halo, automatic city label decluttering across 11 cities (`臺北`, `新北`, `基隆`, `桃園`, `新竹`, `臺中`, `彰化`, `嘉義`, `臺南`, `高雄`, `花蓮`), **30 pre-configured university coordinates** (including `CMU`, `STUST`), multi-pin callout badges with **automatic tag-box collision avoidance + dashed gold inter-city connector arcs**, and animated gold pulse rings.
 3. **Module 2 — 4-Tile Quick-Fact Spec Sheet (`mode: "spec"`)**:
    - **Xếp hạng**, **Học phí tham khảo**, **Học bổng**, **Ngành mũi nhọn** — sequential reveal with smooth highlight transition (`active_fact: [a, b]` / `active_fact_mid`) and photo caption overlay in Act 2 across both `9:16` and `16:9`.
 4. **Module 3 — High-Variety Visual Storytelling & Multi-Photo Rotation (`shots: [...]`) Across Acts 3–5**:
@@ -56,8 +56,21 @@ Use this template when the user asks for:
    - `split_cards`: Context photo(s) + 2 side-by-side comparison cards (e.g., *MOE vs ICDF*, *EMI vs Mandarin*, *Dorm vs Off-campus*).
    - `bullets`: Context photo(s) + structured 3–4 row staggered breakdown card (auto-sized so multi-line details never clip).
    - `cost_chart`: Context photo(s) + animated horizontal chalkboard bar chart (`TWD/tháng` or tuition comparison + total summary bar, keeping item `note` sub-labels visible cleanly even on 4–5 row charts).
+   - **`scholarship_tiers`**: Context photo(s) + structured **per-degree/track scholarship board** (`CỬ NHÂN` / `THẠC SĨ` / `TIẾN SĨ` / `ĐẶC BIỆT-CHÍNH PHỦ`) displaying color-coded level pills, tuition waivers, monthly stipend highlights (`TWD/tháng`), renewal rules, and academic-year badge (automatically falls back to `config.scholarships`).
+   - **`admissions_board`**: Context photo(s) + structured **current/upcoming admissions board** displaying the target Academic Year pill (`TUYỂN SINH 2026–2027 · 115 AY`), **Fall (`秋季班`) vs Spring (`春季班`) intake windows & degree scope**, **Instruction Language tracks (`Tiếng Trung / TOCFL` vs `EMI / IELTS-TOEFL`)**, core application documents, and official OIA portal (automatically falls back to `config.admissions`).
    - `verdict_matrix`: Compact photo(s) + auto-fit Mint `"PHÙ HỢP KHI"` vs Coral `"CẦN CÂN NHẮC"` 2-column matrix + wrapping Gold decision strip.
    - `closing`: Progressive Act 6 (`variant: "summary"` hero verdict card -> `variant: "cta"` centered `176×176` `Taiwan Chinese Lab` logo + pulsing CTA pill).
+
+---
+
+## Mandatory Autonomous Research & Synthesis (Current / Upcoming Cycle)
+
+Before writing `script.md` or `edit/scenes.json`, the AI agent MUST query official university `.edu.tw` OIA/OGA portals (`search_web` + `browser` subagent) and Taiwan government portals (`studyintaiwan.org`, `taiwanscholarship.moe.gov.tw`, `icdf.org.tw`, `intense.edu.tw`) following [`admissions-and-scholarships-guide.md`](../../taiwan-uni-explorer/references/admissions-and-scholarships-guide.md), and synthesize all 5 verified dimensions into `source-notes.md` and `edit/config.json`:
+1. **Chi tiết học bổng theo từng hệ**: Cử nhân (`學士`), Thạc sĩ (`碩士`), Tiến sĩ (`博士`), và hệ đặc biệt nếu có (`1+4`, `INTENSE / 新型專班`, Hoa ngữ `HES`) — tách rõ Học bổng Trường (loại/hạng, miễn học phí, trợ cấp `TWD/tháng`, thời hạn, điều kiện gia hạn GPA) vs Học bổng Chính phủ (`MOE`, `TaiwanICDF` chỉ khi ngành có liên kết, `NSTC/TIGP`, `TA/RA`).
+2. **Ngành học & Viện/Khoa tiêu biểu**: Tên viện/khoa thực tế, ngành mũi nhọn, bậc đào tạo và ngôn ngữ giảng tương ứng.
+3. **Kỳ nhập học (`秋季班` Kỳ Thu tháng 9 vs `春季班` Kỳ Xuân tháng 2)**: Ghi rõ bậc nào mở Kỳ Thu, bậc nào mở Kỳ Xuân, số đợt nộp hồ sơ (`Đợt 1 / Đợt 2`).
+4. **Ngôn ngữ giảng dạy & chuẩn đầu vào**: Tỷ lệ / phạm vi **Hệ tiếng Trung (`全中文`)** vs **Hệ tiếng Anh (`EMI / 全英語`)** vs **Song ngữ**, cùng mốc chứng chỉ (`TOCFL A2–C1`, `IELTS` / `TOEFL iBT` / `TOEIC`).
+5. **Thông tin tuyển sinh hiện tại hoặc tương lai (`ROC_AY = năm - 1911`)**: Mốc mở–đóng đơn của kỳ hiện tại / kế tiếp (nếu kỳ tương lai chưa công bố chính thức, ghi rõ tham khảo kỳ gần nhất + cảnh báo đối chiếu cổng OIA, **tuyệt đối không bịa ngày**), lệ phí, hồ sơ cốt lõi và cổng OIA `.edu.tw` chính thức.
 
 ---
 
@@ -73,9 +86,9 @@ Before running `prepare_project_assets`, verify `D:\video-ai\sources\images\<UNI
 ## Autonomous Production Commands (Zero Boilerplate)
 
 ```powershell
-# 1. Scaffold thin project inside contents/[<series-slug>/]<project-slug>/
+# 1. Scaffold thin project inside contents/[<series-slug>/]<project-slug>/ (also creates 5-part source-notes.md & admissions/scholarships config)
 # Add --university2 <ACRONYM2> for dual-university comparison videos; --resolution 1080p|2k|4k (FullHD minimum)
-python -m shared.taiwan_uni_explorer.scaffold --project "<slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --resolution 1080p --duration 75 --majors "Ngành 1,Ngành 2,Ngành 3"
+python -m shared.taiwan_uni_explorer.scaffold --project "<slug>" --series "<series-name>" --university "<ACRONYM>" --aspect 9:16 --resolution 1080p --duration 75 --majors "Ngành 1,Ngành 2,Ngành 3" --intake "2026–2027 · 115 AY"
 
 # 2. Write source-notes.md, script.md, storyboard.csv, edit/config.json, edit/shot-list.json, edit/scenes.json
 # 3. Bundle assets, run preflight storyboard audit & synthesize 48 kHz audio + IPA pronunciation audit

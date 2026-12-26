@@ -71,7 +71,62 @@
     ["HỌC BỔNG NTNU", "Miễn học phí", "Năm đầu Cử nhân/Thạc sĩ", "Tiến sĩ tối đa 3 năm"],
     ["NGÀNH MŨI NHỌN", "Giáo dục · MTC", "Âm nhạc & Mỹ thuật", "Hệ Anh & Hoa ngữ"]
   ],
-  "spec_note": "Bậc cử nhân quốc tế · Học phí công bố chính thức năm học hiện hành",
+  "spec_note": "Bậc cử nhân quốc tế · Học phí & tuyển sinh theo công bố OIA chính thức",
+  "admissions": {
+    "academic_year": "2026–2027 · 115 AY",
+    "checked_date": "2026-08-15",
+    "intakes": [
+      {
+        "term": "Kỳ Thu (Tháng 9)",
+        "levels": "Cử nhân · Thạc sĩ · Tiến sĩ",
+        "window": "Đợt 1: 10–12 · Đợt 2: 01–03",
+        "status": "Kỳ chính"
+      },
+      {
+        "term": "Kỳ Xuân (Tháng 2)",
+        "levels": "Thạc sĩ · Tiến sĩ (tùy khoa)",
+        "window": "Tháng 08 – 10 hằng năm",
+        "status": "Tùy ngành"
+      }
+    ],
+    "languages": [
+      {
+        "track": "Hệ tiếng Trung",
+        "detail": "Đa số ngành Cử nhân & Sau ĐH",
+        "req": "TOCFL A2–B2"
+      },
+      {
+        "track": "Hệ tiếng Anh (EMI)",
+        "detail": "Giáo dục, Quản trị, Khoa học, Quốc tế",
+        "req": "IELTS 5.5–6.5+"
+      }
+    ],
+    "application_docs": ["Học bạ / Bảng điểm", "Study Plan", "2 Thư giới thiệu", "Chứng chỉ ngoại ngữ", "Tài chính"],
+    "portal": "Cổng OIA chính thức: bds.oia.ntnu.edu.tw"
+  },
+  "scholarships": [
+    {
+      "level": "CỬ NHÂN",
+      "name": "Học bổng Tân sinh viên & MOE",
+      "benefit": "Miễn học phí năm 1 · Xét gia hạn GPA",
+      "stipend": "MOE +15k TWD/th",
+      "note": "Tự động xét cùng hồ sơ nhập học"
+    },
+    {
+      "level": "THẠC SĨ",
+      "name": "Học bổng Sau ĐH & ICDF",
+      "benefit": "Miễn học phí + hỗ trợ KTX ưu tiên",
+      "stipend": "10–20k TWD/th",
+      "note": "MOE 20k/th · ICDF toàn phần ngành liên kết"
+    },
+    {
+      "level": "TIẾN SĨ",
+      "name": "Học bổng Tiến sĩ & RA Lab",
+      "benefit": "Miễn học phí tối đa 3 năm",
+      "stipend": "15–25k TWD/th",
+      "note": "Kết hợp trợ giảng TA / trợ lý NSTC"
+    }
+  ],
   "cover": {
     "shot": "cover",
     "fy": 0.44,
@@ -97,7 +152,7 @@
 ### `edit/shot-list.json`
 Maps each shot key to `[filename, caption_label, focal_y]` (or `{"file": "...", "label": "...", "fy": 0.45, "fx": 0.5, "contain": false, "credit": "..."}`). Paths resolve under `sources/images/<UNI>/` or `sources/images/` (e.g. `"NYCU/nano-cleanroom.jpg"`). Use `"contain": true` for infographics, posters, or charts that must not be cropped, and `"fx"` to frame wide landscape photos cleanly inside vertical split slots.
 
-### `edit/scenes.json` — Supported Scene Modes (9 Modes)
+### `edit/scenes.json` — Supported Scene Modes (11 Modes)
 
 Every scene supports: `id`, `act` (`0..5`), `mode`, `start`, `end`, `vo` (or `vo_split`), `captions` (`[line1, line2]`), `caption_mode` (`"ON"` or `"OFF"`), `tag`, `title`, and `shot` **or `shots: ["p1", "p2", ...]`** (auto-rotates every `shot_duration` or equally across the scene with `0.35s` cross-dissolve and dynamic label/credit updates).
 
@@ -110,5 +165,7 @@ Every scene supports: `id`, `act` (`0..5`), `mode`, `start`, `end`, `vo` (or `vo
 | `split_cards` | Act 3–5 | `cards: {accent, leftTitle, leftBig, leftSub, rightTitle, rightBig, rightSub, foot}` | Context photo(s) + 2 side-by-side comparison chalk cards |
 | `bullets` | Act 3–5 | `card: {accent, heading, rows: [[key, detail], ...]}` (3–4 rows) | Context photo(s) + 3–4 row structured chalkboard breakdown |
 | `cost_chart` | Act 3–4 | `chart: {heading, unit, accent, total_label, total_value, items: [{label, value, display, color, note}]}` | Context photo(s) + animated horizontal bar breakdown + total bar |
+| `scholarship_tiers` | Act 4 (`act: 3`) | `scholarships: {heading, badge, accent, foot, tiers: [{level, name, benefit, stipend, note, color}]}` (falls back to `config.scholarships`; 2–5 rows) | Context photo(s) + per-degree/track color-coded scholarship breakdown board with stipend pills |
+| `admissions_board` | Act 5 (`act: 4`) | `admissions: {term_badge, heading, accent, intakes: [{term, levels, window, status, color}], languages: [{track, detail, req, color}], docs, portal}` (falls back to `config.admissions`) | Context photo(s) + current/upcoming Academic Year badge, Fall/Spring intake windows, Chinese vs EMI language cards, core documents & OIA portal |
 | `verdict_matrix` | Act 5 (`act: 4`) | `matrix: {pros_title, pros: [...], cons_title, cons: [...], takeaway_label, takeaway}` | Compact photo(s) + Mint Pros vs Coral Cons + Gold takeaway bar |
 | `closing` | Act 6 (`act: 5`) | Optional `variant: "summary" \| "cta"`, `line1`, `line2`, `sub`, `note` | `"summary"`: hero photo + school verdict card; `"cta"`: centered `176×176` `Taiwan Chinese Lab` logo + pulsing CTA pill |

@@ -26,6 +26,73 @@ def slugify_vi(text: str) -> str:
     return s or "taiwan-uni-video"
 
 
+def _build_source_notes_template(
+    title: str,
+    acronym: str,
+    acronym2: str,
+    intake_label: str,
+) -> str:
+    school_hdr = f"{acronym} vs {acronym2}" if acronym2 else (acronym or title)
+    return f"""# Source Notes — {title}
+
+> **Target University / Topic**: `{school_hdr}`
+> **Target Admissions Cycle (Current / Upcoming)**: `{intake_label}`
+> **Verification Date**: `YYYY-MM-DD` (cập nhật ngày kiểm tra thực tế từ cổng OIA/OGA chính thức `.edu.tw`)
+> **Rule**: Ghi rõ URL nguồn chính thức cho mọi con số học phí, mức trợ cấp, hạn nộp hồ sơ. Nếu lịch kỳ tương lai chưa công bố, ghi rõ kỳ gần nhất làm tham khảo (`Tham khảo kỳ gần nhất — đối chiếu OIA`).
+
+---
+
+## 1. Chi tiết chương trình học bổng theo từng hệ (Scholarships by Degree & Track)
+
+| Hệ / Bậc học | Học bổng Trường (Loại/Hạng, miễn học phí, trợ cấp TWD/tháng, thời hạn, gia hạn GPA) | Học bổng Chính phủ / Ngoài trường (MOE, TaiwanICDF, INTENSE, NSTC/TIGP, HES) | Nguồn chính thức |
+| :--- | :--- | :--- | :--- |
+| **Cử nhân (`學士 / UG`)** | TBD | TBD (MOE `40k TWD/kỳ` + `15k TWD/th`, tối đa 4 năm; kiểm tra MOFA) | URL |
+| **Thạc sĩ (`碩士 / Master`)** | TBD | TBD (MOE `40k TWD/kỳ` + `20k TWD/th`, 2 năm; kiểm tra danh sách ngành liên kết TaiwanICDF / TA-RA) | URL |
+| **Tiến sĩ (`博士 / PhD`)** | TBD | TBD (MOE / NSTC / RA Lab / TIGP / TaiwanICDF nếu có) | URL |
+| **Hệ đặc biệt (1+4 / INTENSE / Hoa ngữ)** | TBD (ghi rõ có mở hay không; không tự suy đoán) | TBD (INTENSE `新型專班` / HES Hoa ngữ nếu có) | URL |
+
+---
+
+## 2. Ngành học & Các Viện/Khoa tiêu biểu (Colleges, Flagship Majors & Language Matrix)
+
+| Viện / Khoa (`學院 / 系所`) | Ngành mũi nhọn | Bậc đào tạo (`UG / MS / PhD`) | Ngôn ngữ giảng (`全中文 / EMI / Song ngữ`) | Điểm mạnh & Xếp hạng ngành |
+| :--- | :--- | :--- | :--- | :--- |
+| TBD | TBD | TBD | TBD | TBD |
+
+---
+
+## 3. Kỳ nhập học (Intakes: Fall vs Spring by Degree Level)
+
+| Kỳ nhập học | Bậc mở tuyển | Mốc nộp hồ sơ hiện tại / sắp tới (`{intake_label}`) | Trạng thái | Ghi chú vòng xét (`Đợt 1 / Đợt 2`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kỳ Thu (`秋季班`, tháng 9)** | TBD (Cử nhân / Thạc sĩ / Tiến sĩ) | TBD | Kỳ chính | TBD |
+| **Kỳ Xuân (`春季班`, tháng 2)** | TBD (lưu ý nhiều trường chỉ mở Sau ĐH hoặc một số khoa) | TBD | Tùy ngành | TBD |
+
+---
+
+## 4. Ngôn ngữ giảng dạy & Chuẩn đầu vào (Instruction Languages & Requirements)
+
+- **Hệ tiếng Trung (`全中文`)**: Chuẩn `TOCFL` tối thiểu (Band A/B/C: A2 / B1 / B2 / C1), lưu ý ngành đặc thù (Y, Luật, Truyền thông).
+- **Hệ tiếng Anh (`EMI / 全英語`)**: Phạm vi ngành mở EMI theo từng bậc + chuẩn `IELTS` / `TOEFL iBT` / `TOEIC` / `CEFR`.
+- **Học phí tham khảo (`TWD/kỳ` + quy đổi `~VND`)** & chi phí KTX / sinh hoạt.
+
+---
+
+## 5. Thông tin tuyển sinh hiện tại / tương lai & Hồ sơ ứng tuyển
+
+- **Năm học áp dụng (`ROC AY`)**: `{intake_label}` (công thức: `ROC_AY = năm bắt đầu - 1911`, ví dụ `2026–2027 = 115 AY`, `2027–2028 = 116 AY`).
+- **Lệ phí nộp hồ sơ (`Application Fee`)**: TBD (`TWD` / miễn phí nếu có).
+- **Hồ sơ cốt lõi**: Học bạ/Bảng điểm GPA, Bằng tốt nghiệp, Kế hoạch học tập (`Study Plan` / đề cương nghiên cứu), Thư giới thiệu, Chứng chỉ ngoại ngữ (`TOCFL`/`IELTS`), Chứng minh tài chính, Phỏng vấn/Portfolio (nếu có).
+- **Cổng OIA / Tuyển sinh chính thức**: `https://...edu.tw`
+
+---
+
+## 6. Danh sách URL nguồn đã kiểm chứng
+
+1. ...
+"""
+
+
 def scaffold_project(
     project_slug: str,
     series_name: Optional[str] = "Đại học Đài Loan",
@@ -36,6 +103,7 @@ def scaffold_project(
     base_dir: Optional[Path] = None,
     majors: Optional[List[str]] = None,
     resolution: str = "1080p",
+    intake: Optional[str] = None,
 ) -> Path:
     """Create a clean project workspace with thin wrappers delegating to `shared.taiwan_uni_explorer`."""
     slug = slugify_vi(project_slug)
@@ -124,6 +192,7 @@ def scaffold_project(
             "pills": [],
         }
 
+    intake_label = (intake or "").strip() or "TBD (cập nhật kỳ hiện tại / sắp tới theo OIA)"
     cfg: Dict[str, Any] = {
         "title": cfg_title,
         "series_name": series_name or "",
@@ -144,9 +213,70 @@ def scaffold_project(
             ["XẾP HẠNG", "TBD", "QS / THE", ""],
             ["HỌC PHÍ THAM KHẢO", "TBD", "TWD/kỳ", "≈ VND"],
             ["HỌC BỔNG", "MOE / Trường", "Miễn học phí", "Trợ cấp sinh hoạt"],
-            ["NGÀNH MŨI NHỌN", "Ngành 1 · Ngành 2", "Ngành 3", ""],
+            ["NGÀNH MŨI NHỌN", "Ngành 1 · Ngành 2", "Ngành 3", "Hệ Anh / Hoa ngữ"],
         ],
-        "spec_note": "Thông tin bậc học & học phí tham khảo theo công bố chính thức.",
+        "spec_note": "Thông tin bậc học, học phí & tuyển sinh tham khảo theo công bố OIA chính thức.",
+        "admissions": {
+            "academic_year": intake_label,
+            "checked_date": "YYYY-MM-DD",
+            "intakes": [
+                {
+                    "term": "Kỳ Thu (Tháng 9)",
+                    "levels": "Cử nhân · Thạc sĩ · Tiến sĩ",
+                    "window": "TBD theo OIA",
+                    "status": "Kỳ chính",
+                },
+                {
+                    "term": "Kỳ Xuân (Tháng 2)",
+                    "levels": "TBD (kiểm tra từng bậc)",
+                    "window": "TBD theo OIA",
+                    "status": "Tùy ngành",
+                },
+            ],
+            "languages": [
+                {
+                    "track": "Hệ tiếng Trung",
+                    "detail": "Đa số ngành Cử nhân & Sau ĐH",
+                    "req": "TOCFL TBD",
+                },
+                {
+                    "track": "Hệ tiếng Anh (EMI)",
+                    "detail": "TBD theo ngành mở tuyển",
+                    "req": "IELTS / TOEFL TBD",
+                },
+            ],
+            "application_docs": [
+                "Học bạ / Bảng điểm",
+                "Study Plan",
+                "Thư giới thiệu",
+                "Chứng chỉ ngoại ngữ",
+                "Chứng minh tài chính",
+            ],
+            "portal": "TBD (cổng OIA chính thức .edu.tw)",
+        },
+        "scholarships": [
+            {
+                "level": "CỬ NHÂN",
+                "name": "Học bổng Trường & MOE",
+                "benefit": "TBD (mức miễn học phí)",
+                "stipend": "TBD",
+                "note": "TBD (gia hạn GPA / tín chỉ)",
+            },
+            {
+                "level": "THẠC SĨ",
+                "name": "Học bổng Trường / MOE / ICDF",
+                "benefit": "TBD",
+                "stipend": "TBD",
+                "note": "TBD",
+            },
+            {
+                "level": "TIẾN SĨ",
+                "name": "Học bổng Tiến sĩ / RA / NSTC",
+                "benefit": "TBD",
+                "stipend": "TBD",
+                "note": "TBD",
+            },
+        ],
         "cover": cover_cfg,
         "closing": {
             "line1": "Ngôi trường phù hợp",
@@ -219,6 +349,13 @@ def scaffold_project(
     if not scenes_path.exists():
         scenes_path.write_text("[\n]\n", encoding="utf-8")
 
+    notes_path = project_dir / "source-notes.md"
+    if not notes_path.exists():
+        notes_path.write_text(
+            _build_source_notes_template(cfg_title, acronym, acronym2, intake_label),
+            encoding="utf-8",
+        )
+
     if acronym:
         audit = audit_source_collection(SOURCES_IMAGES_ROOT / acronym, required_majors=majors)
         print(f"[scaffold] Project: {project_dir}")
@@ -242,6 +379,7 @@ def main() -> None:
     parser.add_argument("--resolution", default="1080p", help="FullHD+ output tier: 1080p/fullhd (default), 1440p/2k, 2160p/4k")
     parser.add_argument("--duration", type=float, default=None, help="Target seconds (default: 75 for 9:16, 150 for 16:9)")
     parser.add_argument("--majors", default=None, help="Comma-separated flagship majors to verify in source audit")
+    parser.add_argument("--intake", default=None, help="Target current/upcoming intake cycle (e.g., '2026–2027 · 115 AY')")
     args = parser.parse_args()
 
     dur = args.duration if args.duration is not None else (150.0 if args.aspect == "16:9" else 75.0)
@@ -255,6 +393,7 @@ def main() -> None:
         duration=dur,
         majors=majors_list,
         resolution=args.resolution,
+        intake=args.intake,
     )
 
 

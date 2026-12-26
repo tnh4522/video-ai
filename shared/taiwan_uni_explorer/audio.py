@@ -205,9 +205,9 @@ def build_project_audio(
             chime_times.append(t0)
             accent_times.append(t0)
             prev_act = act
-        elif mode in ("spec", "split_cards", "cost_chart", "verdict_matrix", "closing") or sc.get("sfx") == "chime":
+        elif mode in ("spec", "split_cards", "cost_chart", "scholarship_tiers", "admissions_board", "verdict_matrix", "closing") or sc.get("sfx") == "chime":
             chime_times.append(t0)
-            if mode in ("verdict_matrix", "closing"):
+            if mode in ("scholarship_tiers", "admissions_board", "verdict_matrix", "closing"):
                 accent_times.append(t0)
         elif idx % 2 == 1:
             chime_times.append(t0)

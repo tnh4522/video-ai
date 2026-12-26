@@ -501,6 +501,35 @@ def audit_project_storyboard(project_dir: Union[str, Path]) -> Dict[str, Any]:
                         if len(txt) > 95:
                             warnings.append(f"{sid}: long on-screen caption ({len(txt)} chars)")
 
+        mode = str(sc.get("mode") or "")
+        if mode == "scholarship_tiers":
+            sc_sch = sc.get("scholarships") if isinstance(sc.get("scholarships"), dict) else {}
+            tiers = sc_sch.get("tiers") if isinstance(sc_sch.get("tiers"), list) and sc_sch.get("tiers") else cfg.get("scholarships")
+            if not isinstance(tiers, list) or not tiers:
+                errors.append(f"{sid}: scholarship_tiers scene missing non-empty scholarships.tiers (or config.scholarships)")
+            else:
+                for ti, tr in enumerate(tiers):
+                    if not isinstance(tr, dict) or not (tr.get("level") or tr.get("name")):
+                        errors.append(f"{sid}: scholarship_tiers tier[{ti}] missing level/name")
+                    elif re.search(r"\bTBD\b", json.dumps(tr, ensure_ascii=False), re.I):
+                        errors.append(f"{sid}: scholarship_tiers tier[{ti}] contains unfilled TBD placeholder")
+        elif mode == "admissions_board":
+            sc_adm = sc.get("admissions") if isinstance(sc.get("admissions"), dict) else {}
+            cfg_adm = cfg.get("admissions") if isinstance(cfg.get("admissions"), dict) else {}
+            intakes = sc_adm.get("intakes") if isinstance(sc_adm.get("intakes"), list) and sc_adm.get("intakes") else cfg_adm.get("intakes")
+            languages = sc_adm.get("languages") if isinstance(sc_adm.get("languages"), list) and sc_adm.get("languages") else cfg_adm.get("languages")
+            if not intakes and not languages:
+                errors.append(f"{sid}: admissions_board scene missing intakes/languages (or config.admissions)")
+            effective_adm = {
+                "term_badge": sc_adm.get("term_badge") or cfg_adm.get("academic_year") or "",
+                "intakes": intakes or [],
+                "languages": languages or [],
+                "portal": sc_adm.get("portal") or cfg_adm.get("portal") or "",
+                "docs": sc_adm.get("docs") or cfg_adm.get("application_docs") or "",
+            }
+            if re.search(r"\bTBD\b", json.dumps(effective_adm, ensure_ascii=False), re.I):
+                errors.append(f"{sid}: admissions_board scene contains unfilled TBD placeholder")
+
         ref_keys: List[str] = []
         if isinstance(sc.get("shots"), list) and sc["shots"]:
             ref_keys.extend(str(k) for k in sc["shots"])
@@ -546,10 +575,68 @@ def audit_project_storyboard(project_dir: Union[str, Path]) -> Dict[str, Any]:
         if re.search(r"\d", tuition_txt) and not re.search(r"TWD|NTD|VND|Đài tệ|triệu|USD", tuition_txt, re.I):
             warnings.append("facts[1] tuition tile has numbers without clear currency unit (TWD / VND)")
 
+    # Advisory 5-dimension admissions & scholarship coverage audit (backward-compatible with legacy projects)
+    notes_path = project_dir / "source-notes.md"
+    notes_txt = notes_path.read_text(encoding="utf-8") if notes_path.is_file() else ""
+    scenes_blob = json.dumps(scenes, ensure_ascii=False)
+    cfg_adm = cfg.get("admissions") if isinstance(cfg.get("admissions"), dict) else {}
+    cfg_sch = cfg.get("scholarships") if isinstance(cfg.get("scholarships"), list) else []
+    combined_corpus = "\n".join([scenes_blob, json.dumps(cfg, ensure_ascii=False), notes_txt])
+
+    has_sch_scene = any(sc.get("mode") == "scholarship_tiers" for sc in scenes)
+    has_adm_scene = any(sc.get("mode") == "admissions_board" for sc in scenes)
+    has_sch_details = has_sch_scene or (
+        bool(cfg_sch) and not re.search(r"\bTBD\b", json.dumps(cfg_sch, ensure_ascii=False), re.I)
+    ) or bool(re.search(r"học bổng.{0,80}(cử nhân|thạc sĩ|tiến sĩ|MOE|ICDF|INTENSE|miễn|trợ cấp)", combined_corpus, re.I | re.S))
+    has_majors = bool(re.search(r"(ngành|viện|khoa|cử nhân|thạc sĩ|tiến sĩ|chuyên ngành)", scenes_blob, re.I))
+    has_intakes = has_adm_scene or (
+        bool(cfg_adm.get("intakes")) and not re.search(r"\bTBD\b", json.dumps(cfg_adm.get("intakes"), ensure_ascii=False), re.I)
+    ) or bool(re.search(r"(kỳ thu|kỳ xuân|tháng 9|tháng 2|秋季|春季|fall intake|spring intake)", combined_corpus, re.I))
+    has_languages = has_adm_scene or (
+        bool(cfg_adm.get("languages")) and not re.search(r"\bTBD\b", json.dumps(cfg_adm.get("languages"), ensure_ascii=False), re.I)
+    ) or bool(re.search(r"(EMI|TOCFL|IELTS|TOEFL|tiếng Anh|tiếng Trung|toàn Anh|全英語|全中文|song ngữ)", combined_corpus, re.I))
+    has_admissions_cycle = has_adm_scene or (
+        bool(cfg_adm.get("academic_year")) and not re.search(r"\bTBD\b", str(cfg_adm.get("academic_year")), re.I)
+    ) or bool(re.search(r"(tuyển sinh|nộp hồ sơ|hạn nộp|OIA|115\s*AY|116\s*AY|117\s*AY|202[6-9])", combined_corpus, re.I))
+
+    tbd_fields: List[str] = []
+    for k in ("facts", "admissions", "scholarships"):
+        if k in cfg and re.search(r"\bTBD\b", json.dumps(cfg[k], ensure_ascii=False), re.I):
+            tbd_fields.append(k)
+    if tbd_fields:
+        warnings.append("config.json still has unfilled TBD placeholders in: " + ", ".join(tbd_fields))
+
+    missing_dims: List[str] = []
+    if not has_sch_details:
+        missing_dims.append("scholarships_by_level")
+    if not has_majors:
+        missing_dims.append("majors")
+    if not has_intakes:
+        missing_dims.append("intakes_fall_spring")
+    if not has_languages:
+        missing_dims.append("instruction_languages")
+    if not has_admissions_cycle:
+        missing_dims.append("current_or_upcoming_admissions")
+    if missing_dims:
+        warnings.append("Admissions/scholarship dossier missing coverage for: " + ", ".join(missing_dims))
+
+    admissions_coverage = {
+        "has_scholarship_tiers_scene": has_sch_scene,
+        "has_admissions_board_scene": has_adm_scene,
+        "has_scholarship_details": has_sch_details,
+        "has_majors_details": has_majors,
+        "has_intake_terms": has_intakes,
+        "has_instruction_languages": has_languages,
+        "has_current_or_upcoming_admissions": has_admissions_cycle,
+        "tbd_fields": tbd_fields,
+        "missing_dimensions": missing_dims,
+    }
+
     return {
         "passed": not errors,
         "scene_count": len(scenes),
         "unique_shots_used": unique_used,
+        "admissions_coverage": admissions_coverage,
         "errors": errors,
         "warnings": warnings,
     }
