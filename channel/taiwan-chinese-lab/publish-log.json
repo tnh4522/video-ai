@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-25 17:56:15 +0700",
+  "updated_at": "2026-12-27 20:49:19 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -205,6 +205,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA4ODMzNTc1NTgxODY2&time_offset=1&view=WEEK_HOURS",
       "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-nguyen-tri-yzu\\exports\\publish-proof-facebook.png",
       "note": "Account Taiwan Chinese Lab; uploaded custom YZU cover (#ab_fb_cover); added to playlist Khám phá các trường đại học Đài Loan; scheduled 27 Tháng 12 lúc 18:00 (27/12/2026)"
+    },
+    {
+      "logged_at": "2026-12-27 20:43",
+      "project_dir": "tieng-trung-giao-tiep-moi-ngay/5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai",
+      "series_slug": "tieng-trung-giao-tiep-moi-ngay",
+      "video_slug": "5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai",
+      "mp4_sha256": "8b6b01b1148f9c0606bc2b0a758588ac9e7378a4da8876055381cbfcf32b21a0",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-28T18:00:00+07:00",
+      "title": "5 Cách Chào Hỏi & Tạm Biệt Chuẩn Người Đài (Ngoài 你好 & 再見)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "d:\\video-ai\\contents\\tieng-trung-giao-tiep-moi-ngay\\5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai\\exports\\publish-proof-tiktok.png",
+      "note": "Custom 1080x1920 cover uploaded and saved; scheduled 28/12/2026 18:00 GMT+7 Saigon"
+    },
+    {
+      "logged_at": "2026-12-27 20:46",
+      "project_dir": "tieng-trung-giao-tiep-moi-ngay/5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai",
+      "series_slug": "tieng-trung-giao-tiep-moi-ngay",
+      "video_slug": "5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai",
+      "mp4_sha256": "8b6b01b1148f9c0606bc2b0a758588ac9e7378a4da8876055381cbfcf32b21a0",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-28T18:00:00+07:00",
+      "title": "5 Cách Chào Hỏi & Tạm Biệt Chuẩn Người Đài Loan (Ngoài 你好 & 再見) | Tiếng Trung Phồn Thể #Shorts",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://youtube.com/shorts/mA-vcOwFljg",
+      "screenshot": "d:\\video-ai\\contents\\tieng-trung-giao-tiep-moi-ngay\\5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai\\exports\\publish-proof-youtube.png",
+      "note": "Custom 1080x1920 cover uploaded; playlist 'Tiếng Trung giao tiếp mỗi ngày' attached; Not made for kids; scheduled 28/12/2026 18:00 GMT+7"
+    },
+    {
+      "logged_at": "2026-12-27 20:49",
+      "project_dir": "tieng-trung-giao-tiep-moi-ngay/5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai",
+      "series_slug": "tieng-trung-giao-tiep-moi-ngay",
+      "video_slug": "5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai",
+      "mp4_sha256": "8b6b01b1148f9c0606bc2b0a758588ac9e7378a4da8876055381cbfcf32b21a0",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-28T18:00:00+07:00",
+      "title": "5 Cách Chào Hỏi & Tạm Biệt Chuẩn Người Đài (Ngoài 你好 & 再見)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA5NTA2OTk3NTgxODY2&time_offset=0&view=WEEK_HOURS",
+      "screenshot": "d:\\video-ai\\contents\\tieng-trung-giao-tiep-moi-ngay\\5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai\\exports\\publish-proof-facebook.png",
+      "note": "Custom 1080x1920 cover uploaded; playlist 'Tiếng Trung giao tiếp mỗi ngày' attached; scheduled 28/12/2026 18:00 Asia/Saigon"
     }
   ]
 }
