@@ -550,7 +550,7 @@ def init_channel(
                 "enabled": "facebook" in enabled,
                 "format": "reels",
                 "studio_url": "https://www.facebook.com/reels/create",
-                "comments_url": "https://www.facebook.com/notifications",
+                "comments_url": "https://www.facebook.com/professional_dashboard/engagement/comments_manager/",
                 "page_name_check": name.strip(),
                 "page_url": "",
                 "upload_cover": True,

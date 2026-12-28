@@ -78,7 +78,7 @@ platforms:
     enabled: false
     format: reels
     studio_url: "https://www.facebook.com/reels/create"
-    comments_url: "https://www.facebook.com/notifications"
+    comments_url: "https://www.facebook.com/professional_dashboard/engagement/comments_manager/"
     page_name_check: "Tên Hiển Thị Kênh"
     page_url: ""
     upload_cover: true

@@ -122,7 +122,7 @@ platforms:
     enabled: true
     format: reels
     studio_url: "https://www.facebook.com/reels/create"   # Tài khoản cá nhân/chuyên nghiệp (đổi sang business.facebook.com/latest/reels_composer nếu tạo Fanpage sau này)
-    comments_url: "https://www.facebook.com/notifications"  # Tài khoản cá nhân/chuyên nghiệp (đổi sang https://business.facebook.com/latest/inbox/all nếu dùng Fanpage)
+    comments_url: "https://www.facebook.com/professional_dashboard/engagement/comments_manager/"  # Công cụ quản lý bình luận (đổi sang https://business.facebook.com/latest/inbox/all nếu dùng Fanpage)
     page_name_check: "Taiwan Chinese Lab"
     page_url: ""
     upload_cover: true

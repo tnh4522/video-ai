@@ -126,11 +126,11 @@ Operational playbooks for inspecting and replying to viewer comments on your own
 
 ---
 
-## 3. Facebook Comments (Professional Profile Notifications / Reels OR Fanpage Meta Business Suite)
+## 3. Facebook Comments (Professional Dashboard Comments Manager OR Fanpage Meta Business Suite)
 
 **Recommended reply length:** `<= 400` chars (`channel.yaml` → `reply_max_chars.facebook`).
 **URL Selection (from `channel.yaml -> platforms.facebook.comments_url`)**:
-- **Professional / Creator Facebook Profile** (e.g., `Taiwan Chinese Lab`): `https://www.facebook.com/notifications` (comment notifications on your own Reels/posts) + checking recent published Reels on `https://www.facebook.com/me` → **Reels** (or URLs from `publish-log.json`).
+- **Professional / Creator Facebook Profile** (e.g., `Taiwan Chinese Lab`): `https://www.facebook.com/professional_dashboard/engagement/comments_manager/` (*"Công cụ quản lý bình luận"* — dedicated inbox with **`Bạn chưa phản hồi`** filter, verified live!). Fallback: `https://www.facebook.com/notifications`.
 - **Facebook Page (Fanpage)**: `https://business.facebook.com/latest/inbox/all` → tab **Bình luận trên Facebook** (`Facebook Comments`).
 
 ### Step-by-Step Flow

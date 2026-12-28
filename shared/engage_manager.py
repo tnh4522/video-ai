@@ -61,7 +61,7 @@ except Exception:  # pragma: no cover - fallback if optional module is missing
 DEFAULT_COMMENT_URLS: Dict[str, str] = {
     "tiktok": "https://www.tiktok.com/tiktokstudio/comment",
     "youtube": "https://studio.youtube.com",
-    "facebook": "https://www.facebook.com/notifications",
+    "facebook": "https://www.facebook.com/professional_dashboard/engagement/comments_manager/",
     "instagram": "https://business.facebook.com/latest/inbox/all",
 }
 
