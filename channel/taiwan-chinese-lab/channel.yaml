@@ -146,9 +146,9 @@ engagement:
   auto_pin_best_comment: true          # Ghim bình luận hỏi sâu/chia sẻ hữu ích (nếu video chưa có bình luận ghim)
   never_auto_delete_or_block: true     # Không tự ý xóa bình luận hay chặn người dùng; chỉ báo cáo nếu là spam/công kích
   reply_max_chars:
-    tiktok: 145                        # TikTok giới hạn cứng 150 ký tự cho bình luận
-    youtube: 350
-    facebook: 400
+    tiktok: 95                         # Giữ phản hồi ngắn gọn, tự nhiên (ưu tiên 40–90 ký tự; giới hạn cứng TikTok là 150)
+    youtube: 180
+    facebook: 200
   escalate_topics:
     - "học phí, báo giá khóa học, chuyển khoản, đăng ký lớp riêng"
     - "cam kết đậu visa, cam kết học bổng, tư vấn pháp lý hoặc di trú cá nhân"
@@ -156,9 +156,10 @@ engagement:
     - "chính trị nhạy cảm, tranh chấp lãnh thổ"
     - "yêu cầu số điện thoại, Zalo, LINE cá nhân hoặc giao dịch ngoài luồng"
   reply_style_notes:
+    - "Trả lời ngắn gọn, súc tích (1 câu ngắn hoặc tối đa 2 ý ngắn, ưu tiên ~40–90 ký tự trên TikTok), tự nhiên như đang nhắn chuyện."
     - "Xưng hô thân thiện (mình / ad — bạn), gần gũi như tiền bối đang sống và học tập tại Đài Loan."
-    - "Trả lời tự nhiên, nhắc đúng ý người xem hỏi; tuyệt đối không copy-paste một câu mẫu lặp lại."
-    - "Mọi chữ Hán trong câu trả lời BẮT BUỘC 100% Phồn thể (繁體中文), kèm Pinyin nếu giải thích từ mới."
+    - "Nhắc đúng ý người xem hỏi; tuyệt đối không copy-paste một câu mẫu lặp lại."
+    - "Mọi chữ Hán trong câu trả lời BẮT BUỘC 100% Phồn thể (繁體中文), kèm Pinyin khi giải thích từ mới."
     - "Không tự bịa hạn nộp hồ sơ, học phí hoặc quy chế tuyển sinh khi chưa kiểm chứng."
 
 content_rules:
