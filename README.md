@@ -39,6 +39,7 @@ d:\video-ai\
 │   │   ├── auto-commit-push.md      # Rule tự động commit & push sau khi sửa code
 │   │   └── fullhd-video-resolution.md # Rule bắt buộc mọi video xuất ra từ FullHD (1080p) trở lên
 │   └── skills\
+│       ├── auto-engage-channel\     # Skill tự động đọc, trả lời, thả tim & ghim bình luận trên kênh bằng agent-browser
 │       ├── auto-publish-video\      # Skill tự động tạo & hẹn lịch đăng video lên Chrome thật bằng agent-browser
 │       ├── gen-image\               # Skill /gen-image tạo poster tuyển sinh & infographic 2x Retina chuẩn Taiwan Chinese Lab
 │       ├── gen-video\               # Skill chính /gen-video
@@ -49,7 +50,7 @@ d:\video-ai\
 │       └── taiwan-uni-explorer\     # Skill khám phá đại học & du học Đài Loan
 ├── channel\                         # Hồ sơ kênh đa nền tảng, Chrome profile & nhật ký đăng bài
 │   ├── _template\channel.yaml       # Mẫu cấu hình tạo kênh mới
-│   └── taiwan-chinese-lab\          # channel.yaml, publish-log.json/md, Logo, Banner
+│   └── taiwan-chinese-lab\          # channel.yaml, publish-log.json/md, engage-log.json/md, Logo, Banner
 ├── shared\                          # Module Python dùng chung cho tất cả dự án
 │   ├── __init__.py
 │   ├── README.md
@@ -59,7 +60,8 @@ d:\video-ai\
 │   ├── zh_tw_chalkboard\            # Engine dùng chung cho learning/zh-tw-chalkboard-lesson (9:16 & 16:9 FullHD+)
 │   ├── series_catalog.py            # Tự động cập nhật danh sách video theo series
 │   ├── agent_browser_chrome.py      # Cầu nối Chrome thật (--profile-directory + --auto-connect) cho agent-browser
-│   └── channel_manager.py           # Quản lý đa kênh, chống trùng ý tưởng, mở tab đúng profile & ghi publish-log
+│   ├── channel_manager.py           # Quản lý đa kênh, chống trùng ý tưởng, mở tab đúng profile & ghi publish-log
+│   └── engage_manager.py            # Kiểm toán hạn mức, kiểm duyệt phản hồi (100% Phồn thể), mở hộp thư bình luận & ghi engage-log
 ├── contents\                        # (Gitignored) Thư mục chứa từng dự án video được sinh ra
 │   ├── video-list.md                # Danh sách tổng hợp các video đã tạo theo series
 │   ├── video-list.json              # Dữ liệu JSON đồng bộ tự động với video-list.md
@@ -155,6 +157,22 @@ python d:\video-ai\shared\channel_manager.py setup-chrome --channel "Taiwan Chin
 # 3. Kiểm tra trạng thái sẵn sàng
 python d:\video-ai\shared\channel_manager.py browser-status --channel "Taiwan Chinese Lab"
 ```
+
+---
+
+## Tự động tương tác bình luận trên chính kênh (`/auto-engage-channel`)
+
+Skill [`.agents/skills/auto-engage-channel/SKILL.md`](.agents/skills/auto-engage-channel/SKILL.md) dùng chung kiến trúc `channel/<ten-kenh>/channel.yaml` + `agent-browser --auto-connect` trên Chrome thật và module [`shared/engage_manager.py`](shared/engage_manager.py) để quản lý cộng đồng trên chính kênh (TikTok, YouTube, Facebook):
+
+```text
+Đi tương tác bình luận trên kênh Taiwan Chinese Lab
+```
+
+Quy trình AI Agent tự chạy trong giới hạn an toàn:
+1. Kiểm toán cấu hình `engagement` trong `channel.yaml`, hạn mức ngày/phiên và danh sách khóa chống trùng lặp từ `channel/<slug>/engage-log.json`.
+2. Mở hộp thư bình luận trên đúng Chrome profile (`Profile 4` — `Taiwan Chinese Lab`) bằng `engage_manager.py open-inbox` + phiên `keep-session` bền vững.
+3. Đọc các bình luận chưa trả lời trên video của chính kênh, kiểm duyệt từng câu trả lời qua `engage_manager.py validate-reply` (100% Phồn thể `繁體中文`, chống nhắc chéo nền tảng, giới hạn `<= 145` ký tự cho TikTok, phát hiện spam và nội dung nhạy cảm).
+4. Tự động thả tim, gửi phản hồi cá nhân hóa và ghim bình luận xuất sắc (`<= 1`/video) với nhịp giãn cách `3–8s`; **gắn cờ báo cáo** bình luận nhạy cảm/spam mà không tự ý trả lời hay xóa/chặn; ghi nhật ký vào `channel/<slug>/engage-log.json` & `engage-log.md`.
 
 ---
 

@@ -1,4 +1,5 @@
 contents/
+channel/*/engage-proofs/
 /.tools/
 /node_modules/
 __pycache__/

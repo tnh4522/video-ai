@@ -8,9 +8,11 @@ channel/
 ├── _template/
 │   └── channel.yaml             # Mẫu chuẩn khi tạo kênh mới
 └── taiwan-chinese-lab/
-    ├── channel.yaml             # Cấu hình thương hiệu, Chrome profile (agent-browser), series & nền tảng
+    ├── channel.yaml             # Cấu hình thương hiệu, Chrome profile (agent-browser), series, nền tảng & tương tác
     ├── publish-log.json         # Lịch sử đăng / lên lịch tự động (JSON)
     ├── publish-log.md           # Bảng lịch sử đăng bài dễ đọc (Markdown)
+    ├── engage-log.json          # Nhật ký tương tác bình luận cộng đồng (JSON)
+    ├── engage-log.md            # Bảng nhật ký tương tác & mục bình luận cần duyệt (Markdown)
     ├── Taiwan Chinese Lab Logo.png
     └── Taiwan Chinese Learning Banner.png
 ```
@@ -37,6 +39,7 @@ python d:\video-ai\shared\channel_manager.py init-channel `
 3. Kiểm tra lại trạng thái sẵn sàng:
    ```powershell
    python d:\video-ai\shared\channel_manager.py browser-status --channel "Taiwan Chinese Lab"
+   python d:\video-ai\shared\engage_manager.py browser-status --channel "Taiwan Chinese Lab"
    ```
 
 > **Bảo mật:** Tuyệt đối **không** lưu mật khẩu, cookie, session token hay API key trong `channel.yaml` hoặc bất kỳ file nào trong `channel/`.

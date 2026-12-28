@@ -115,3 +115,17 @@ python d:\video-ai\shared\channel_manager.py audit --channel "Taiwan Chinese Lab
 python d:\video-ai\shared\channel_manager.py open-tab --channel "Taiwan Chinese Lab" --platform tiktok
 python d:\video-ai\shared\channel_manager.py prepare-upload --channel "Taiwan Chinese Lab" --project "d:\video-ai\contents\<series>\<slug>"
 ```
+
+---
+
+## Quản lý tương tác cộng đồng trên chính kênh (`shared/engage_manager.py`)
+
+Hỗ trợ trực tiếp cho skill [`auto-engage-channel`](../.agents/skills/auto-engage-channel/SKILL.md): tái sử dụng `channel/<slug>/channel.yaml` và `shared/agent_browser_chrome.py` để kiểm toán hạn mức tương tác ngày/phiên, mở hộp thư bình luận TikTok / YouTube / Facebook trong đúng Chrome profile, kiểm duyệt tự động từng câu trả lời (`validate-reply`: chống trùng lặp, 100% Phồn thể `繁體中文`, chống nhắc chéo nền tảng, giới hạn ký tự, gắn cờ nội dung nhạy cảm/spam), và đồng bộ nhật ký `channel/<slug>/engage-log.json` + `engage-log.md`.
+
+```powershell
+python d:\video-ai\shared\engage_manager.py init-log --channel "Taiwan Chinese Lab"
+python d:\video-ai\shared\engage_manager.py audit --channel "Taiwan Chinese Lab"
+python d:\video-ai\shared\engage_manager.py browser-status --channel "Taiwan Chinese Lab"
+python d:\video-ai\shared\engage_manager.py open-inbox --channel "Taiwan Chinese Lab" --platform tiktok
+python d:\video-ai\shared\engage_manager.py validate-reply --channel "Taiwan Chinese Lab" --platform tiktok --video-title "Video A" --author "@user" --comment "Cảm ơn ad!" --reply "Cảm ơn bạn đã ủng hộ Taiwan Chinese Lab nhé!"
+```

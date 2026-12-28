@@ -1,6 +1,6 @@
 # Hồ sơ kênh đa nền tảng — Taiwan Chinese Lab
 # QUAN TRỌNG: KHÔNG lưu mật khẩu, cookie hay API token tại file này (file được theo dõi trong Git).
-# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md (agent-browser + Chrome thật)
+# Dùng bởi Agent Skills: .agents/skills/auto-publish-video/SKILL.md & auto-engage-channel/SKILL.md (agent-browser + Chrome thật)
 
 channel_id: taiwan-chinese-lab
 display_name: Taiwan Chinese Lab
@@ -92,6 +92,7 @@ platforms:
   tiktok:
     enabled: true
     upload_url: "https://www.tiktok.com/tiktokstudio/upload"
+    comments_url: "https://www.tiktok.com/tiktokstudio/comment"
     account_name_check: "Taiwan Chinese Lab"
     handle: "@taiwanchineselab"
     upload_cover: true
@@ -103,6 +104,7 @@ platforms:
     enabled: true
     format: shorts
     studio_url: "https://studio.youtube.com/channel/UChC5HaFo6gNbYI6oX98UMtA"
+    comments_url: "https://studio.youtube.com/channel/UChC5HaFo6gNbYI6oX98UMtA/comments/inbox"
     channel_name_check: "Taiwan Chinese Lab"
     handle: ""                      # VD: "@TaiwanChineseLab"
     upload_cover: true
@@ -120,6 +122,7 @@ platforms:
     enabled: true
     format: reels
     studio_url: "https://www.facebook.com/reels/create"   # Tài khoản cá nhân/chuyên nghiệp (đổi sang business.facebook.com/latest/reels_composer nếu tạo Fanpage sau này)
+    comments_url: "https://www.facebook.com/notifications"  # Tài khoản cá nhân/chuyên nghiệp (đổi sang https://business.facebook.com/latest/inbox/all nếu dùng Fanpage)
     page_name_check: "Taiwan Chinese Lab"
     page_url: ""
     upload_cover: true
@@ -131,6 +134,32 @@ platforms:
       noi-nhu-nguoi-dai-loan: "Nói như người Đài Loan"
       bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan: 'Bí kíp "sống sót" cho người mới sang Đài Loan'
       tieng-trung-de-nham: "Tiếng Trung dễ nhầm"
+
+engagement:
+  autonomy: full-auto                  # Tự động trả lời & thả tim bình luận phổ thông trên chính kênh; gắn cờ dừng nếu gặp nội dung nhạy cảm
+  session_name: engage-taiwan-chinese-lab
+  max_replies_per_platform_per_run: 15 # Giới hạn an toàn mỗi phiên/nền tảng
+  max_daily_replies_per_platform: 40   # Trần mỗi ngày/nền tảng chống hành vi bất thường
+  max_pins_per_video: 1                # Tối đa 1 bình luận ghim/video
+  delay_between_actions_sec: [3, 8]    # Giãn cách tự nhiên giữa các lần thao tác
+  auto_like_viewer_comments: true      # Thả tim / thích bình luận tích cực & câu hỏi hữu ích
+  auto_pin_best_comment: true          # Ghim bình luận hỏi sâu/chia sẻ hữu ích (nếu video chưa có bình luận ghim)
+  never_auto_delete_or_block: true     # Không tự ý xóa bình luận hay chặn người dùng; chỉ báo cáo nếu là spam/công kích
+  reply_max_chars:
+    tiktok: 145                        # TikTok giới hạn cứng 150 ký tự cho bình luận
+    youtube: 350
+    facebook: 400
+  escalate_topics:
+    - "học phí, báo giá khóa học, chuyển khoản, đăng ký lớp riêng"
+    - "cam kết đậu visa, cam kết học bổng, tư vấn pháp lý hoặc di trú cá nhân"
+    - "khiếu nại, tranh cãi gay gắt, tố cáo lừa đảo, công kích cá nhân"
+    - "chính trị nhạy cảm, tranh chấp lãnh thổ"
+    - "yêu cầu số điện thoại, Zalo, LINE cá nhân hoặc giao dịch ngoài luồng"
+  reply_style_notes:
+    - "Xưng hô thân thiện (mình / ad — bạn), gần gũi như tiền bối đang sống và học tập tại Đài Loan."
+    - "Trả lời tự nhiên, nhắc đúng ý người xem hỏi; tuyệt đối không copy-paste một câu mẫu lặp lại."
+    - "Mọi chữ Hán trong câu trả lời BẮT BUỘC 100% Phồn thể (繁體中文), kèm Pinyin nếu giải thích từ mới."
+    - "Không tự bịa hạn nộp hồ sơ, học phí hoặc quy chế tuyển sinh khi chưa kiểm chứng."
 
 content_rules:
   strict_traditional_chinese: true  # 100% Phồn thể, tuyệt đối không rò rỉ chữ Giản thể

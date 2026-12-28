@@ -1,5 +1,5 @@
 # Mẫu cấu hình hồ sơ kênh đa nền tảng (KHÔNG lưu mật khẩu, cookie hay API token tại đây)
-# Dùng bởi Agent Skill: .agents/skills/auto-publish-video/SKILL.md (agent-browser + Chrome)
+# Dùng bởi Agent Skills: .agents/skills/auto-publish-video/SKILL.md & auto-engage-channel/SKILL.md (agent-browser + Chrome)
 
 channel_id: your-channel-slug
 display_name: Tên Hiển Thị Kênh
@@ -54,6 +54,7 @@ platforms:
   tiktok:
     enabled: true
     upload_url: "https://www.tiktok.com/tiktokstudio/upload"
+    comments_url: "https://www.tiktok.com/tiktokstudio/comment"
     account_name_check: "Tên Hiển Thị Kênh"
     handle: ""
     upload_cover: true
@@ -65,6 +66,7 @@ platforms:
     enabled: false
     format: shorts
     studio_url: "https://studio.youtube.com"
+    comments_url: "https://studio.youtube.com"
     channel_name_check: "Tên Hiển Thị Kênh"
     handle: ""
     upload_cover: true
@@ -76,11 +78,33 @@ platforms:
     enabled: false
     format: reels
     studio_url: "https://www.facebook.com/reels/create"
+    comments_url: "https://www.facebook.com/notifications"
     page_name_check: "Tên Hiển Thị Kênh"
     page_url: ""
     upload_cover: true
     auto_create_playlist: true
     playlist_map: {}
+
+engagement:
+  autonomy: full-auto                  # Tự động trả lời & thả tim bình luận phổ thông trên chính kênh; gắn cờ nếu gặp nội dung nhạy cảm
+  session_name: engage-your-channel-slug
+  max_replies_per_platform_per_run: 15
+  max_daily_replies_per_platform: 40
+  max_pins_per_video: 1
+  delay_between_actions_sec: [3, 8]
+  auto_like_viewer_comments: true
+  auto_pin_best_comment: true
+  never_auto_delete_or_block: true
+  reply_max_chars:
+    tiktok: 145
+    youtube: 350
+    facebook: 400
+  escalate_topics:
+    - "báo giá, chuyển khoản, giao dịch thương mại"
+    - "khiếu nại, tranh cãi gay gắt, tố cáo"
+    - "yêu cầu thông tin liên hệ cá nhân ngoài kênh"
+  reply_style_notes:
+    - "Trả lời thân thiện, tự nhiên theo đúng brand_voice, không dùng mẫu rập khuôn."
 
 content_rules:
   forbidden_cross_platform_mentions: true
