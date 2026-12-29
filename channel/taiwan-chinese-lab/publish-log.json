@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-29 18:14:11 +0700",
+  "updated_at": "2026-12-29 22:54:59 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -307,6 +307,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content/content_library/",
       "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku\\exports\\publish-proof-facebook.png",
       "note": "Published immediately (Public, 18:10 29/12/2026) per user request; custom 1080x1920 NCKU cover uploaded; playlist 'Khám phá các trường đại học Đài Loan' attached"
+    },
+    {
+      "logged_at": "2026-12-29 22:51",
+      "project_dir": "noi-nhu-nguoi-dai-loan/nguoi-dai-loan-dung-hai-hao-nhu-the-nao",
+      "series_slug": "noi-nhu-nguoi-dai-loan",
+      "video_slug": "nguoi-dai-loan-dung-hai-hao-nhu-the-nao",
+      "mp4_sha256": "cb12aefb806d5c67753b5bc98733629236c01f8204a66beee0e48dc44a4e71ec",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-30T18:00:00+07:00",
+      "title": "Người Đài Loan Dùng 還好 (hái hǎo) Như Thế Nào? — 4 Nghĩa Thần Thánh #Shorts",
+      "caption": "4 nghĩa thực chiến của 還好 (hái hǎo) trong tiếng Trung Phồn thể Đài Loan kèm luyện nói 2 tốc độ.",
+      "hashtags": "#Shorts #TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #TOCFL #CuocSongDaiLoan",
+      "url": "https://youtube.com/shorts/lg0dP9PoB3A",
+      "screenshot": "D:\\video-ai\\contents\\noi-nhu-nguoi-dai-loan\\nguoi-dai-loan-dung-hai-hao-nhu-the-nao\\exports\\publish-proof-youtube.png",
+      "note": "Scheduled 30/12/2026 18:00 GMT+7; custom cover uploaded via #file-loader; playlist 'Nói như người Đài Loan'; Not made for kids."
+    },
+    {
+      "logged_at": "2026-12-29 22:54",
+      "project_dir": "noi-nhu-nguoi-dai-loan/nguoi-dai-loan-dung-hai-hao-nhu-the-nao",
+      "series_slug": "noi-nhu-nguoi-dai-loan",
+      "video_slug": "nguoi-dai-loan-dung-hai-hao-nhu-the-nao",
+      "mp4_sha256": "cb12aefb806d5c67753b5bc98733629236c01f8204a66beee0e48dc44a4e71ec",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-30T18:00:00+07:00",
+      "title": "Người Đài Loan Dùng 還好 (hái hǎo) Như Thế Nào? — 4 Nghĩa Thực Chiến",
+      "caption": "Nghe người Đài nói 還好 (hái hǎo) mà chỉ hiểu là tạm tạm thì dễ hiểu nhầm cực mạnh luôn nha! 4 nghĩa thực chiến: 還好啦！, 還好有帶傘！, 我覺得還好欸, 你還好嗎？",
+      "hashtags": "#TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #TOCFL",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "D:\\video-ai\\contents\\noi-nhu-nguoi-dai-loan\\nguoi-dai-loan-dung-hai-hao-nhu-the-nao\\exports\\publish-proof-tiktok.png",
+      "note": "Scheduled 30/12/2026 18:00 GMT+7 Saigon; custom cover uploaded via Sửa ảnh bìa; verified on TikTok Studio content list."
+    },
+    {
+      "logged_at": "2026-12-29 22:54",
+      "project_dir": "noi-nhu-nguoi-dai-loan/nguoi-dai-loan-dung-hai-hao-nhu-the-nao",
+      "series_slug": "noi-nhu-nguoi-dai-loan",
+      "video_slug": "nguoi-dai-loan-dung-hai-hao-nhu-the-nao",
+      "mp4_sha256": "cb12aefb806d5c67753b5bc98733629236c01f8204a66beee0e48dc44a4e71ec",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-30T18:00:00+07:00",
+      "title": "Người Đài Loan Dùng 還好 (hái hǎo) Như Thế Nào? — 4 Nghĩa Thực Chiến",
+      "caption": "Nghe người Đài nói 還好 (hái hǎo) mà chỉ hiểu là tạm tạm thì rất dễ hiểu nhầm nha! 4 nghĩa thần thánh của 還好 trong tiếng Trung Đài Loan (台灣華語).",
+      "hashtags": "#TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #TOCFL #CuocSongDaiLoan",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTEwMzcyMDExNTgxODY2",
+      "screenshot": "D:\\video-ai\\contents\\noi-nhu-nguoi-dai-loan\\nguoi-dai-loan-dung-hai-hao-nhu-the-nao\\exports\\publish-proof-facebook.png",
+      "note": "Scheduled 30/12/2026 18:00 Asia/Saigon; custom cover uploaded; playlist 'Nói như người Đài Loan'; verified on Content Calendar."
     }
   ]
 }
