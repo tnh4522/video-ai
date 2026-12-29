@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-27 20:49:19 +0700",
+  "updated_at": "2026-12-29 18:14:11 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -256,6 +256,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTA5NTA2OTk3NTgxODY2&time_offset=0&view=WEEK_HOURS",
       "screenshot": "d:\\video-ai\\contents\\tieng-trung-giao-tiep-moi-ngay\\5-cach-chao-hoi-va-tam-biet-chuan-nguoi-dai\\exports\\publish-proof-facebook.png",
       "note": "Custom 1080x1920 cover uploaded; playlist 'Tiếng Trung giao tiếp mỗi ngày' attached; scheduled 28/12/2026 18:00 Asia/Saigon"
+    },
+    {
+      "logged_at": "2026-12-29 17:47",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku",
+      "mp4_sha256": "3f36be6353c3524092dcf78e82fd19f5e0d2eef1180ab09996e3825b74e1d0d4",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "published",
+      "scheduled_at": "",
+      "title": "Khám phá Đại học Quốc lập Thành Công (NCKU · 國立成功大學)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku\\exports\\publish-proof-tiktok.png",
+      "note": "Published immediately per user request; custom 1080x1920 NCKU cover uploaded and saved"
+    },
+    {
+      "logged_at": "2026-12-29 18:02",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku",
+      "mp4_sha256": "3f36be6353c3524092dcf78e82fd19f5e0d2eef1180ab09996e3825b74e1d0d4",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "published",
+      "scheduled_at": "",
+      "title": "Khám phá Đại học Quốc lập Thành Công (NCKU · 國立成功大學) | Du học Đài Loan #Shorts",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://youtube.com/shorts/qP1HZqNNAjM",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku\\exports\\publish-proof-youtube.png",
+      "note": "Published immediately (Public) per user request; custom 1080x1920 NCKU cover uploaded; playlist 'Khám phá các trường Đại học tại Đài Loan' attached; Not made for kids"
+    },
+    {
+      "logged_at": "2026-12-29 18:14",
+      "project_dir": "dai-hoc-dai-loan/kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku",
+      "series_slug": "dai-hoc-dai-loan",
+      "video_slug": "kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku",
+      "mp4_sha256": "3f36be6353c3524092dcf78e82fd19f5e0d2eef1180ab09996e3825b74e1d0d4",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "published",
+      "scheduled_at": "",
+      "title": "Khám phá Đại học Quốc lập Thành Công (NCKU · 國立成功大學)",
+      "caption": "",
+      "hashtags": "",
+      "url": "https://www.facebook.com/professional_dashboard/content/content_library/",
+      "screenshot": "d:\\video-ai\\contents\\dai-hoc-dai-loan\\kham-pha-dai-hoc-quoc-lap-thanh-cong-ncku\\exports\\publish-proof-facebook.png",
+      "note": "Published immediately (Public, 18:10 29/12/2026) per user request; custom 1080x1920 NCKU cover uploaded; playlist 'Khám phá các trường đại học Đài Loan' attached"
     }
   ]
 }
