@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-30 15:38:29 +0700",
+  "updated_at": "2026-12-30 17:54:40 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -409,6 +409,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTEwNTg5NjkxNTgxODY2",
       "screenshot": "D:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\di-tau-dien-mrt-dai-loan\\exports\\publish-proof-facebook.png",
       "note": "Scheduled 31/12/2026 18:00 Asia/Saigon; custom cover uploaded; playlist 'Bí kíp sống sót cho người mới sang Đài Loan'; verified on Content Calendar."
+    },
+    {
+      "logged_at": "2026-12-30 17:54",
+      "project_dir": "tieng-trung-de-nham/phan-biet-bu-va-mei",
+      "series_slug": "tieng-trung-de-nham",
+      "video_slug": "phan-biet-bu-va-mei",
+      "mp4_sha256": "ade760497d0b0152b5449d9f900acdb34825b1e2ae56894efc4a6b109519d92e",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2027-01-01T18:00:00+07:00",
+      "title": "Phân Biệt 不 (bù) và 沒 (méi) — Đều Là Không Nhưng 90% Người Việt Dùng Nhầm!",
+      "caption": "3 quy tắc vàng phân biệt 不 (bù) và 沒 (méi) chuẩn người Đài: 我昨天沒去, 我不喝咖啡, 我沒有時間, 我還沒吃飯.",
+      "hashtags": "#TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #TOCFL",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "D:\\video-ai\\contents\\tieng-trung-de-nham\\phan-biet-bu-va-mei\\exports\\publish-proof-tiktok.png",
+      "note": "Scheduled 01/01/2027 18:00 GMT+7 Saigon; waited for BOTH Music copyright check & Content check lite to pass (Không phát hiện vấn đề nào.) before submitting; custom cover uploaded."
+    },
+    {
+      "logged_at": "2026-12-30 17:54",
+      "project_dir": "tieng-trung-de-nham/phan-biet-bu-va-mei",
+      "series_slug": "tieng-trung-de-nham",
+      "video_slug": "phan-biet-bu-va-mei",
+      "mp4_sha256": "ade760497d0b0152b5449d9f900acdb34825b1e2ae56894efc4a6b109519d92e",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2027-01-01T18:00:00+07:00",
+      "title": "Phân Biệt 不 (bù) và 沒 (méi) — 3 Quy Tắc Vàng Không Bao Giờ Dùng Nhầm! #Shorts",
+      "caption": "Phân biệt 不 (bù) và 沒 (méi) trong tiếng Trung Phồn thể Đài Loan (台灣華語) kèm 3 quy tắc vàng và luyện nói 2 tốc độ.",
+      "hashtags": "#Shorts #TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #TOCFL",
+      "url": "https://youtube.com/shorts/GdM9Y-nkoYQ",
+      "screenshot": "D:\\video-ai\\contents\\tieng-trung-de-nham\\phan-biet-bu-va-mei\\exports\\publish-proof-youtube.png",
+      "note": "Scheduled 01/01/2027 18:00 GMT+7; custom cover uploaded via #file-loader; playlist 'Tiếng Trung dễ nhầm'; Not made for kids."
+    },
+    {
+      "logged_at": "2026-12-30 17:54",
+      "project_dir": "tieng-trung-de-nham/phan-biet-bu-va-mei",
+      "series_slug": "tieng-trung-de-nham",
+      "video_slug": "phan-biet-bu-va-mei",
+      "mp4_sha256": "ade760497d0b0152b5449d9f900acdb34825b1e2ae56894efc4a6b109519d92e",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2027-01-01T18:00:00+07:00",
+      "title": "Phân Biệt 不 (bù) và 沒 (méi) — Đều Là Không Nhưng 90% Người Việt Dùng Nhầm!",
+      "caption": "3 quy tắc vàng phân biệt 不 (bù) và 沒 (méi) chuẩn tiếng Trung Phồn thể Đài Loan (台灣華語).",
+      "hashtags": "#TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #TOCFL #CuocSongDaiLoan",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTEwNjI0NDkxNTgxODY2",
+      "screenshot": "D:\\video-ai\\contents\\tieng-trung-de-nham\\phan-biet-bu-va-mei\\exports\\publish-proof-facebook.png",
+      "note": "Scheduled 01/01/2027 18:00 Asia/Saigon; custom cover uploaded; playlist 'Tiếng Trung dễ nhầm'; verified on Content Calendar."
     }
   ]
 }
