@@ -96,6 +96,8 @@ platforms:
     account_name_check: "Taiwan Chinese Lab"
     handle: "@taiwanchineselab"
     upload_cover: true
+    wait_for_copyright_check: true   # Bắt buộc đợi "Kiểm tra bản quyền nhạc" xong (Không phát hiện vấn đề nào)
+    wait_for_content_check: true     # Bắt buộc đợi "Kiểm tra nội dung nhanh" xong trước khi bấm Đăng / Lên lịch
     allow_comments: true
     allow_duet: true
     allow_stitch: true

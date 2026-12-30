@@ -98,17 +98,29 @@ Operational playbooks for controlling the user's real desktop Google Chrome prof
    - Click, clear (`Control+a`, `Backspace`), and insert `caption + " " + hashtags` via `keyboard inserttext` (press `Escape` if a tag dropdown blocks clicks).
 6. **Custom Cover (Optional / Best Effort)**:
    - If an **"Edit cover"** button is visible and supports uploading a custom cover image (`Upload cover`), upload `<cover_path>` via its image file input (`accept*="image"`) and click **Confirm**; otherwise keep TikTok's crisp auto-frame cleanly without blocking the publish flow.
-7. **Settings**:
+7. **Settings & Mandatory Content / Copyright Checks (WAIT UNTIL COMPLETE)**:
    - Scroll down (`scroll down 500`), re-snapshot (`snapshot -i`).
-   - Confirm **Who can watch this video** = `Everyone` (Public).
+   - Confirm **Who can watch this video** (`Ai có thể xem video này`) = `Mọi người` (`Everyone` / Public).
    - Set **Allow users to**: Comments / Duet / Stitch per `channel.yaml`.
    - Keep **AI-generated content** toggle aligned with `tiktok.ai_generated_label`.
+   - Confirm BOTH **Kiểm tra bản quyền nhạc** (`Run a copyright check`) AND **Kiểm tra nội dung nhanh** (`Content check lite`) toggles are **ON** (per `wait_for_copyright_check: true` and `wait_for_content_check: true`).
+   - **CRITICAL GATE — DO NOT SUBMIT WHILE CHECKING**:
+     - TikTok's **Kiểm tra nội dung nhanh** frequently shows `"Đang kiểm tra. Sẽ mất khoảng 10 phút..."` (`Checking...`) for several minutes after upload.
+     - **NEVER** click **Lên lịch** / **Đăng** and **NEVER** click through `"Tiếp tục đăng?"` / `"Continue to post?"` while `"Đang kiểm tra"` / `"Checking"` is still visible under either check!
+     - **Recommended Multi-Platform Pipeline (Zero Wasted Wait)**:
+       1. Complete TikTok steps 4–8 (upload MP4, caption, cover, settings, and select Schedule date/time) **WITHOUT clicking the final submit button yet**.
+       2. Leave the TikTok tab open running **Kiểm tra nội dung nhanh** in the background, and open a second tab in the same `Profile 4` Chrome window (`agent-browser --session $S --auto-connect tab new "<youtube_or_facebook_url>"`) to upload & schedule **YouTube Shorts** and **Facebook Reels**.
+       3. Switch back to the TikTok tab (`--pin-tab tab <tiktok_tab_id>`) and check the DOM text under **Kiểm tra bản quyền nhạc** and **Kiểm tra nội dung nhanh**.
+       4. If either check is STILL `"Đang kiểm tra"` / `"Checking"`, wait using a non-blocking `schedule` one-shot timer (e.g., 60–90 seconds per check, **never** a shell `sleep` loop) until BOTH checks finish!
+     - **Pass vs Warning Handling**:
+       - **Both PASS** (both show green checkmark `✓ Không phát hiện vấn đề nào.` / `No issues found.` and zero `"Đang kiểm tra"` text) → proceed to click **Lên lịch** (or **Đăng** if immediate publish was explicitly requested).
+       - **Warning / Issue Detected** (copyright conflict or content policy issue flagged) → **DO NOT** publish or schedule! Click **Lưu bản nháp** (`Save draft` → `draft_fallback`), capture a screenshot of the exact warning, and report it to the user immediately.
 8. **Schedule (or Safe Draft Fallback)**:
-   - Under **When to post**, select **Schedule**.
-   - Set **Date** (`target_date`, e.g. `2026-12-21`) and **Time** (`target_time_24h`, e.g. `18:00`, in local Chrome timezone `UTC+7`).
+   - Under **When to post** (`Thời điểm đăng`), select **Lên lịch** (`Schedule`).
+   - Set **Date** (`target_date`, e.g. `30 tháng 12, 2026`) and **Time** (`target_time_24h`, e.g. `18:00`, in local Chrome timezone `UTC+7`).
    - Verify the displayed schedule date/time matches `target_iso` exactly.
-   - Click **Schedule** (handle any confirmation modal such as `"Schedule video"` if prompted).
-   - **Fallback**: If **Schedule** is unavailable, disabled, or rejects the chosen time, DO NOT click **Post**! Click **Save draft** (`draft_fallback`) instead and record the exact reason.
+   - **ONLY AFTER Step 7 confirms both `Kiểm tra bản quyền nhạc` and `Kiểm tra nội dung nhanh` have completed cleanly (`Không phát hiện vấn đề nào.`)**, click **Lên lịch** (`Schedule`).
+   - **Fallback**: If **Schedule** is unavailable, disabled, rejects the chosen time, or a content/copyright check flags an issue, DO NOT click **Post**! Click **Lưu bản nháp** (`Save draft` → `draft_fallback`) instead and record the exact reason.
 9. **Confirm & Capture Proof**:
    - Wait for confirmation banner / redirect to TikTok Studio Posts list showing **Scheduled** (or **Draft**).
    - Capture `publish-proof-tiktok.png` and inspect via `read_file`.

@@ -42,6 +42,10 @@ Fully autonomous A–Z pipeline for any channel configured under `d:\video-ai\ch
    - Never click **Post now / Publish now** when a scheduled time was requested.
 5. **Channel Brand & Language Integrity**:
    - Follow all `content_rules` in `channel/<slug>/channel.yaml` (for `taiwan-chinese-lab`: **100% Traditional Chinese `繁體中文`**, zero Simplified Chinese leaks, and neutral cross-platform CTA inside the video itself).
+6. **Mandatory TikTok Check Completion Before Submit**:
+   - On TikTok Studio, **NEVER** click **Lên lịch** / **Đăng** (and **NEVER** confirm `"Tiếp tục đăng?"` / `"Continue to post?"`) while **Kiểm tra bản quyền nhạc** (Music copyright check) or **Kiểm tra nội dung nhanh** (Content check lite) is still running (`"Đang kiểm tra"` / `"Checking"`).
+   - Keep both checks **ON** and wait until **BOTH** finish with a clean pass (`"Không phát hiện vấn đề nào."` / `"No issues found."`). To save time without blocking, upload & configure TikTok first and leave its tab open running the check while completing YouTube Shorts and Facebook Reels in another tab of the same Chrome profile, then switch back to TikTok to verify & submit (using non-blocking `schedule` timers if TikTok is still checking).
+   - If either check completes with an issue or policy warning, **DO NOT** publish or schedule — save as Draft (`draft_fallback`), screenshot the exact warning, and report it to the user.
 
 ---
 
@@ -174,6 +178,7 @@ To avoid repeated approval popups:
       - **Mandatory Custom Cover (`cover_path`)**: Always upload `exports/<project-slug>-cover.jpg` on **TikTok** (`Sửa ảnh bìa`), **Facebook Reels** (`Chọn ảnh bìa` → tag image `<input type="file">` with a dot-free ID via `eval` → `upload '#ab_fb_cover' "<cover_path>"` → `Lưu`), and **YouTube** (`#file-loader` while STILL on the `Chi tiết` tab before switching to `Chế độ hiển thị`).
       - **Mandatory Series Playlist (Auto-Create if Missing)**: Always add the video to its series playlist on BOTH **Facebook Reels** (`Thêm vào danh sách phát`) and **YouTube** (`Chọn danh sách phát`) using `playlist_map` from `channel.yaml` (or the series display name). If the playlist does not exist yet on Facebook or YouTube, create it automatically and select it before scheduling!
       - Fill native title / caption / hashtags / settings from `exports/publish-pack.json`.
+      - **TikTok Pre-Submit Check Gate (Mandatory)**: On TikTok Studio, keep **Kiểm tra bản quyền nhạc** and **Kiểm tra nội dung nhanh** enabled and **WAIT until BOTH complete** (`Không phát hiện vấn đề nào.`) before clicking **Lên lịch** / **Đăng**. When publishing to multiple platforms, upload & configure TikTok first and leave its tab open checking while completing YouTube Shorts & Facebook Reels on a second tab, then return to TikTok to confirm check completion and submit (if still `"Đang kiểm tra"`, wait via non-blocking `schedule` timer — never click through `"Tiếp tục đăng?"` while checking!).
       - Set **Schedule** to exact `target_date` & `target_time_24h` (`Asia/Ho_Chi_Minh`) — or use the safe **Draft / Private** fallback if scheduling is blocked or outside limits.
    5. **Capture & inspect visual proof**:
       ```powershell
