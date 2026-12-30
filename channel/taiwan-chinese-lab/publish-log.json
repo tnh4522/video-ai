@@ -1,6 +1,6 @@
 {
   "channel_id": "taiwan-chinese-lab",
-  "updated_at": "2026-12-29 22:54:59 +0700",
+  "updated_at": "2026-12-30 15:38:29 +0700",
   "entries": [
     {
       "logged_at": "2026-12-23 17:05",
@@ -358,6 +358,57 @@
       "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTEwMzcyMDExNTgxODY2",
       "screenshot": "D:\\video-ai\\contents\\noi-nhu-nguoi-dai-loan\\nguoi-dai-loan-dung-hai-hao-nhu-the-nao\\exports\\publish-proof-facebook.png",
       "note": "Scheduled 30/12/2026 18:00 Asia/Saigon; custom cover uploaded; playlist 'Nói như người Đài Loan'; verified on Content Calendar."
+    },
+    {
+      "logged_at": "2026-12-30 15:38",
+      "project_dir": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan/di-tau-dien-mrt-dai-loan",
+      "series_slug": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan",
+      "video_slug": "di-tau-dien-mrt-dai-loan",
+      "mp4_sha256": "d9a7679ff73b85e436b0de83d3938a4e05d75072c66661527be197a862fdef7b",
+      "platform": "tiktok",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-31T18:00:00+07:00",
+      "title": "Đi Tàu Điện MRT Ở Đài Loan — 4 Câu Sinh Tồn Chuẩn Người Đài",
+      "caption": "Mới sang Đài Loan đi tàu điện MRT (捷運) mà chưa thuộc 4 câu này là dễ bối rối ngày đầu lắm nha! 4 câu sinh tồn: 我要儲值, 請問捷運站在哪裡？, 要在哪裡轉車？, 不好意思，借過一下！",
+      "hashtags": "#TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #CuocSongDaiLoan",
+      "url": "https://www.tiktok.com/tiktokstudio/content",
+      "screenshot": "D:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\di-tau-dien-mrt-dai-loan\\exports\\publish-proof-tiktok.png",
+      "note": "Scheduled 31/12/2026 18:00 GMT+7 Saigon; waited for BOTH Music copyright check & Content check lite to pass (Không phát hiện vấn đề nào.) before submitting; custom cover uploaded."
+    },
+    {
+      "logged_at": "2026-12-30 15:38",
+      "project_dir": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan/di-tau-dien-mrt-dai-loan",
+      "series_slug": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan",
+      "video_slug": "di-tau-dien-mrt-dai-loan",
+      "mp4_sha256": "d9a7679ff73b85e436b0de83d3938a4e05d75072c66661527be197a862fdef7b",
+      "platform": "youtube",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-31T18:00:00+07:00",
+      "title": "Đi Tàu Điện MRT Ở Đài Loan — 4 Câu Sinh Tồn Chuẩn Người Đài (我要儲值) #Shorts",
+      "caption": "4 câu sinh tồn đi tàu điện MRT (捷運) & nạp thẻ 悠遊卡 (EasyCard) ở Đài Loan chuẩn 台灣華語 kèm luyện nói 2 tốc độ.",
+      "hashtags": "#Shorts #TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #DuHocDaiLoan #CuocSongDaiLoan",
+      "url": "https://youtube.com/shorts/ojCG69mquGc",
+      "screenshot": "D:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\di-tau-dien-mrt-dai-loan\\exports\\publish-proof-youtube.png",
+      "note": "Scheduled 31/12/2026 18:00 GMT+7; custom cover uploaded via #file-loader; playlist 'Bí kíp sống sót cho người mới sang Đài Loan'; Not made for kids."
+    },
+    {
+      "logged_at": "2026-12-30 15:38",
+      "project_dir": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan/di-tau-dien-mrt-dai-loan",
+      "series_slug": "bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan",
+      "video_slug": "di-tau-dien-mrt-dai-loan",
+      "mp4_sha256": "d9a7679ff73b85e436b0de83d3938a4e05d75072c66661527be197a862fdef7b",
+      "platform": "facebook",
+      "browser_engine": "agent-browser",
+      "status": "scheduled",
+      "scheduled_at": "2026-12-31T18:00:00+07:00",
+      "title": "Đi Tàu Điện MRT Ở Đài Loan — 4 Câu Sinh Tồn Chuẩn Người Đài",
+      "caption": "Mới sang Đài Loan đi tàu điện MRT (捷運) và nạp thẻ EasyCard (悠遊卡) — 4 câu sinh tồn chuẩn người Đài kèm lưu ý cấm ăn uống trong ga MRT.",
+      "hashtags": "#TaiwanChineseLab #台灣中文研究室 #TiengTrungPhonThe #HocTiengTrungDaiLoan #TiengTrungGiaoTiep #DuHocDaiLoan #CuocSongDaiLoan",
+      "url": "https://www.facebook.com/professional_dashboard/content_calendar/?highlighted_story_id=UzpfSTE1NjU5MzM3NDY1OTY1NDg6MTIyMTEwNTg5NjkxNTgxODY2",
+      "screenshot": "D:\\video-ai\\contents\\bi-kip-song-sot-cho-nguoi-moi-sang-dai-loan\\di-tau-dien-mrt-dai-loan\\exports\\publish-proof-facebook.png",
+      "note": "Scheduled 31/12/2026 18:00 Asia/Saigon; custom cover uploaded; playlist 'Bí kíp sống sót cho người mới sang Đài Loan'; verified on Content Calendar."
     }
   ]
 }
