@@ -270,4 +270,4 @@ For every scene in `storyboard.csv` and `script.md`, explicitly specify:
 
 ## Deliverables
 
-At minimum: `source-notes.md`, `creative-brief.md`, `script.md` (with dual-script & smart-caption flags), `storyboard.csv`, `asset-prompts.md`, `sfx-cue-sheet.md`, `captions.srt`, and assembly code/instructions. When rendering tools (e.g., HTML/SVG timeline + headless Chromium/Playwright + FFmpeg + TTS/SFX synthesis) are available in the workspace, produce and QA the full `1080×1920` MP4 export.
+At minimum: `source-notes.md`, `creative-brief.md`, `script.md` (with dual-script & smart-caption flags), `storyboard.csv`, `asset-prompts.md`, `sfx-cue-sheet.md`, `captions.srt`, and assembly code/instructions. When rendering tools (e.g., HTML/SVG timeline + `seek2mp4` + FFmpeg + TTS/SFX synthesis) are available in the workspace, produce and QA the full `1080×1920` MP4 export.

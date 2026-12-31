@@ -1,8 +1,8 @@
 """Shared high-impact 1080x1920 video cover generator for d:\\video-ai exports.
 
-Produces `exports/<project-slug>-cover.jpg` via headless Playwright so every video
-export ships with a scroll-stopping, grid-safe (9:16 + 4:5/1:1 center-crop safe)
-thumbnail matching its template aesthetic.
+Produces `exports/<project-slug>-cover.jpg` via seek2mp4's bundled Electron runtime
+so every video export ships with a scroll-stopping, grid-safe (9:16 + 4:5/1:1
+center-crop safe) thumbnail matching its template aesthetic.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import base64
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from playwright.sync_api import sync_playwright
+from shared.seek2mp4_renderer import render_html_to_image
 
 WIDTH = 1080
 HEIGHT = 1920
@@ -497,18 +497,20 @@ def build_vocab_quiz_cover_html(spec: Dict[str, Any]) -> str:
 
 
 def render_cover_html_to_jpg(html_content: str, out_jpg: Path, width: int = WIDTH, height: int = HEIGHT) -> Path:
-    """Render an HTML cover string to `out_jpg` at exact FullHD+ pixel resolution."""
+    """Render an HTML cover string to `out_jpg` at exact FullHD+ pixel resolution via seek2mp4."""
     if min(width, height) < 1080 or width % 2 != 0 or height % 2 != 0:
         raise ValueError(f"Cover dimensions {width}x{height} violate FullHD (min 1080p) standard")
     out_jpg = Path(out_jpg)
     out_jpg.parent.mkdir(parents=True, exist_ok=True)
-    with sync_playwright() as p:
-        browser = p.chromium.launch(channel="msedge", headless=True)
-        page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
-        page.set_content(html_content, wait_until="load")
-        page.evaluate("() => document.fonts && document.fonts.ready ? document.fonts.ready : true")
-        page.wait_for_timeout(120)
-        jpg_bytes = page.screenshot(type="jpeg", quality=95)
-        browser.close()
-    out_jpg.write_bytes(jpg_bytes)
+    render_html_to_image(
+        html_source=html_content,
+        output_path=out_jpg,
+        width=width,
+        height=height,
+        scale=1,
+        fmt="jpeg",
+        quality=95,
+        settle_ms=150,
+        is_html_string=True,
+    )
     return out_jpg

@@ -4,7 +4,7 @@ description: Quy định bắt buộc tất cả video sản xuất trong worksp
 
 # FullHD+ Video Production Rule
 
-Mọi video được tạo, xuất bản hoặc bàn giao trong workspace `d:\video-ai` (áp dụng cho `/gen-video`, `taiwan-uni-explorer` và mọi công cụ dựng video như Playwright + FFmpeg, HyperFrames, Remotion, ManimGL, Blender) **bắt buộc phải đạt định dạng từ FullHD (`1080p`) trở lên**.
+Mọi video được tạo, xuất bản hoặc bàn giao trong workspace `d:\video-ai` (áp dụng cho `/gen-video`, `taiwan-uni-explorer` và mọi công cụ dựng video như `seek2mp4`, HyperFrames, Remotion, ManimGL, Blender) **bắt buộc phải đạt định dạng từ FullHD (`1080p`) trở lên**.
 
 ## 1. Ngưỡng độ phân giải tối thiểu bắt buộc
 

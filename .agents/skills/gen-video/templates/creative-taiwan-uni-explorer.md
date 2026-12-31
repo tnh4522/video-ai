@@ -21,7 +21,7 @@ Use this template when the user asks for:
 - **Language**: Vietnamese (`vi`) narration & copy paired with authentic **100% Traditional Chinese (`繁體中文`)** school & city names (e.g., `國立臺灣師範大學 · NTNU`).
 - **Narration**: Warm senior-mentor tone via **VieNeu-TTS** (`shared.tts_vieneu`, `48 kHz`, default `"Hải Đăng"`), `--speed 1.10`.
   - `shared/tts_vieneu.py` automatically normalizes 55+ Taiwanese university, scholarship & admissions acronyms (`NTU`, `NTNU`, `NCCU`, `NTHU`, `NYCU`, `NTUT`, `NTUST`, `NCKU`, `SHU`, `MCU`, `QS`, `THE`, `MOE`, `MOFA`, `ICDF`, `TaiwanICDF`, `NSTC`, `TIGP`, `INTENSE`, `OIA`, `OGA`, `EMI`, `MTC`, `GPA`, `ARC`, `TOCFL`, `IELTS`, `TOEFL iBT`, `TOEIC`, `CEFR`, `TA`, `RA`, `IMBA`, `GMBA`, `Taipei Tech`, `Taiwan Tech`, `YouBike`, `UBike`). Wrap ambiguous lowercase English words (`<en>chip</en>`, `<en>lab</en>`, `<en>mic</en>`) in `<en>...</en>` inside spoken `vo` while keeping clean display text in `captions` and UI.
-- **Export**: `exports/<project-slug>.mp4` (H.264 `libx264`, CRF 18, `bt709`, `yuv420p` + AAC `48 kHz`, `192 kbps`, `+faststart`) + `exports/<project-slug>-cover.jpg` (`1:1` center-crop grid-safe on `9:16`).
+- **Export**: `exports/<project-slug>.mp4` (H.264 via `seek2mp4` Direct NVENC/QuickSync/AMF or `libx264`, `yuv420p` + AAC `48 kHz`, `192 kbps`, `+faststart`) + `exports/<project-slug>-cover.jpg` (`1:1` center-crop grid-safe on `9:16`).
 
 ---
 

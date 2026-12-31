@@ -5,7 +5,7 @@ Provides:
 - `audit_source_collection`: verifies official university logos, photo count, dimensions, and major coverage.
 - `prepare_project_assets`: generates circular `Taiwan Chinese Lab` logo, school crest(s), font bundle, coastline, and photo Data URIs.
 - `build_project_audio`: synthesizes 48 kHz VieNeu-TTS narration + 104 BPM underscore + IPA audit + SRT.
-- `render_preview` / `render_full`: renders deterministic 9:16 and/or 16:9 frames via Playwright + FFmpeg.
+- `render_preview` / `render_full`: renders deterministic 9:16 and/or 16:9 frames via `seek2mp4`.
 - `qualify_export`: verifies MP4 decoding, 1:1 cover safe zone, audio SNR/correlation, and SRT sync.
 """
 

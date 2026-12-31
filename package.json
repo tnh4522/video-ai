@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "hyperframes": "hyperframes",
-    "remotion": "remotion"
+    "remotion": "remotion",
+    "seek2mp4": "seek2mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",
@@ -12,6 +13,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.549",
+    "seek2mp4": "github:TongDucThanhNam/seek2mp4",
     "three": "0.187.0"
   }
 }

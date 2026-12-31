@@ -1,6 +1,6 @@
 # Example Autonomous Invocations
 
-Every invocation below creates its project folder inside **`contents/<project-slug>/`** (or **`contents/<series-slug>/<project-slug>/`** when `--series` is supplied — slugified to ASCII kebab-case purely for directory grouping) and runs end-to-end without requiring external reference videos, stock audio, or manual timeline editors — producing verified research notes, script, storyboard, synthesized `48 kHz` master audio (`edit/build_audio.py`), deterministic HTML/SVG/Canvas timeline (`edit/timeline.html`), two-pass Playwright + FFmpeg render (`edit/render.py` -> `exports/final-video.mp4`), and `qa-report.md`.
+Every invocation below creates its project folder inside **`contents/<project-slug>/`** (or **`contents/<series-slug>/<project-slug>/`** when `--series` is supplied — slugified to ASCII kebab-case purely for directory grouping) and runs end-to-end without requiring external reference videos, stock audio, or manual timeline editors — producing verified research notes, script, storyboard, synthesized `48 kHz` master audio (`edit/build_audio.py`), deterministic HTML/SVG/Canvas timeline (`edit/timeline.html`), two-pass `seek2mp4` render (`edit/render.py` -> `exports/<project-slug>.mp4`), and `qa-report.md`.
 
 ## 1. Tech / Modern Editorial (`creative/free-style-sfx`)
 

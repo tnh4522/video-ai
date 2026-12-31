@@ -6,6 +6,15 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot install the Node.js video tools' }
     & "$PSScriptRoot/install-native.ps1"
 
+    $ffmpegBin = Join-Path $root '.tools/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe'
+    $seek2mp4Cli = Join-Path $root 'node_modules/seek2mp4/dist/cli.js'
+    if (Test-Path $seek2mp4Cli) {
+        node $seek2mp4Cli setup --ffmpeg $ffmpegBin
+        if ($LASTEXITCODE) {
+            Write-Warning 'seek2mp4 setup reported a pending check (for example --apply gpu-preference on dual-GPU laptops). Review the output above and re-run setup.'
+        }
+    }
+
     $bootstrap = '.tools/bootstrap/Scripts/python.exe'
     $uv = '.tools/bootstrap/Scripts/uv.exe'
     $videoPython = '.tools/video-env/Scripts/python.exe'

@@ -3,7 +3,7 @@ name: gen-image
 description: >-
   Generate high-resolution editorial posters and infographics for Taiwan Chinese Lab from minimal user inputs
   (e.g., university name, study program/system, and intake term) with autonomous official fact-checking,
-  zero-fabrication verification, deterministic HTML/CSS + Playwright 2x Retina rendering, and mandatory visual QA.
+  zero-fabrication verification, deterministic HTML/CSS + seek2mp4 Electron 2x Retina rendering, and mandatory visual QA.
   Use for /gen-image or requests to create Taiwan university admissions posters or infographics.
 ---
 
@@ -93,7 +93,7 @@ python edit/render.py             # or: python -m shared.taiwan_uni_poster rende
 python edit/qualify.py            # or: python -m shared.taiwan_uni_poster qualify --project "<PROJECT_DIR>"
 ```
 
-- `render.py` runs preflight checks (`audit_poster_data`), builds `edit/poster.html`, auto-calibrates poster height in headless Edge/Chrome (Playwright) so Card 4 floats cleanly above the rolling hills, and exports `exports/<project-slug>-<channel>.png` at **2× Retina (`>= 2400px` wide)**.
+- `render.py` runs preflight checks (`audit_poster_data`), builds `edit/poster.html`, auto-calibrates poster height in `seek2mp4`'s offscreen Electron runtime (`shared/seek2mp4_renderer.py`) so Card 4 floats cleanly above the rolling hills, and exports `exports/<project-slug>-<channel>.png` at **2× Retina (`>= 2400px` wide)**.
 - `qualify.py` verifies PNG integrity, `>= 2400px` width, `Be Vietnam Pro` & `Noto Sans TC` font loading, zero Simplified Chinese characters, zero card/hero overflow, zero vignette/timeline overlap, zero Card 4/hills overlap, and writes `edit/qa-metrics.json`.
 - **Gate**: Fix every `[PREFLIGHT ERROR]` or `[ERR]` before moving to visual QA.
 

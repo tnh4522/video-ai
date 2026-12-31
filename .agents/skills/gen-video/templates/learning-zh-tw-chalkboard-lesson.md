@@ -16,7 +16,7 @@ Use this template when the user asks for:
 - **Duration**: `90–150 seconds` (`120–150s` for a full 5-phrase lesson + Bonus + 2-speed shadowing + 2 quizzes; `60–90s` for a compact 3–4 phrase lesson + shadowing + 1 quiz).
 - **Aspect ratio & Resolution (`--aspect`, `--resolution`)**: Supports **`9:16`** (default, Shorts/Reels/TikTok — minimum **`1080×1920`**) AND **`16:9`** (YouTube/Facebook two-column chalkboard spread — minimum **`1920×1080`**), plus `2k`/`1440p` and `4k`/`2160p` via `shared/zh_tw_chalkboard/` (`fullhd`/`1080p` minimum enforced; sub-FullHD exports fail QA).
 - **Frame rate**: `30 fps`.
-- **Export**: MP4, H.264 (`libx264`, CRF 18, `bt709`, `yuv420p`) + AAC stereo audio (`48 kHz`, `192 kbps`, `+faststart`) + dedicated cover (`exports/<slug>-cover.jpg`, `1:1` safe-zone `y = 420..1500` on `9:16`).
+- **Export**: MP4, H.264 (`seek2mp4` Direct NVENC/QuickSync/AMF or `libx264`, `yuv420p`) + AAC stereo audio (`48 kHz`, `192 kbps`, `+faststart`) + dedicated cover (`exports/<slug>-cover.jpg`, `1:1` safe-zone `y = 420..1500` on `9:16`).
 - **Script & Cultural Standard**: **100% Traditional Chinese (`繁體中文`)** + **Taiwan daily-life framing (`台灣華語`)**.
 - **Dual-Voice Pedagogical Cast**:
   - **Host / Teacher (Vietnamese)**: Local **VieNeu-TTS** (`shared.tts_vieneu`, `48 kHz`, default `"Hải Đăng"` Nam tự nhiên, `--speed 1.10`) — warm, witty, approachable older-sibling tone (`"Nghe nè:"`, `"Đoán nghĩa nha!"`, `"Tốc độ thật nè!"`).
@@ -190,7 +190,7 @@ python edit/build_audio.py      # 48 kHz VieNeu-TTS + cached edge-tts zh-TW + 10
 
 # 3. Preview, FullHD+ Parallel Render & Automated Phase 7 QA
 python edit/render.py preview   # add --aspect 16:9 or --aspect all, --resolution 1080p|2k|4k
-python edit/render.py full      # 3-worker parallel Chrome -> MP4 + cover + auto-registers contents/video-list
+python edit/render.py full      # seek2mp4 GPU/CPU render -> MP4 + cover + auto-registers contents/video-list
 python edit/qualify.py          # FFmpeg -xerror decode, FullHD+ check, export-frames.jpg, cover-grid.jpg, _qa_audio/*.wav, SRT & audio corr
 ```
 

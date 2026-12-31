@@ -110,12 +110,12 @@ Execute the entire production locally inside **`d:\video-ai\contents\<project-sl
 
 ### 2. Deterministic Visual Timeline (`edit/timeline.html`)
 - Build a standalone `1080×1920` HTML5 document loading `edit/timing-data.js`.
-- Expose `window.waitAssetsReady()` (resolving once fonts and any optional local images finish loading) and `window.setFrameTime(t)` (computing active scene index, entrance/exit easing `0..1`, counter values, SVG `stroke-dashoffset`, and active subtitle purely from `t` in seconds).
+- Expose `window.ready` / `window.waitAssetsReady()` (resolving once fonts and any optional local images finish loading) and `window.seek(t)` / `window.setFrameTime(t)` (computing active scene index, entrance/exit easing `0..1`, counter values, SVG `stroke-dashoffset`, and active subtitle purely from `t` in seconds; size root layout with `100%` instead of `100vh`).
 - If AI image generation is available and helpful for 1–2 conceptual metaphors, generate clean **text-free** dark-navy editorial illustrations into `assets/images/` and frame them inside glassmorphic cards; otherwise render 100% crisp SVG/CSS vector diagrams.
 
 ### 3. Two-Pass Render & Visual Self-QA (`edit/render.py`)
-1. **Preview Pass (`python edit/render.py preview`)**: Launch headless Chrome (`Playwright`, `viewport={"width": 1080, "height": 1920}`, `device_scale_factor=1`) on `timeline.html?render=1`, capture 6–8 key timestamps into `edit/_preview_checks/`, and inspect every sample frame (`read_file`) to fix any text overflow, low contrast, or card overlap.
-2. **Full Render Pass (`python edit/render.py full`)**: Capture all `TOTAL_FRAMES = int(DURATION * 30)` frames across 6 parallel Chrome tabs, mux frames + `assets/audio_master.wav` via `imageio_ffmpeg` (`-c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 48000 -movflags +faststart`) into `exports/<project-slug>.mp4` and a dedicated cover thumbnail `exports/<project-slug>-cover.jpg`, remove temporary `_frames/`, call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, inspect the final MP4, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
+1. **Preview Pass (`python edit/render.py preview`)**: Capture 6–8 key timestamps into `edit/_preview_checks/` via `shared.seek2mp4_renderer.capture_timeline_frames` (on `timeline.html?render=1`, `1080×1920`, `scale=1`), and inspect every sample frame (`read_file`) to fix any text overflow, low contrast, or card overlap.
+2. **Full Render Pass (`python edit/render.py full`)**: Render all frames at `30 fps` via **`seek2mp4`** (`shared.seek2mp4_renderer.render_video` -> GPU Direct NVENC/QuickSync/AMF or libx264 + `48 kHz` `192 kbps` AAC `+faststart` from `assets/audio_master.wav`) into `exports/<project-slug>.mp4` and a dedicated cover thumbnail `exports/<project-slug>-cover.jpg`, call `shared.series_catalog.register_video_in_catalog(PROJECT_DIR, ...)`, inspect the final MP4, write `qa-report.md`, and re-sync `contents/video-list.md` + `contents/video-list.json`.
 
 ---
 

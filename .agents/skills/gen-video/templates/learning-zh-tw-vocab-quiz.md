@@ -209,4 +209,4 @@ Quality checks before final export:
 
 ## Deliverables
 
-At minimum: `source-notes.md` (verified 8-column Traditional Chinese vocabulary table), `creative-brief.md`, `script.md`, `storyboard.csv`, `asset-prompts.md`, `sfx-cue-sheet.md`, `captions.srt` (bilingual study captions for platform upload), and timeline/render code. When workspace rendering tools (`Playwright` + `FFmpeg` + `VieNeu-TTS` + `edge-tts`) are available, generate, mux, and QA the complete `1080×1920` MP4.
+At minimum: `source-notes.md` (verified 8-column Traditional Chinese vocabulary table), `creative-brief.md`, `script.md`, `storyboard.csv`, `asset-prompts.md`, `sfx-cue-sheet.md`, `captions.srt` (bilingual study captions for platform upload), and timeline/render code. When workspace rendering tools (`seek2mp4` + `FFmpeg` + `VieNeu-TTS` + `edge-tts`) are available, generate, mux, and QA the complete `1080×1920` MP4.

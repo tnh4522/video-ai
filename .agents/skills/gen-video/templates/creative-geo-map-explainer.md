@@ -254,4 +254,4 @@ For every scene in `storyboard.csv` and `script.md`, specify:
 
 ## Deliverables
 
-At minimum: `source-notes.md`, `creative-brief.md`, `script.md` (with 2–5 word micro-caption chunks), `storyboard.csv`, `asset-prompts.md`, `sfx-cue-sheet.md`, `captions.srt`, and timeline/assembly code. When workspace rendering tools (HTML/SVG/Canvas timeline + Playwright + FFmpeg + TTS/SFX) are available, deliver and QA the rendered `1080×1920` MP4.
+At minimum: `source-notes.md`, `creative-brief.md`, `script.md` (with 2–5 word micro-caption chunks), `storyboard.csv`, `asset-prompts.md`, `sfx-cue-sheet.md`, `captions.srt`, and timeline/assembly code. When workspace rendering tools (HTML/SVG/Canvas timeline + `seek2mp4` + FFmpeg + TTS/SFX) are available, deliver and QA the rendered `1080×1920` MP4.

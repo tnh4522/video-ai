@@ -1,6 +1,6 @@
 # Video AI (`d:\video-ai`)
 
-Hệ thống tự động hóa sản xuất video ngắn chuẩn **FullHD trở lên** (`>= 1080×1920` dọc / `>= 1920×1080` ngang MP4) từ chủ đề, văn bản hoặc URL bài viết thông qua **AI Agent Skill `/gen-video`**, kết hợp tổng hợp giọng đọc tiếng Việt offline chất lượng cao (`VieNeu-TTS`), dựng âm thanh/SFX 48 kHz theo kịch bản, và render đồ họa vector/HTML/Canvas/SVG bằng Playwright + FFmpeg.
+Hệ thống tự động hóa sản xuất video ngắn chuẩn **FullHD trở lên** (`>= 1080×1920` dọc / `>= 1920×1080` ngang MP4) từ chủ đề, văn bản hoặc URL bài viết thông qua **AI Agent Skill `/gen-video`**, kết hợp tổng hợp giọng đọc tiếng Việt offline chất lượng cao (`VieNeu-TTS`), dựng âm thanh/SFX 48 kHz theo kịch bản, và render đồ họa vector/HTML/Canvas/SVG bằng [`seek2mp4`](https://github.com/TongDucThanhNam/seek2mp4.git) (Direct NVENC/QuickSync/AMF GPU zero-copy & CPU fallback) + FFmpeg.
 
 ---
 
@@ -14,6 +14,7 @@ Từ thư mục gốc của dự án, nạp công cụ vào phiên PowerShell hi
 
 | Khi cần | Công cụ trong dự án |
 | --- | --- |
+| Render trực tiếp HTML/Canvas/SVG (`window.seek(t)`) ra MP4 siêu tốc bằng GPU | `seek2mp4` ([TongDucThanhNam/seek2mp4](https://github.com/TongDucThanhNam/seek2mp4.git)) — Direct NVENC/QuickSync/AMF trên Windows (hoặc CPU backend đa nền tảng), thay thế hoàn toàn vòng lặp screenshot Playwright. |
 | Dựng cảnh HTML có timeline, chuyển động chữ hoặc camera 3D | HyperFrames render HTML, GSAP điều khiển chuyển động và Three.js dựng cảnh 3D. |
 | Dựng video từ component React | Remotion render composition theo frame. Có thể import `three` và `gsap` trực tiếp trong mã nguồn. |
 | Minh họa toán học bằng Python | Chạy `manimgl` trong môi trường riêng dành cho ManimGL của 3Blue1Brown. |
@@ -23,6 +24,7 @@ Từ thư mục gốc của dự án, nạp công cụ vào phiên PowerShell hi
 Ví dụ lệnh render cho các cảnh đã soạn trong `contents/<project>/edit/` (thay `<project>`, tên composition và tên scene bằng giá trị thực tế).
 
 ```powershell
+seek2mp4 render "contents/<project>/edit/timeline.html" -o "contents/<project>/exports/<project>.mp4" --width 1080 --height 1920 --fps 30 --duration 75 --audio "contents/<project>/assets/audio_master.wav"
 hyperframes render "contents/<project>/edit" -o "contents/<project>/exports/<project>.mp4"
 remotion render "contents/<project>/edit/index.jsx" MyComposition "contents/<project>/exports/<project>.mp4"
 manimgl "contents/<project>/edit/scene.py" MyScene -w --video_dir "contents/<project>/exports"
@@ -55,6 +57,8 @@ d:\video-ai\
 │   ├── __init__.py
 │   ├── README.md
 │   ├── tts_vieneu.py                # Tích hợp VieNeu-TTS (48 kHz offline) + chuẩn hóa phát âm
+│   ├── seek2mp4_renderer.py         # Cầu nối Python gọi seek2mp4 CLI & Electron runtime (video, preview, cover, poster)
+│   ├── seek2mp4_snapshot.cjs        # Helper chụp ảnh tĩnh & đo bố cục DOM trên Electron runtime của seek2mp4
 │   ├── taiwan_uni_explorer\         # Engine dùng chung cho creative/taiwan-uni-explorer (9:16 & 16:9)
 │   ├── taiwan_uni_poster\           # Engine dùng chung cho /gen-image (poster tuyển sinh 2x Retina tự căn chiều cao)
 │   ├── zh_tw_chalkboard\            # Engine dùng chung cho learning/zh-tw-chalkboard-lesson (9:16 & 16:9 FullHD+)
@@ -127,7 +131,7 @@ Skill [`.agents/skills/gen-image/SKILL.md`](.agents/skills/gen-image/SKILL.md) k
 Quy trình AI Agent tự chạy A–Z:
 1. Tự tìm và đối chiếu số liệu thật từ website `.edu.tw` / thông báo tuyển sinh (`招生簡章`), lưu URL kiểm chứng vào `source-notes.md` (tuyệt đối không bịa số liệu).
 2. Tải logo chính thức của trường vào `sources/images/<ACRONYM>/`, kiểm tra 100% chữ Phồn thể (`繁體中文`).
-3. Render `edit/poster.html` → `exports/<project-slug>-taiwan-chinese-lab.png` qua Playwright tự căn chiều cao không tràn chữ, kiểm định `qualify.py` + kiểm tra trực quan trước khi bàn giao.
+3. Render `edit/poster.html` → `exports/<project-slug>-taiwan-chinese-lab.png` qua Electron runtime của `seek2mp4` tự căn chiều cao không tràn chữ, kiểm định `qualify.py` + kiểm tra trực quan trước khi bàn giao.
 
 ---
 

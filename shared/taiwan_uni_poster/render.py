@@ -1,4 +1,4 @@
-"""HTML generator and high-DPI (2x Retina) Playwright poster renderer with auto-height calibration."""
+"""HTML generator and high-DPI (2x Retina) poster renderer powered by seek2mp4's Electron runtime with auto-height calibration."""
 
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 from PIL import Image
-from playwright.sync_api import sync_playwright
+
+from shared.seek2mp4_renderer import render_html_to_image
 
 from shared.taiwan_uni_poster.assets import (
     audit_poster_data,
@@ -783,49 +784,33 @@ def build_poster_html(
     return html_path
 
 
-def _launch_browser(playwright):
-    launch_args = ["--disable-extensions", "--disable-background-timer-throttling"]
-    for ch in ("msedge", "chrome", None):
-        try:
-            kwargs: Dict[str, Any] = {"headless": True, "args": launch_args}
-            if ch:
-                kwargs["channel"] = ch
-            return playwright.chromium.launch(**kwargs)
-        except Exception:
-            continue
-    raise RuntimeError("Could not launch Edge/Chrome/Chromium via Playwright.")
-
-
-def _measure_layout(page) -> Dict[str, Any]:
-    return page.evaluate(
-        """() => {
-            const poster = document.querySelector('.poster').getBoundingClientRect();
-            const tl = document.querySelector('.timeline-row').getBoundingClientRect();
-            const hills = document.querySelector('.bottom-hills').getBoundingClientRect();
-            const footer = document.querySelector('.footer-bar').getBoundingClientRect();
-            const vigEl = document.querySelector('.campus-vignette img');
-            const vig = vigEl ? vigEl.getBoundingClientRect() : null;
-            const firstPill = document.querySelector('.t-pill')?.getBoundingClientRect() || null;
-            const heroLine = document.querySelector('.uni-main-line')?.getBoundingClientRect() || null;
-            const cards = [...document.querySelectorAll('.card')].map(el => {
-                const r = el.getBoundingClientRect();
-                return { right: Math.round(r.right), bottom: Math.round(r.bottom) };
-            });
-            const fonts = [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family))];
-            return {
-                posterW: Math.round(poster.width),
-                posterH: Math.round(poster.height),
-                timelineBottom: Math.round(tl.bottom),
-                hillsTop: Math.round(hills.top),
-                footerTop: Math.round(footer.top),
-                vigRight: vig ? Math.round(vig.right) : 0,
-                firstPillLeft: firstPill ? Math.round(firstPill.left) : 9999,
-                heroRight: heroLine ? Math.round(heroLine.right) : 0,
-                maxCardRight: Math.max(...cards.map(c => c.right)),
-                fontsLoaded: fonts,
-            };
-        }"""
-    )
+_MEASURE_LAYOUT_JS = """() => {
+    const poster = document.querySelector('.poster').getBoundingClientRect();
+    const tl = document.querySelector('.timeline-row').getBoundingClientRect();
+    const hills = document.querySelector('.bottom-hills').getBoundingClientRect();
+    const footer = document.querySelector('.footer-bar').getBoundingClientRect();
+    const vigEl = document.querySelector('.campus-vignette img');
+    const vig = vigEl ? vigEl.getBoundingClientRect() : null;
+    const firstPill = document.querySelector('.t-pill')?.getBoundingClientRect() || null;
+    const heroLine = document.querySelector('.uni-main-line')?.getBoundingClientRect() || null;
+    const cards = [...document.querySelectorAll('.card')].map(el => {
+        const r = el.getBoundingClientRect();
+        return { right: Math.round(r.right), bottom: Math.round(r.bottom) };
+    });
+    const fonts = [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family))];
+    return {
+        posterW: Math.round(poster.width),
+        posterH: Math.round(poster.height),
+        timelineBottom: Math.round(tl.bottom),
+        hillsTop: Math.round(hills.top),
+        footerTop: Math.round(footer.top),
+        vigRight: vig ? Math.round(vig.right) : 0,
+        firstPillLeft: firstPill ? Math.round(firstPill.left) : 9999,
+        heroRight: heroLine ? Math.round(heroLine.right) : 0,
+        maxCardRight: Math.max(...cards.map(c => c.right)),
+        fontsLoaded: fonts,
+    };
+}"""
 
 
 def render_poster(
@@ -834,7 +819,7 @@ def render_poster(
     scale: int = 2,
     skip_preflight: bool = False,
 ) -> Dict[str, Any]:
-    """Build `edit/poster.html`, calibrate height, and export crisp 2x Retina PNG to `exports/`."""
+    """Build `edit/poster.html`, calibrate height, and export crisp 2x Retina PNG to `exports/` via seek2mp4."""
     project_dir = Path(project_dir)
     data_path = project_dir / "edit" / "poster-data.json"
     if not data_path.is_file():
@@ -863,27 +848,35 @@ def render_poster(
         out_name += ".png"
     out_png = exports_dir / out_name
 
-    with sync_playwright() as p:
-        browser = _launch_browser(p)
-        page = browser.new_page(viewport={"width": 1200, "height": initial_h}, device_scale_factor=scale)
-        page.goto(html_path.resolve().as_uri(), wait_until="networkidle")
-        page.evaluate("() => document.fonts.ready")
-        page.wait_for_timeout(1200)
-        metrics = _measure_layout(page)
+    # Auto-calibrate height so Card 4 ALWAYS floats ~36px cleanly above the rolling sage hills
+    final_h = initial_h
+    if aspect_norm == "auto":
+        probe = render_html_to_image(
+            html_source=html_path,
+            output_path=None,
+            width=1200,
+            height=initial_h,
+            scale=scale,
+            settle_ms=1200,
+            measure_script=_MEASURE_LAYOUT_JS,
+        )
+        probe_metrics = probe.get("metrics") or {}
+        target_h = max(1240, int(math.ceil((probe_metrics["timelineBottom"] + 114) / 2.0) * 2))
+        if abs(target_h - initial_h) >= 4:
+            final_h = target_h
+            html_path = build_poster_html(project_dir, data, canvas_height=final_h)
 
-        # Auto-calibrate height so Card 4 ALWAYS floats ~36px cleanly above the rolling sage hills
-        if aspect_norm == "auto":
-            target_h = max(1240, int(math.ceil((metrics["timelineBottom"] + 114) / 2.0) * 2))
-            if abs(target_h - initial_h) >= 4:
-                html_path = build_poster_html(project_dir, data, canvas_height=target_h)
-                page.set_viewport_size({"width": 1200, "height": target_h})
-                page.goto(html_path.resolve().as_uri(), wait_until="networkidle")
-                page.evaluate("() => document.fonts.ready")
-                page.wait_for_timeout(800)
-                metrics = _measure_layout(page)
-
-        page.screenshot(path=str(out_png), type="png", full_page=False)
-        browser.close()
+    snap = render_html_to_image(
+        html_source=html_path,
+        output_path=out_png,
+        width=1200,
+        height=final_h,
+        scale=scale,
+        fmt="png",
+        settle_ms=1000,
+        measure_script=_MEASURE_LAYOUT_JS,
+    )
+    metrics: Dict[str, Any] = dict(snap.get("metrics") or {})
 
     im = Image.open(out_png)
     metrics["export_png"] = str(out_png)

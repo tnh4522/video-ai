@@ -94,11 +94,12 @@ python d:\video-ai\shared\series_catalog.py register --project "d:\video-ai\cont
 
 ---
 
-## Engine dùng chung `shared/taiwan_uni_explorer/`, `shared/taiwan_uni_poster/` & `shared/zh_tw_chalkboard/`
+## Engine dùng chung `shared/seek2mp4_renderer.py`, `shared/taiwan_uni_explorer/`, `shared/taiwan_uni_poster/` & `shared/zh_tw_chalkboard/`
 
-- **`shared/taiwan_uni_explorer/`**: Engine cho `creative/taiwan-uni-explorer` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, hỗ trợ `--university2` so sánh hai trường, preflight storyboard & kiểm định `qualify.py`).
-- **`shared/taiwan_uni_poster/`**: Engine cho skill `/gen-image` (`taiwan-uni-admission-poster`, xuất PNG `2× Retina >= 2400px`, tự căn chiều cao chống đè đồi/timeline, kiểm tra 100% chữ Phồn thể & chống placeholder, đối chiếu nguồn chính thức `source-notes.md`, kiểm định `qualify.py`).
-- **`shared/zh_tw_chalkboard/`**: Engine cho `learning/zh-tw-chalkboard-lesson` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, kiểm tra ~350+ chữ Giản thể, logo tròn `Taiwan Chinese Lab`, 21 doodle vẽ phấn, Dual-TTS `VieNeu-TTS` + `edge-tts zh-TW` có cache WAV, `render.py` song song & kiểm định `qualify.py`).
+- **`shared/seek2mp4_renderer.py` & `shared/seek2mp4_snapshot.cjs`**: Cầu nối Python cho [`seek2mp4`](https://github.com/TongDucThanhNam/seek2mp4.git) (Direct NVENC/QuickSync/AMF GPU zero-copy render MP4 + Electron offscreen snapshot/đo bố cục DOM cho preview, ảnh bìa và poster 2× Retina — thay thế hoàn toàn Playwright).
+- **`shared/taiwan_uni_explorer/`**: Engine cho `creative/taiwan-uni-explorer` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, render MP4 qua `seek2mp4`, hỗ trợ `--university2` so sánh hai trường, preflight storyboard & kiểm định `qualify.py`).
+- **`shared/taiwan_uni_poster/`**: Engine cho skill `/gen-image` (`taiwan-uni-admission-poster`, xuất PNG `2× Retina >= 2400px` qua Electron runtime của `seek2mp4`, tự căn chiều cao chống đè đồi/timeline, kiểm tra 100% chữ Phồn thể & chống placeholder, đối chiếu nguồn chính thức `source-notes.md`, kiểm định `qualify.py`).
+- **`shared/zh_tw_chalkboard/`**: Engine cho `learning/zh-tw-chalkboard-lesson` (`9:16` & `16:9`, chuẩn FullHD+ `1080p`/`2K`/`4K`, kiểm tra ~350+ chữ Giản thể, logo tròn `Taiwan Chinese Lab`, 21 doodle vẽ phấn, Dual-TTS `VieNeu-TTS` + `edge-tts zh-TW` có cache WAV, `render.py` qua `seek2mp4` & kiểm định `qualify.py`).
 
 ---
 
